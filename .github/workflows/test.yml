@@ -29,6 +29,8 @@ jobs:
         run: node test/link.test.js
       - name: Unit tests (program.js import)
         run: node test/program.test.js
+      - name: Unit tests (practice.js laps)
+        run: node test/practice.test.js
       - name: Unit tests (platform.js)
         run: node test/platform.test.js
       - name: Unit tests (bell.js voices, fake AudioContext)

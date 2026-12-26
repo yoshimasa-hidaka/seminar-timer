@@ -213,6 +213,15 @@
   body.simple #btnSimple .lb { display: inline; }
   body.simple :is(#btnSound, #btnFs, #btnDisplayWin, .toggle, #editArea, #adjustArea, #msgForm, #panel > details, #panel > h2, #panel:not(.idle) #progBar, #panel.running #btnReset, #panel.idle #btnReset) { display: none; }
   @media (max-height: 480px) { body.simple #panel, body.simple #panel:not(.idle) { max-height: 50vh; } body.simple .transport button { padding: 10px 6px; font-size: 16px; } body.simple #plan { margin: 6px 0; font-size: 15px; line-height: 20px; } }
+  /* 発表練習：経過時間と区切り */
+  #lapBox { margin-top: 10px; } #lapBox[hidden] { display: none; }
+  #lapBox .now { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; font-variant-numeric: tabular-nums; } #lapNow { font-size: 24px; } #lapCur { color: #b9c0c8; } #btnLap { margin-left: auto; padding: 14px 26px; font-size: 17px; font-weight: 700; background: #2e7d32; }
+  #lapList { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } #lapList:empty { display: none; }
+  #lapList th { color: #9aa; font-size: 12px; font-weight: 600; } #lapList th, #lapList td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #2e3238; } #lapList .slow { color: #ffb74d; } #lapList .fast { color: #8fd0a0; }
+  body.practice #panel:not(.idle) { max-height: 48vh; }
+  @media (max-width: 600px) { #lapBox { order: -1; margin: 0 0 10px; } }
+  .fromStart { font-size: 12px; color: #9aa; margin-top: 5px; } .fromStart input { width: 4em; margin: 0 4px; padding: 5px 2px; font-size: 16px; text-align: center; background: #fff; color: #111; border: 0; border-radius: 6px; user-select: text; -webkit-user-select: text; }
+  #linkRow button { flex: 1 1 30%; padding: 11px 8px; font-size: 14px; }
   #btnSimple { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
   #linkStat { margin: 8px 0 14px; font-weight: 700; }
   .linkok { color: #8fd0a0; } .linkng { color: #e0b34a; }
@@ -254,6 +263,10 @@
     </div>
 
     <div id="plan"></div>
+    <div id="lapBox" hidden>
+      <div class="now"><b id="lapNow"></b><span id="lapCur"></span><button id="btnLap" data-i18n="lap"></button></div>
+      <table id="lapList"></table>
+    </div>
     <div id="progBar">
       <button id="progPrev" class="muted">◀</button>
       <button id="progOpen" class="muted"></button>
@@ -268,11 +281,18 @@
         <div class="tot"><span data-i18n="sumTotal"></span><div class="stepRow"><button class="step" data-dim="total" data-dir="-1">−</button><b id="valTotal">–</b><button class="step" data-dim="total" data-dir="1">＋</button></div></div>
       </div>
       <div class="setSummary">
-        <div><span data-i18n="sumTalkWarn"></span><div class="stepRow"><button class="step" data-dim="talkWarn" data-dir="-1">−</button><b id="valTalkWarn">–</b><button class="step" data-dim="talkWarn" data-dir="1">＋</button></div></div>
-        <div><span data-i18n="sumTalkWarn2"></span><div class="stepRow"><button class="step" data-dim="talkWarn2" data-dir="-1">−</button><b id="valTalkWarn2">–</b><button class="step" data-dim="talkWarn2" data-dir="1">＋</button></div></div>
+        <div><span data-i18n="sumTalkWarn"></span><div class="stepRow"><button class="step" data-dim="talkWarn" data-dir="-1">−</button><b id="valTalkWarn">–</b><button class="step" data-dim="talkWarn" data-dir="1">＋</button></div><div class="fromStart"><span data-i18n="fromStart"></span><input type="number" min="0" max="600" id="bellAt1"><span data-i18n="minU"></span></div></div>
+        <div><span data-i18n="sumTalkWarn2"></span><div class="stepRow"><button class="step" data-dim="talkWarn2" data-dir="-1">−</button><b id="valTalkWarn2">–</b><button class="step" data-dim="talkWarn2" data-dir="1">＋</button></div><div class="fromStart"><span data-i18n="fromStart"></span><input type="number" min="0" max="600" id="bellAt2"><span data-i18n="minU"></span></div></div>
       </div>
       <h2 data-i18n="presetH"></h2>
       <div class="preset" id="presets"></div>
+      <h2 data-i18n="linkRowH"></h2>
+      <div class="row" id="linkRow">
+        <button class="muted" data-share="" data-i18n="shareTimes"></button>
+        <button class="muted" data-share="chair" data-i18n="shareChair"></button>
+        <button class="muted" data-share="practice" data-i18n="sharePractice"></button>
+      </div>
+      <button class="muted" id="btnPractice" style="width:100%;padding:11px;margin-top:8px;font-size:14px"></button>
     </div>
 
     <div id="adjustArea">
@@ -369,6 +389,7 @@
 <script src="qr.js"></script>
 <script src="link.js"></script>
 <script src="program.js"></script>
+<script src="practice.js"></script>
 <script>
 const I18N = {
   ja: {
@@ -377,6 +398,8 @@ const I18N = {
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
     lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示', simpleOn: '座長用の画面', simpleOff: '詳しい画面に戻る',
+    practiceOn: '🎤 発表練習をする（経過時間と区切りを記録）', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
+    linkRowH: 'この時間設定で開くリンクをコピー', shareTimes: '🔗 そのまま', shareChair: '🔗 座長用', sharePractice: '🔗 発表練習用', shareDone: '✓ コピーしました', linkTimes: 'リンクの時間設定を使うと、いまのプログラムは消えます。よいですか？',
     late: (m) => `予定より ${m}分遅れ`, early: (m) => `予定より ${m}分早い`, onTime: '予定どおり', startsAt: (h, m) => `${h} 開始予定（あと${m}分）`, nextUp: '次：', lastUp: 'これが最後です',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
@@ -399,7 +422,7 @@ const I18N = {
     presetH: 'プリセット（講演＋質疑）',
     presetEditH: 'プリセット編集（数値を直接書き換え。読込＝現在の設定に反映／✕＝削除）', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', pitchMax: '+3 半音（卓上ベルの上限）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
-    keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　←/→＝±10秒　↑/↓＝±1分',
+    keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
     running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答', over: '超過',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
@@ -412,6 +435,8 @@ const I18N = {
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
     lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device', simpleOn: 'Chair view', simpleOff: 'Full view',
+    practiceOn: '🎤 Practice a talk (records elapsed time and laps)', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
+    linkRowH: 'Copy a link that opens with these times', shareTimes: '🔗 Plain', shareChair: '🔗 For the chair', sharePractice: '🔗 For practice', shareDone: '✓ Copied', linkTimes: 'Using the times in the link removes the current program. Go on?',
     late: (m) => `${m} min behind schedule`, early: (m) => `${m} min ahead of schedule`, onTime: 'On schedule', startsAt: (h, m) => `Starts at ${h} (in ${m} min)`, nextUp: 'Next: ', lastUp: 'This is the last one',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
@@ -434,7 +459,7 @@ const I18N = {
     presetH: 'Presets (talk + Q&A)',
     presetEditH: 'Edit presets (type the numbers; Load = apply to current settings, ✕ = delete)', loadBtn: 'Load', savePreset: '＋ Add current as new', presetFull: 'Up to 12 presets',
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', pitchMax: '+3 semitones (desk bell limit)', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
-    keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   ←/→ = ±10 s   ↑/↓ = ±1 min',
+    keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
     running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', qa: 'Q&A', over: 'OVERTIME',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
@@ -476,7 +501,17 @@ function save() {
 
 // 進行中の時計はこのタブに残す＝間違えて再読み込みしても続きから動く
 const SS_KEY = 'seminar-timer-session';
-function saveSession() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(TimerCore.saveSession(state))); } catch (_) {} }
+// 発表練習の記録（practice.js）。途中のものはこのタブに、終えた1回は次に比べるため端末に残す
+const SS_RUN = 'seminar-timer-run', LS_RUN = 'seminar-timer-last-run', LS_PRACTICE = 'seminar-timer-practice';
+let run = Practice.clean(null), practice = false;
+try { practice = localStorage.getItem(LS_PRACTICE) === '1'; run = Practice.clean({ ...JSON.parse(sessionStorage.getItem(SS_RUN)), prev: JSON.parse(localStorage.getItem(LS_RUN)) }); } catch (_) {}
+function trackRun() {
+  if (!practice || state.kind === 'break') return;
+  const prev = run.prev;
+  Practice.step(run, state.phase, Date.now());
+  if (run.prev !== prev) try { localStorage.setItem(LS_RUN, JSON.stringify(run.prev)); } catch (_) {}
+}
+function saveSession() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(TimerCore.saveSession(state))); sessionStorage.setItem(SS_RUN, JSON.stringify(run)); } catch (_) {} }
 
 function ring(type) { bellEvent = { id: bellEvent.id + 1, type, at: Date.now() }; if (soundOn && window.Bell) Bell.ring(type, state.bellSound); }
 
@@ -511,7 +546,7 @@ function cmd(obj) {
   for (const b of r.bells) ring(b);
   if (obj.action === 'set' && !program.items.length) keepOwn();
   if (r.persist) save();
-  saveSession();
+  trackRun(); saveSession();
   render();
   sendLink();
 }
@@ -590,6 +625,7 @@ let lastRender = 0;
 Link.every(200, () => {
   const before = state.tickAt, msg = state.message;
   const bells = TimerCore.tick(state);
+  trackRun();
   for (const b of bells) ring(b);
   if (bells.length || state.message !== msg) { saveSession(); sendLink(); }
   if (state.tickAt !== before || state.message !== msg || Date.now() - lastRender >= 1000) render(); // 待機中も毎秒、表示ウィンドウへ送る
@@ -709,6 +745,8 @@ function render() {
   const m = (n) => (Math.round(n / 60 * 10) / 10) + d.minU;
   $('valTalk').textContent = m(st.talkSec); $('valQa').textContent = m(st.qaSec);
   $('valTotal').textContent = m(st.talkSec + st.qaSec);
+  for (const [id, w] of [['bellAt1', st.talkWarnSec], ['bellAt2', st.talkWarn2Sec]]) if (document.activeElement !== $(id)) $(id).value = w > 0 && w < st.talkSec ? Math.round((st.talkSec - w) / 6) / 10 : '';
+  renderPractice();
   $('valTalkWarn').textContent = m(st.talkWarnSec); $('valTalkWarn2').textContent = m(st.talkWarn2Sec);
 
   // ベル音ボタン・スライダー
@@ -736,7 +774,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
   $('btnReset').textContent = d.reset;
-  $('ovTitle').textContent = resumed ? d.resumeTitle : LINKABLE ? d.roleTitle : d.ovTitle; $('ovHint').textContent = resumed ? d.resumeHint : d.ovHint;
+  $('ovTitle').textContent = resumed ? d.resumeTitle : LINKABLE && !direct ? d.roleTitle : d.ovTitle; $('ovHint').textContent = resumed ? d.resumeHint : d.ovHint;
   $('msg').placeholder = d.msgPh;
   renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
@@ -870,6 +908,17 @@ document.querySelectorAll('.setSummary .step').forEach((btn) => {
     cmd({ action: 'set', talkMin: talk, qaMin: qa, talkWarnMin: w1, talkWarn2Min: w2 });
   };
 });
+// 予鈴は「開始から何分」でも入れられる
+[['bellAt1', 'talkWarnMin', 'talkWarnSec'], ['bellAt2', 'talkWarn2Min', 'talkWarn2Sec']].forEach(([id, key]) => {
+  const e = $(id);
+  e.onkeydown = (ev) => { if (ev.key === 'Enter') e.blur(); };
+  e.onchange = () => {
+    const talk = state.talkSec / 60, at = Number(e.value);
+    if (e.value === '' || at === 0) cmd({ action: 'set', [key]: 0 });
+    else if (at > 0 && at < talk) cmd({ action: 'set', [key]: talk - at });
+  };
+  e.onblur = () => render(); // 使えない値は元に戻す
+});
 document.querySelectorAll('[data-adj]').forEach((b) => b.onclick = () => cmd({ action: 'adjust', deltaSec: Number(b.dataset.adj) }));
 
 // 音量：ドラッグ中はローカル反映＋数値表示、離したら保存＋試聴
@@ -927,6 +976,7 @@ document.addEventListener('keydown', (e) => {
     case 'KeyQ': cmd({ action: 'segment', to: 'qa' }); break;
     case 'KeyT': cmd({ action: 'segment', to: 'talk' }); break;
     case 'KeyN': if (!e.repeat) doNext(); break;
+    case 'KeyL': if (!e.repeat) doLap(); break;
     case 'ArrowRight': cmd({ action: 'adjust', deltaSec: 10 }); break;
     case 'ArrowLeft': cmd({ action: 'adjust', deltaSec: -10 }); break;
     case 'ArrowUp': cmd({ action: 'adjust', deltaSec: 60 }); break;
@@ -1005,8 +1055,44 @@ function renderSimple() {
   const b = $('btnSimple'); b.textContent = '👤'; b.title = simple ? t().simpleOff : t().simpleOn;
   b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: b.title }));
 }
-function setSimple(on) { simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
+function setSimple(on) { if (on && practice) setPractice(false); simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
 $('btnSimple').onclick = () => { setSimple(!simple); $('panel').scrollTop = 0; };
+// 発表練習の画面
+const mmss = (x) => { const s = Math.floor(x / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+function setPractice(on) {
+  if (on && simple) setSimple(false);
+  if (on !== practice) { const prev = run.prev; run = Practice.clean({ prev }); }
+  practice = on;
+  try { localStorage.setItem(LS_PRACTICE, on ? '1' : '0'); } catch (_) {}
+  trackRun(); render();
+}
+function doLap() { if (!practice) return; trackRun(); if (Practice.lap(run)) { saveSession(); render(); } }
+$('btnPractice').onclick = () => setPractice(!practice);
+$('btnLap').onclick = doLap;
+let lapKey = '';
+function renderPractice() {
+  const d = t(), idle = run.phase === 'idle', prev = run.prev;
+  document.body.classList.toggle('practice', practice);
+  $('btnPractice').textContent = practice ? d.practiceOff : d.practiceOn;
+  $('lapBox').hidden = !practice;
+  if (!practice) return;
+  $('lapNow').textContent = idle && prev ? `${d.lapPrev} ${mmss(prev.total)}` : `${d.lapNow} ${mmss(run.acc)}`;
+  $('lapCur').textContent = idle || !run.laps.length ? '' : `${d.lapCur} ${mmss(run.acc - run.laps[run.laps.length - 1])}`;
+  $('btnLap').disabled = run.phase !== 'running';
+  const key = JSON.stringify([lang, idle, run.laps, prev]);
+  if (key === lapKey) return;
+  lapKey = key;
+  // 待機中は前回の記録、練習中は今回の区切りを新しい順に、前回の同じ区間と並べる
+  const old = prev ? Practice.parts(prev.laps, prev.total) : [], rows = [];
+  if (idle) old.forEach((x, i) => rows.push([i < prev.laps.length ? i + 1 : d.lapEnd, mmss(x), '', '', mmss(i < prev.laps.length ? prev.laps[i] : prev.total)]));
+  else Practice.parts(run.laps).forEach((x, i) => {
+    const o = prev && i < prev.laps.length ? old[i] : null, s = o === null ? 0 : Math.floor(x / 1000) - Math.floor(o / 1000);
+    rows.unshift([i + 1, mmss(x), o === null ? '' : mmss(o), o === null ? '' : (s < 0 ? '−' : '+') + mmss(Math.abs(s) * 1000), mmss(run.laps[i]), s]);
+  });
+  const tr = (cells, tag, s) => { const r = document.createElement('tr'); cells.forEach((c, i) => r.append(Object.assign(document.createElement(tag), { textContent: c, className: i === 3 && s > 0 ? 'slow' : i === 3 && s < 0 ? 'fast' : '' }))); return r; };
+  const cols = (r) => (idle ? [r[0], r[1], r[4]] : r.slice(0, 5)); // 待機中は比べる相手がない
+  $('lapList').replaceChildren(...(rows.length ? [tr(cols(d.lapCols), 'th'), ...rows.map((r) => tr(cols(r), 'td', r[5]))] : []));
+}
 $('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - Math.max(0, state.remainingSec) }); };
 $('progPrev').onclick = () => { if (state.phase === 'idle') goProgram(program.at - 1); };
 $('progSkip').onclick = () => { if (state.phase === 'idle') goProgram(program.at + 1); };
@@ -1095,8 +1181,24 @@ async function shareLink(chair) {
 }
 $('indicoShare').onclick = () => shareLink(false);
 $('indicoChair').onclick = () => shareLink(true);
+// 時間設定だけのリンク：solo.html#talk=30&qa=10&w1=5&w2=0（&chair=1 座長用、&practice=1 発表練習）
+document.querySelectorAll('[data-share]').forEach((b) => { b.onclick = async () => {
+  const base = /^https:$/.test(location.protocol) ? location.href.split(/[?#]/)[0] : PUBLIC_PAGE + 'solo.html', m = (s) => Math.round(s / 0.6) / 100;
+  const q = new URLSearchParams({ talk: m(state.talkSec), qa: m(state.qaSec), w1: m(state.talkWarnSec), w2: m(state.talkWarn2Sec) });
+  if (b.dataset.share) q.set(b.dataset.share, 1);
+  const url = `${base}#${q}`;
+  try { await navigator.clipboard.writeText(url); b.textContent = t().shareDone; setTimeout(() => { b.textContent = t()[b.dataset.i18n]; }, 2000); } catch (_) { window.prompt(t().linkRowH, url); }
+}; });
+function useTimes(q) {
+  if (program.items.length && !window.confirm(t().linkTimes)) return;
+  program = { items: [], at: 0, src: '' }; saveProgram();
+  const n = (k) => { const v = parseFloat(q.get(k)); return v >= 0 && v <= 600 ? v : 0; };
+  cmd({ action: 'load', kind: 'talk', talkMin: n('talk'), qaMin: n('qa'), talkWarnMin: n('w1'), talkWarn2Min: n('w2') });
+  keepOwn(); save();
+}
 function readLink() {
-  const q = new URLSearchParams(location.hash.slice(1)), u = Program.indicoUrl(q.get('indico'));
+  const q = new URLSearchParams(location.hash.slice(1)), u = Program.indicoUrl(q.get('indico')), talk = parseFloat(q.get('talk'));
+  if (!u && talk > 0 && talk <= 600) return { times: true, q };
   return u && { url: u.page, day: q.get('day'), room: q.get('room'), q };
 }
 let wanted = readLink();
@@ -1108,8 +1210,9 @@ async function runLink() {
   const w = wanted;
   if (!w || !entered || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
-  if (w.q.get('chair') === '1') setSimple(true);
+  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') setPractice(true);
   if (state.phase !== 'idle') { dropLink(); return; } // 進行中の講演を邪魔しない
+  if (w.times) { useTimes(w.q); dropLink(); return; }
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }
   $('indicoUrl').value = w.url;
@@ -1247,6 +1350,7 @@ modal();
 
 // ---- 起動 ----
 let resumed = false;
+const direct = !!wanted && wanted.q.get('practice') === '1'; // 発表練習のリンク：役割は選ばせない
 load();
 try {
   resumed = TimerCore.restoreSession(state, JSON.parse(sessionStorage.getItem(SS_KEY)));
@@ -1255,7 +1359,7 @@ try {
   if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
 } catch (_) {}
 loadProgram();
-if (resumed && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
+if ((resumed || direct) && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
   $('roles').hidden = true; $('roleSolo').hidden = true; $('ovHint').hidden = false;
   $('overlay').onclick = enter;
 }
