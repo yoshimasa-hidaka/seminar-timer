@@ -262,5 +262,24 @@ test('autoQa is a saved setting, off by default', () => {
   eq(s.autoQa, true);
   assert.ok(T.CONFIG_KEYS.includes('autoQa'));
 });
+test('load: a program entry sets the times and the names, only in standby', () => {
+  const s = T.defaultState();
+  const e = { action: 'load', kind: 'talk', speaker: '山田', title: 'x'.repeat(300), talkMin: 30, qaMin: 10, talkWarnMin: 5, talkWarn2Min: 1 };
+  eq(T.applyCommand(s, e, T0).persist, false);
+  eq([s.talkSec, s.qaSec, s.talkWarnSec, s.talkWarn2Sec, s.speaker, s.title.length, s.remainingSec], [1800, 600, 300, 60, '山田', 120, 1800]);
+  T.applyCommand(s, { action: 'start' }, T0);
+  T.applyCommand(s, Object.assign({}, e, { speaker: '佐藤', talkMin: 5 }), T0 + 1000);
+  eq([s.speaker, s.talkSec, s.phase], ['山田', 1800, 'running']);
+  const r = T.defaultState();
+  assert.ok(T.restoreSession(r, JSON.parse(JSON.stringify(T.saveSession(s, T0 + 1000))), T0 + 2000));
+  eq([r.kind, r.speaker], ['talk', '山田']);
+});
+test('a break ends with one bell, once', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 1, qaMin: 0, talkWarnMin: 0, talkWarn2Min: 0 }, T0);
+  T.applyCommand(s, { action: 'start' }, T0);
+  eq(T.tick(s, T0 + 60000), ['warn']);
+  eq(T.tick(s, T0 + 70000), []);
+});
 console.log(failed ? `${failed} failed` : 'core OK');
 process.exit(failed ? 1 : 0);

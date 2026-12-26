@@ -83,6 +83,15 @@ iPad の Safari で [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html]
 - 大きい数字を押すと、現フェーズの残りと全体（質疑込み）の残りを切り替えられます（iPad と操作画面で同期）。
 - 実行中は終了予定の時刻も表示します（例：終了予定 14:35）。
 
+### プログラムの取り込み（②・③）
+- 「📋 プログラムを取り込む」を開き、Excel や Google スプレッドシートの表をコピーして貼り付けます。CSV ファイルも開けます（UTF-8 と Shift_JIS）。`10:00-10:40 山田太郎` のような文でも読めます。
+- 見出しは、開始・終了・講演者・題目・講演・質疑・予鈴1・予鈴2 です。列の順番は自由で、足りない列があっても構いません。質疑と予鈴が空欄の行には、共通の値を使います。
+- ベルの時間は2通りで書けます。「予鈴1・予鈴2」は講演終了の何分前か、「1鈴・2鈴・3鈴」は開始から何分か（2鈴＝講演終了、3鈴＝質疑終了）です。
+- 読み取った結果は表で確かめ、その場で直してから使います。時間を推測した行や読めなかった行には印が付きます。
+- 「次の講演へ」を押すたびに、講演者・題目・時間・予鈴が次の行に切り替わります。待機中は ◀ ▶ で前後に移れます。講演の途中でも一覧を直せ、進行中の時計は変わりません。
+- 休憩は青い画面で、再開までのカウントダウンと次の講演者を出し、終わりに1鈴が鳴ります。次の行に開始時刻があれば、「再開を 14:00 に合わせる」で残り時間を合わせられます。
+- 一覧はその端末のブラウザにだけ保存します。③ の表示側に送るのは、今の1件（休憩中は次の講演者）だけです。
+
 ### 鈴（ベル）
 - 予鈴は講演終了の数分前に鳴らせます。予鈴1・予鈴2 の2回まで設定でき（例：5分前と1分前）、予鈴2は既定でオフです（0で無効）。
 - 講演終了で2鈴、質疑終了で3鈴（全体終了）が鳴ります。講演も質疑も、超過中は赤の点滅になります。
@@ -96,6 +105,7 @@ iPad の Safari で [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html]
 - ① では iPad の音と PC の音を別々にオン/オフできます（PC を会場スピーカーにつなぐ運用などに対応。② は音のオン/オフが1つです）。
 
 ### メッセージ
+- 定型文のボタンは、表示中は黄色になり、もう一度押すと消えます。
 - PC から「あと5分」などを iPad の画面上部に大きく表示できます（定型文と自由入力）。
 - 表示中のメッセージは操作画面にも出るので、消し忘れを防げます。
 
@@ -180,8 +190,8 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 
 - 単体モードを手元で確認したいときは、サーバ起動中に `http://localhost:<ポート>/solo`（iPad からは `http://<IP>:<ポート>/solo`）を開きます。この経路ではオフライン化はされません。
 - 2台同期版（①）と iPad 単体版（②）は同じ状態機械（`public/timer-core.js`）を使うので、タイマー・予鈴・自動移行の動きはどちらも同じです。
-- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`bell.js`・`qr.js`・`link.js` から `node build-solo.js` で生成します。アイコンは `node make-icons.js` で作り直せます。
-- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/link.test.js`（③ の接続。偽の中継を使い、外部には接続しない）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
+- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`bell.js`・`qr.js`・`link.js`・`program.js` から `node build-solo.js` で生成します。アイコンは `node make-icons.js` で作り直せます。
+- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/link.test.js`（③ の接続。偽の中継を使い、外部には接続しない）、`node test/program.test.js`（プログラムの読み取り）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
 
 ### 構成
 
@@ -201,6 +211,7 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 | `public/icon-512.png` ほか | PWA／ホーム画面アイコン（`make-icons.js` で生成） |
 | `public/bell.js` | ベル音の合成（WebAudio・全画面で共用） |
 | `public/link.js` | 公開ページどうしをつなぐ（③。番号からの鍵の生成・暗号化・公開 MQTT 中継への接続と再接続） |
+| `public/program.js` | プログラム（貼り付けた表・CSV・文）の読み取り |
 | `public/qr.js` | QR コードの生成（オフライン・依存なし） |
 | `build-solo.js` | solo.html と共有 JS から単一ファイル版を生成（`node build-solo.js`） |
 | `make-icons.js` | PWA アイコン PNG を依存なしで生成（`node make-icons.js`） |

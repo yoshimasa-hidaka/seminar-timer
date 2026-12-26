@@ -24,6 +24,7 @@
   }
   body.msg #segment, body.msg #endtime { display: none; }
   body.warn { --bg: #c79100; }
+  body.rest { --bg: #1d4f80; }
   body.over { --bg: #b3151f; }
   body.over.blink { --bg: #6e0d14; }
 
@@ -41,6 +42,10 @@
     display: inline-block; padding: .2em .8em; border-radius: 999px;
     background: rgba(255,255,255,.18);
   }
+  #who { text-align: center; padding: .8vh 4vw 0; line-height: 1.3; }
+  #who:empty, body.msg #who { display: none; }
+  #who b, #who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #who b { font-size: 6vh; font-weight: 700; } #who span { font-size: 3.6vh; opacity: .85; }
   #clock {
     flex: 1; display: flex; align-items: center; justify-content: center;
     font-variant-numeric: tabular-nums;
@@ -102,6 +107,7 @@
   <div id="audiowarn">🔇 タップで音声をON（鳴らない時は端末の音量/消音も確認）</div>
   <div id="netwarn"><span id="netmsg"></span> <button id="recode" hidden></button></div>
   <div id="segment"><span class="badge"></span></div>
+  <div id="who"></div>
   <div id="clock">--:--</div>
   <div id="total"></div>
   <div id="status"></div>
@@ -156,6 +162,15 @@ function fmt(sec) {
 function unlockAudio() { if (window.Bell) { Bell.unlock(); audioEverOn = true; } }
 
 // メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
+// プログラムから：講演者と題目（休憩中は次の講演者）
+function showWho(st, en) {
+  const el = document.getElementById('who'), key = JSON.stringify([st.kind, st.speaker, st.title, en]);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key; el.textContent = '';
+  const next = st.kind === 'break' ? (en ? 'Next: ' : '次：') : '';
+  if (st.speaker || st.title) { const b = document.createElement('b'); b.textContent = next + (st.speaker || st.title); el.append(b); }
+  if (st.speaker && st.title) { const s = document.createElement('span'); s.textContent = st.title; el.append(s); }
+}
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
@@ -176,7 +191,8 @@ function render(st) {
   // A: 大きい時計のスコープ（現フェーズ / 全体=質疑込み）
   const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
   const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
-  const bigSec = scopeTotal ? totalRem : st.remainingSec;
+  const rest = st.kind === 'break'; // 休憩：次の講演までのカウントダウン。0 で止め、赤くしない
+  const bigSec = rest ? Math.max(0, st.remainingSec) : scopeTotal ? totalRem : st.remainingSec;
 
   const { over, body } = fmt(bigSec);
   const clock = document.getElementById('clock');
@@ -186,7 +202,8 @@ function render(st) {
   // 色分け：緑→黄→赤。講演は予鈴以下で黄、質疑は残り60秒以下で黄（質疑はベルなし・色だけ）。
   const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60;
   document.body.classList.remove('warn', 'over');
-  if (scopeTotal && st.segment === 'talk') {
+  document.body.classList.toggle('rest', rest);
+  if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') {
     if (st.remainingSec <= 0) document.body.classList.add('over'); // 全体表示でも、講演が延びたら赤
   } else {
     if (st.remainingSec <= 0) document.body.classList.add('over');
@@ -196,8 +213,10 @@ function render(st) {
   const en = st.lang === 'en';
   const hasQa = st.qaSec > 0;
   // バッジはフェーズ名のみ（範囲は下の「全体のこり…（質疑応答こみ）」で伝わる）
-  const segLabel = st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : (en ? 'Talk' : '講演');
+  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : (en ? 'Talk' : '講演');
   document.querySelector('#segment .badge').textContent = segLabel;
+
+  showWho(st, en);
 
   // 副表示：もう一方のスコープを表示（講演フェーズだけ意味を持つ）
   const totalEl = document.getElementById('total');
@@ -216,6 +235,7 @@ function render(st) {
   }
   const statusEl = document.getElementById('status');
   statusEl.textContent =
+    st.phase === 'running' && rest ? (st.remainingSec <= 0 ? (en ? 'Resuming shortly' : 'まもなく再開します') : '') :
     st.phase === 'running' ? (st.remainingSec < 0 ? (en ? 'OVERTIME' : '超過') : '') :
     st.phase === 'paused'  ? (en ? 'Paused' : '一時停止中') :
     (en ? 'Standby' : '待機中');
@@ -229,10 +249,10 @@ function render(st) {
 
   // 終了予定（壁時計）：実行中だけ表示＝今＋全体残り（質疑込み）
   const endEl = document.getElementById('endtime');
-  if (st.phase === 'running') {
+  if (st.phase === 'running' && !(rest && st.remainingSec <= 0)) {
     const end = new Date(Date.now() + totalRem * 1000);
     const hm = String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
-    endEl.textContent = (en ? 'Ends ~ ' : '終了予定 ') + hm;
+    endEl.textContent = (rest ? (en ? 'Resumes ~ ' : '再開予定 ') : en ? 'Ends ~ ' : '終了予定 ') + hm;
     endEl.style.visibility = 'visible';
   } else {
     endEl.style.visibility = 'hidden';

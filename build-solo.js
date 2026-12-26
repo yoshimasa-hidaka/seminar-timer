@@ -24,6 +24,7 @@ inline('timer-core.js');
 inline('bell.js');
 inline('qr.js');
 inline('link.js');
+inline('program.js');
 
 const banner = '<!-- このファイルは build-solo.js が public/solo.html + timer-core.js + bell.js から自動生成した単一ファイル版です。\n'
   + '     編集せず、ソース（public/）を直して `node build-solo.js` で再生成してください。 -->\n';

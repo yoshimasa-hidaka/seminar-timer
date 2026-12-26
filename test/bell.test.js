@@ -10,6 +10,7 @@ let oscillators = 0;
 class Param {
   constructor(name) { this.name = name; this.value = 0; }
   setValueAtTime(v, t) { events.push([this.name, 'set', v, t]); }
+  linearRampToValueAtTime(v, t) { events.push([this.name, 'ramp', v, t]); }
   exponentialRampToValueAtTime(v, t) { if (!(v > 0)) throw new Error(`exponential ramp to ${v} on ${this.name}`); events.push([this.name, 'ramp', v, t]); }
 }
 class FakeNode {
@@ -84,9 +85,9 @@ t('setGap scales the spacing between strikes and interval() reports it', () => {
   Bell.setGap(1); const base = span('final') - span('warn');      // 2 つ分の間隔
   Bell.setGap(2); const wide = span('final') - span('warn');
   assert.ok(Math.abs(wide - 2 * base) < 1e-6, `${wide} ≈ 2 × ${base}`);
-  assert.ok(Math.abs(Bell.interval('deskbell') - 0.55 * 2) < 1e-9);
-  Bell.setGap(99); assert.ok(Math.abs(Bell.interval('deskbell') - 0.55 * 3) < 1e-9, 'clamped to 3');
-  Bell.setGap('x'); assert.ok(Math.abs(Bell.interval('deskbell') - 0.55 * 3) < 1e-9, 'non-number ignored');
+  assert.ok(Math.abs(Bell.interval('deskbell') - Bell.VOICES.deskbell.step * 2) < 1e-9);
+  Bell.setGap(99); assert.ok(Math.abs(Bell.interval('deskbell') - Bell.VOICES.deskbell.step * 3) < 1e-9, 'clamped to 3');
+  Bell.setGap('x'); assert.ok(Math.abs(Bell.interval('deskbell') - Bell.VOICES.deskbell.step * 3) < 1e-9, 'non-number ignored');
   Bell.setGap(1);
   const st = TimerCore.defaultState();
   assert.strictEqual(st.bellGap, 1);

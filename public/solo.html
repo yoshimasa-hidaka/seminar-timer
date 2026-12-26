@@ -29,10 +29,15 @@
   }
   body.msg #segment, body.msg #endtime { display: none; }
   #display.warn { --bg: #c79100; }
+  #display.rest { --bg: #1d4f80; }
   #display.over { --bg: #b3151f; }
   #display.over.blink { --bg: #6e0d14; }
   #segment { text-align: center; font-size: 4.5vh; font-weight: 800; letter-spacing: .04em; }
   #segment .badge { display: inline-block; padding: .15em .8em; border-radius: 999px; background: rgba(255,255,255,.18); }
+  #who { text-align: center; padding: .5vh 2vw 0; line-height: 1.3; }
+  #who:empty, body.msg #who { display: none; }
+  #who b, #who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #who b { font-size: max(16px, 3.6vh); font-weight: 700; } #who span { font-size: max(12px, 2.4vh); opacity: .85; }
   #clock {
     flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer;
     font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -.02em;
@@ -40,7 +45,7 @@
   }
   #clock.long { font-size: min(30vh, 20vw, var(--fit, 100vh)); } /* 100分以上 */
   #clock .sign { font-size: .58em; vertical-align: middle; margin-right: .05em; }
-  #total { text-align: center; font-size: 4.4vh; font-weight: 700; opacity: .92; font-variant-numeric: tabular-nums; min-height: 5vh; }
+  #total { text-align: center; font-size: min(4.4vh, 4.9vw); white-space: nowrap; font-weight: 700; opacity: .92; font-variant-numeric: tabular-nums; min-height: 5vh; }
   #status { text-align: center; font-size: 3.2vh; opacity: .85; min-height: 3.6vh; }
   #endtime { text-align: center; font-size: 2.8vh; opacity: .7; font-variant-numeric: tabular-nums; min-height: 3.2vh; }
 
@@ -49,6 +54,8 @@
      （iOS でスクロールするとフルスクリーンが解除される問題の対策） */
   #panel { background: #1b1d21; color: #eee; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 52vh; }
   .phead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .lb { margin-left: 5px; }
+  @media (max-width: 860px) { .lb { display: none; } }
   .phead .row { display: flex; gap: 6px; }
   .toggle button { padding: 7px 12px; font-size: 13px; background: #2e3238; border-radius: 8px 0 0 8px; }
   .toggle button + button { border-radius: 0 8px 8px 0; }
@@ -80,6 +87,7 @@
   .quick button { background: #353a44; font-size: 14px; padding: 11px 6px; }
   .adjust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .adjust button { padding: 12px 4px; font-size: 14px; }
+  #quickMsgs button.active { background: #ffd21e; color: #111; font-weight: 700; }
   .msgActive { text-align: center; font-size: 13px; min-height: 18px; margin-top: 8px; color: #e0b34a; }
   details { margin-top: 12px; border-top: 1px solid #2e3238; padding-top: 4px; }
   summary { cursor: pointer; color: #9aa; font-size: 14px; font-weight: 600; padding: 8px 0; }
@@ -135,6 +143,25 @@
   #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
   #overlay #roleSolo { background: #2e3238; font-size: 18px; padding: 16px 24px; }
   @media (max-height: 420px) { #overlay { gap: 10px; } #overlay h1 { font-size: 24px; } #overlay .roles button { padding: 12px; font-size: 18px; } #overlay #roleSolo { padding: 10px 20px; font-size: 16px; } }
+  #progBar { display: flex; gap: 6px; margin: 8px 0 0; }
+  #progBar button { padding: 11px 14px; font-size: 14px; } #progOpen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #progAlign { width: 100%; margin-top: 6px; padding: 11px; font-size: 14px; }
+  #progBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
+  #progBox[hidden], #progAlign[hidden] { display: none; }
+  #progBox > div { background: #1b1d21; color: #eee; border-radius: 14px; padding: 16px; width: min(96vw, 980px); max-height: 94vh; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; }
+  #progBox input, #progBox textarea, #progBox select { background: #fff; color: #111; border: 0; border-radius: 6px; padding: 8px 6px; font: 16px inherit; font-family: inherit; user-select: text; -webkit-user-select: text; }
+  #progBox .row button { flex: 1; padding: 12px 10px; font-size: 15px; } #progBox .primary { background: #2e7d32; font-weight: 700; }
+  .pbHead { display: flex; justify-content: space-between; align-items: center; } .pbHead h1 { font-size: 19px; } .pbHead button { padding: 9px 16px; }
+  .pbHow { font-size: 13px; line-height: 1.6; color: #b9c0c8; margin: 6px 0; }
+  #progText { width: 100%; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 14px; white-space: pre; }
+  .pbCommon { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0; font-size: 13px; color: #b9c0c8; } .pbCommon input { width: 4em; margin-left: 6px; text-align: center; }
+  #progNote { font-size: 14px; margin: 10px 0 6px; } #progNote.bad { color: #ffb74d; }
+  #progTable { overflow-x: auto; } #progTable table { border-collapse: collapse; width: 100%; } #progTable th { font-size: 11px; color: #9aa; font-weight: 600; padding: 2px 4px; text-align: left; white-space: nowrap; }
+  #progTable td { padding: 2px; vertical-align: top; } #progTable input[type=number] { width: 4em; text-align: center; } #progTable .st { width: 5em; } #progTable .nm { width: 100%; min-width: 9em; }
+  #progTable input[type=checkbox] { width: 22px; height: 22px; margin: 7px 4px; } #progTable td button { padding: 9px 11px; }
+  #progTable tr.off input:not([type=checkbox]), #progTable tr.off select { opacity: .45; } #progTable tr.cur td:first-child { box-shadow: inset 4px 0 #2e7d32; }
+  #progTable .why { font-size: 12px; color: #ffb74d; padding: 0 4px 6px; }
+  .pbFoot { position: sticky; bottom: -16px; background: #1b1d21; padding: 10px 0 14px; margin-bottom: -14px; }
   #linkBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
   #linkBox[hidden] { display: none; }
   #linkBox > div { background: #1b1d21; color: #eee; border-radius: 14px; padding: 20px; width: min(92vw, 460px); max-height: 94vh; overflow-y: auto; text-align: center; }
@@ -152,6 +179,7 @@
 <body>
   <div id="display">
     <div id="segment"><span class="badge"></span></div>
+    <div id="who"></div>
     <div id="clock">--:--</div>
     <div id="total"></div>
     <div id="status"></div>
@@ -165,8 +193,8 @@
         <button class="bellbtn" data-bell="warn" title="予鈴（1鈴）">🔔1</button>
         <button class="bellbtn" data-bell="talkEnd" title="講演終了（2鈴）">🔔2</button>
         <button class="bellbtn" data-bell="final" title="全体終了（3鈴）">🔔3</button>
-        <button id="btnFs">⛶</button>
-        <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥</button>
+        <button id="btnFs">⛶<span class="lb" data-i18n="lbFs"></span></button>
+        <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥<span class="lb" data-i18n="lbWin"></span></button>
         <button id="btnLink" title="別の端末に表示">📡</button>
       </div>
       <div class="toggle row">
@@ -181,6 +209,13 @@
       <button class="primary" id="btnToQa"></button>
       <button class="muted" id="btnNext"></button>
     </div>
+
+    <div id="progBar">
+      <button id="progPrev" class="muted">◀</button>
+      <button id="progOpen" class="muted"></button>
+      <button id="progSkip" class="muted">▶</button>
+    </div>
+    <button id="progAlign" class="muted" hidden></button>
 
     <div id="editArea">
       <div class="setSummary">
@@ -239,6 +274,30 @@
     <button id="roleSolo" hidden data-i18n="roleSolo"></button>
   </div>
 
+  <div id="progBox" hidden><div>
+    <div class="pbHead"><h1 data-i18n="progH"></h1><button id="progClose" class="muted" data-i18n="linkClose"></button></div>
+    <p class="pbHow" data-i18n="progHow"></p>
+    <textarea id="progText" rows="5" spellcheck="false"></textarea>
+    <div class="pbCommon">
+      <span data-i18n="progCommon"></span>
+      <label><span data-i18n="sumQa"></span><input type="number" min="0" max="600" id="progQa"></label>
+      <label><span data-i18n="sumTalkWarn"></span><input type="number" min="0" max="600" id="progW1"></label>
+      <label><span data-i18n="sumTalkWarn2"></span><input type="number" min="0" max="600" id="progW2"></label>
+    </div>
+    <div class="row">
+      <button id="progRead" class="primary" data-i18n="progRead"></button>
+      <button id="progFile" class="muted" data-i18n="progFile"></button>
+      <input type="file" id="progFileIn" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+    </div>
+    <div id="progNote"></div>
+    <div id="progTable"></div>
+    <div class="row pbFoot">
+      <button id="progAdd" class="muted" data-i18n="progAdd"></button>
+      <button id="progClear" class="muted" data-i18n="progClear"></button>
+      <button id="progUse" class="primary"></button>
+    </div>
+  </div></div>
+
   <div id="linkBox" hidden><div>
     <div data-i18n="linkHow"></div>
     <div id="linkCode"></div>
@@ -256,13 +315,23 @@
 <script src="bell.js"></script>
 <script src="qr.js"></script>
 <script src="link.js"></script>
+<script src="program.js"></script>
 <script>
 const I18N = {
   ja: {
-    start: '開始 / 再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
+    start: '開始', resume: '再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
+    lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示',
+    rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
+    progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
+    progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
+    progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
+    progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
+    progFound: (n, bad) => (n ? `${n} 件を読み取りました。` : '読み取れる行がありませんでした。') + (bad ? `確認が必要な行が ${bad} 件あります（橙色の説明を見てください）。` : n ? '内容を確かめて「使う」を押してください。' : ''),
+    progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
+    progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
     roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
     roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
@@ -281,10 +350,19 @@ const I18N = {
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
   en: {
-    start: 'Start / Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
+    start: 'Start', resume: 'Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
+    lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device',
+    rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
+    progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
+    progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
+    progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
+    progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
+    progFound: (n, bad) => (n ? `Found ${n}. ` : 'No readable rows. ') + (bad ? `${bad} row(s) need a look (see the notes in orange).` : n ? 'Check them, then press “Use”.' : ''),
+    progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
+    progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
     roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
     roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
@@ -312,6 +390,7 @@ let lang = 'ja';
 let blinkOn = false;
 let lastPresetsSig = null;
 let segClickAt = 0, segShown = null, phaseShown = ''; // 質疑へ／講演に戻す ボタンの連打よけ
+let program = { items: [], at: 0 }; // 取り込んだプログラムと、今の番号
 let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
@@ -341,6 +420,7 @@ function ring(type) { bellEvent = { id: bellEvent.id + 1, type, at: Date.now() }
 // サーバ不要＝Pages／オフラインでも動く。単一ファイル版（file://）では display.html が無いのでボタンを隠す。
 const displayBc = ('BroadcastChannel' in window && location.protocol !== 'file:') ? new BroadcastChannel('seminar-timer-local') : null;
 const tabId = Math.random();
+let displayWin = null; // 🖥 で開いた表示ウィンドウ
 let entered = false; // 最初の画面で役割を選んだか
 let bellEvent = { id: Date.now(), type: null, at: 0 }; // 別の端末の表示画面が、id の変化で1回だけ鳴らす
 function snapshot() { return { ...state, bellEvent, serverTime: Date.now() }; }
@@ -354,7 +434,7 @@ if (displayBc) {
     if (m.type === 'hello') publishState();
     else if (m.type === 'cmd' && m.cmd && typeof m.cmd === 'object') cmd(m.cmd);
   };
-  $('btnDisplayWin').onclick = () => { window.open('display.html?local', 'seminar-timer-display'); };
+  $('btnDisplayWin').onclick = () => { displayWin = window.open('display.html?local', 'seminar-timer-display'); renderLink(); };
 } else {
   $('btnDisplayWin').style.display = 'none';
 }
@@ -431,8 +511,9 @@ function renderLink() {
   s.className = ok ? 'linkok' : 'linkng';
   const b = $('btnLink');
   b.textContent = !link ? '📡' : ok ? '📡 ' + n : '📡 ⚠';
+  b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: d.lbLink }));
   b.classList.toggle('on', ok);
-  document.body.classList.toggle('linked', !!link);
+  document.body.classList.toggle('linked', !!link || !!(displayWin && !displayWin.closed)); // 時計は別の画面に出ている＝手元は操作を広く
   $('linkBell').textContent = state.ipadBell ? d.linkBellOn : d.linkBellOff;
 }
 Link.every(3000, () => { sendLink(); renderLink(); if (state.phase !== 'idle') saveSession(); });
@@ -459,6 +540,15 @@ function fmt(sec) {
 }
 
 // メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
+// プログラムから：講演者と題目（休憩中は次の講演者）
+function showWho(st, en) {
+  const el = $('who'), key = JSON.stringify([st.kind, st.speaker, st.title, en]);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key; el.textContent = '';
+  const next = st.kind === 'break' ? (en ? 'Next: ' : '次：') : '';
+  if (st.speaker || st.title) { const b = document.createElement('b'); b.textContent = next + (st.speaker || st.title); el.append(b); }
+  if (st.speaker && st.title) { const s = document.createElement('span'); s.textContent = st.title; el.append(s); }
+}
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
@@ -478,7 +568,8 @@ function render() {
   if (window.Bell) { Bell.setVolume(st.volume); Bell.setPitch(st.pitch); Bell.setGap(st.bellGap); }
   const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
   const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
-  const bigSec = scopeTotal ? totalRem : st.remainingSec;
+  const rest = st.kind === 'break'; // 休憩：次の講演までのカウントダウン。0 で止め、赤くしない
+  const bigSec = rest ? Math.max(0, st.remainingSec) : scopeTotal ? totalRem : st.remainingSec;
   const { over, body } = fmt(bigSec);
   $('clock').innerHTML = (over ? '<span class="sign">+</span>' : '') + body;
   $('clock').classList.toggle('long', body.length > 5);
@@ -486,12 +577,14 @@ function render() {
   // 色：緑→黄（予鈴以下・講演のみ）→赤（超過）
   const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60; // 質疑は残り60秒で黄
   const disp = $('display'); disp.classList.remove('warn', 'over');
-  if (scopeTotal && st.segment === 'talk') { if (st.remainingSec <= 0) disp.classList.add('over'); }
+  disp.classList.toggle('rest', rest);
+  if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') { if (st.remainingSec <= 0) disp.classList.add('over'); }
   else if (st.remainingSec <= 0) disp.classList.add('over');
   else if (warnSec > 0 && st.remainingSec <= warnSec) disp.classList.add('warn');
 
   const hasQa = st.qaSec > 0;
-  document.querySelector('#segment .badge').textContent = st.segment === 'qa' ? d.qa : d.talk;
+  document.querySelector('#segment .badge').textContent = rest ? d.rest : st.segment === 'qa' ? d.qa : d.talk;
+  showWho(st, en);
 
   const totalEl = $('total');
   if (hasQa && st.segment === 'talk') {
@@ -500,12 +593,12 @@ function render() {
     totalEl.style.visibility = 'visible';
   } else totalEl.style.visibility = 'hidden';
 
-  $('status').textContent = st.phase === 'running' ? (st.remainingSec < 0 ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
+  $('status').textContent = st.phase === 'running' && rest ? (st.remainingSec <= 0 ? d.restOver : '') : st.phase === 'running' ? (st.remainingSec < 0 ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
 
   const endEl = $('endtime');
-  if (st.phase === 'running') {
+  if (st.phase === 'running' && !(rest && st.remainingSec <= 0)) {
     const end = new Date(Date.now() + totalRem * 1000);
-    endEl.textContent = (en ? 'Ends ~ ' : '終了予定 ') + String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
+    endEl.textContent = (rest ? (en ? 'Resumes ~ ' : '再開予定 ') : en ? 'Ends ~ ' : '終了予定 ') + String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
     endEl.style.visibility = 'visible';
   } else endEl.style.visibility = 'hidden';
 
@@ -515,12 +608,13 @@ function render() {
     msg.classList.add('show');
   } else msg.classList.remove('show');
   if (msgFit !== st.message + st.phase) { msgFit = st.message + st.phase; fitMessage(); }
+  document.querySelectorAll('#quickMsgs button').forEach((b) => b.classList.toggle('active', b.textContent === st.message)); // もう一度押すと消える
   $('msgActive').textContent = st.message ? (en ? 'Showing: ' : '表示中: ') + st.message : '';
 
   // 操作部の状態
   const running = st.phase === 'running';
   const pp = $('btnPlayPause');
-  pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + d.start);
+  pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + (st.phase === 'paused' ? d.resume : d.start));
   pp.classList.toggle('primary', !running); pp.classList.toggle('muted', running);
   $('btnReset').disabled = running;            // 進行中はリセット不可
   const inQa = st.segment === 'qa';
@@ -533,7 +627,9 @@ function render() {
   tq.classList.toggle('primary', !inQa); tq.classList.toggle('muted', inQa);
   tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
   const nx = $('btnNext'), armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
-  nx.textContent = armed ? d.nextSure : d.next;
+  const after = program.items[program.at + 1];
+  nx.textContent = armed ? d.nextSure : !program.items.length ? d.next : !after ? d.nextEnd : after.kind === 'break' ? d.nextBreak : d.next;
+  renderProgram();
   nx.classList.toggle('confirm', armed);
   nx.disabled = st.phase === 'idle';
   $('btnAutoQa').textContent = st.autoQa ? d.autoQaOn : d.autoQaOff;
@@ -565,6 +661,7 @@ function render() {
 
 // ---- i18n 適用（言語非依存テキストの差し込み＋言語依存ボタン）----
 function applyLang() {
+  if (!$('progBox').hidden) setTimeout(renderDraft, 0);
   const d = t();
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
@@ -579,7 +676,7 @@ function applyLang() {
 }
 function buildQuick() {
   const wrap = $('quickMsgs'); wrap.innerHTML = '';
-  t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd({ action: 'message', text }); wrap.appendChild(b); });
+  t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd(state.message === text ? { action: 'clearMessage' } : { action: 'message', text }); wrap.appendChild(b); });
 }
 function buildBellSounds() {
   const wrap = $('bellSounds'); if (!wrap || !window.Bell) return;
@@ -652,7 +749,8 @@ function doNext() {
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
-  cmd({ action: 'reset' });
+  if (!program.items.length) { cmd({ action: 'reset' }); return; }
+  goProgram(program.at + 1);
 }
 $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
@@ -718,6 +816,7 @@ $('langEn').onclick = () => setLang('en');
 document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
 document.addEventListener('keydown', (e) => {
   if (!$('overlay').classList.contains('hidden')) { if (resumed && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
+  if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
   if (e.repeat && /^(Space|Key[RQTN])$/.test(e.code) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return; } // 押しっぱなしで開始と停止を繰り返さない
@@ -738,6 +837,130 @@ document.addEventListener('keydown', (e) => {
   }
   if (handled) e.preventDefault();
 });
+
+// ---- プログラム（program.js が読み取る）。一覧はこの端末にだけ保存し、表示側には今の1件の名前だけを送る ----
+const LS_PROG = 'seminar-timer-program';
+function saveProgram() { try { localStorage.setItem(LS_PROG, JSON.stringify(program)); } catch (_) {} }
+function loadProgram() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(LS_PROG)); } catch (_) {}
+  program.items = Program.clean(raw && raw.items);
+  program.at = raw && Number.isInteger(raw.at) ? Math.max(-1, Math.min(program.items.length, raw.at)) : 0;
+  if (program.items.length && state.phase === 'idle') goProgram(program.at);
+}
+// i 番目を待機状態にする（最後の次は「プログラム終了」）
+function goProgram(i) {
+  program.at = Math.max(0, Math.min(program.items.length, i));
+  saveProgram();
+  const it = program.items[program.at];
+  if (state.phase !== 'idle') cmd({ action: 'reset' });
+  if (!it) { cmd({ action: 'load', kind: 'talk' }); return; }
+  const who = it.kind === 'break' ? program.items.slice(program.at + 1).find((x) => x.kind === 'talk') || {} : it;
+  cmd({ action: 'load', kind: it.kind, speaker: who.name, title: who.title, talkMin: it.talk, qaMin: it.qa, talkWarnMin: it.w1, talkWarn2Min: it.w2 });
+}
+// 休憩中に、次の行の開始時刻までの残り（秒）。書かれていない・過ぎた・遠すぎる時は 0
+function untilNext() {
+  const next = program.items[program.at + 1];
+  if (state.kind !== 'break' || state.phase === 'idle' || !next || next.start === null) return 0;
+  const at = new Date(); at.setHours(0, next.start, 0, 0);
+  const sec = Math.round((at - Date.now()) / 1000);
+  return sec > 0 && sec <= 3 * 3600 ? sec : 0;
+}
+function renderProgram() {
+  const d = t(), n = program.items.length, it = program.items[program.at], idle = state.phase === 'idle';
+  $('progPrev').hidden = $('progSkip').hidden = !n;
+  $('progPrev').style.display = $('progSkip').style.display = n ? '' : 'none';
+  $('progPrev').disabled = !idle || program.at <= 0;
+  $('progSkip').disabled = !idle || program.at >= n;
+  const times = it && (it.qa ? `${it.talk}+${it.qa}` : `${it.talk}`) + d.minU;
+  $('progOpen').textContent = !n ? d.progNone : program.at < 0 ? `📋 0/${n}` : !it ? `📋 ${d.progDone}` : `📋 ${program.at + 1}/${n}　${it.kind === 'break' ? it.name || d.rest : it.name || it.title || d.talk}（${times}）`;
+  const left = untilNext();
+  $('progAlign').hidden = !left || Math.abs(left - state.remainingSec) < 5;
+  if (left) $('progAlign').textContent = d.progAlign(Program.hm(program.items[program.at + 1].start));
+}
+$('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - state.remainingSec }); };
+$('progPrev').onclick = () => { if (state.phase === 'idle') goProgram(program.at - 1); };
+$('progSkip').onclick = () => { if (state.phase === 'idle') goProgram(program.at + 1); };
+
+let draft = [], draftDirty = false;
+$('progOpen').onclick = () => {
+  draft = program.items.map((x, i) => ({ ...x, use: true, notes: [], raw: '', cur: i === program.at }));
+  draftDirty = false;
+  const m = (s) => Math.round(s / 6) / 10;
+  if ($('progQa').value === '') { $('progQa').value = m(state.qaSec); $('progW1').value = m(state.talkWarnSec); $('progW2').value = m(state.talkWarn2Sec); }
+  $('progNote').textContent = '';
+  $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
+  $('progBox').hidden = false; modal(); renderDraft();
+};
+function closeProgram(force) {
+  if (!force && draftDirty && !window.confirm(t().progLost())) return;
+  $('progBox').hidden = true; modal();
+}
+$('progClose').onclick = () => closeProgram();
+function readProgram(text) {
+  const v = (id) => Math.max(0, Math.min(600, Number($(id).value) || 0)), d = t();
+  const r = Program.parse(text, { qa: v('progQa'), w1: v('progW1'), w2: v('progW2') });
+  const bad = r.items.filter((x) => x.notes.length).length;
+  note(d.progFound(r.items.filter((x) => x.use).length, bad) + (r.dropped ? ' ' + d.progDropped(r.dropped) : ''), bad || r.dropped || !r.items.length);
+  if (!r.items.length) return; // 今ある一覧は残す
+  draft = r.items; draftDirty = true; renderDraft();
+}
+function note(text, bad) { $('progNote').textContent = text; $('progNote').className = bad ? 'bad' : ''; }
+$('progRead').onclick = () => readProgram($('progText').value);
+$('progFile').onclick = () => $('progFileIn').click();
+$('progFileIn').onchange = async () => {
+  const f = $('progFileIn').files[0]; $('progFileIn').value = '';
+  if (!f) return;
+  const text = f.size > 2e6 ? null : Program.decode(new Uint8Array(await f.arrayBuffer()));
+  if (text === null) { note(t().progXlsx, true); return; }
+  $('progText').value = text; readProgram(text);
+};
+const usable = () => draft.filter((x) => x.use && x.talk > 0);
+function countDraft() { const n = usable().length; $('progUse').textContent = t().progUse(n); $('progUse').disabled = !n; $('progClear').disabled = !program.items.length; }
+function renderDraft() {
+  const d = t(), wrap = $('progTable'); wrap.textContent = '';
+  countDraft();
+  if (!draft.length) return;
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const body = el('tbody');
+  const changed = (tr, x) => { draftDirty = true; tr.className = (x.use ? '' : 'off') + (x.cur ? ' cur' : ''); countDraft(); };
+  draft.forEach((x, i) => {
+    const tr = el('tr', { className: (x.use ? '' : 'off') + (x.cur ? ' cur' : '') });
+    const use = el('input', { type: 'checkbox', checked: x.use, onchange: () => { x.use = use.checked; changed(tr, x); } });
+    const kind = el('select', { onchange: () => { x.kind = kind.value; draftDirty = true; renderDraft(); } }, el('option', { value: 'talk', textContent: d.progTalk }), el('option', { value: 'break', textContent: d.rest }));
+    kind.value = x.kind;
+    const start = el('input', { className: 'st', value: Program.hm(x.start), placeholder: '–', onchange: () => { x.start = Program.clock(start.value); start.value = Program.hm(x.start); changed(tr, x); } });
+    const name = el('input', { className: 'nm', value: x.name, maxLength: 120, placeholder: x.kind === 'break' ? d.rest : d.progName, oninput: () => { x.name = name.value; changed(tr, x); } });
+    const title = el('input', { className: 'nm', value: x.title, maxLength: 120, placeholder: d.progTitle, style: 'margin-top:3px;font-size:13px', oninput: () => { x.title = title.value; changed(tr, x); } });
+    const num = (k) => {
+      const e = el('input', { type: 'number', min: 0, max: 600, inputMode: 'decimal', value: x[k] === null || (x.kind === 'break' && k !== 'talk') ? '' : x[k], disabled: x.kind === 'break' && k !== 'talk' });
+      e.oninput = () => { x[k] = Math.max(0, Math.min(600, Number(e.value) || 0)); if (k === 'talk' && x[k] > 0 && !x.use) { x.use = use.checked = true; } changed(tr, x); };
+      return el('td', {}, e);
+    };
+    const up = el('button', { className: 'muted', textContent: '↑', disabled: i === 0, onclick: () => { [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; draftDirty = true; renderDraft(); } });
+    tr.append(el('td', {}, use), el('td', {}, kind), el('td', {}, start), el('td', {}, name, ...(x.kind === 'break' ? [] : [title])), num('talk'), num('qa'), num('w1'), num('w2'), el('td', {}, up));
+    body.append(tr);
+    if (x.notes.length) body.append(el('tr', {}, el('td', {}), el('td', { className: 'why', colSpan: 8, textContent: '⚠ ' + x.notes.map((k) => d.progWhy[k]).join(' / ') + (x.raw ? `（${d.progRaw}${x.raw}）` : '') })));
+  });
+  wrap.append(el('table', {}, el('thead', {}, el('tr', {}, ...d.progCols.map((c) => el('th', { textContent: c })))), body));
+}
+$('progAdd').onclick = () => {
+  const v = (id) => Math.max(0, Number($(id).value) || 0);
+  draft.push({ use: true, kind: 'talk', start: null, name: '', title: '', talk: Math.round(state.talkSec / 6) / 10, qa: v('progQa'), w1: v('progW1'), w2: v('progW2'), notes: [], raw: '' });
+  draftDirty = true; renderDraft(); $('progTable').querySelector('tbody').lastElementChild.querySelector('.nm').focus();
+};
+$('progClear').onclick = () => {
+  if (!window.confirm(t().progClearAsk)) return;
+  program = { items: [], at: 0 }; saveProgram(); closeProgram(true);
+  if (state.phase === 'idle') cmd({ action: 'load', kind: 'talk' }); else render();
+};
+$('progUse').onclick = () => {
+  const rows = usable(), idle = state.phase === 'idle';
+  let at = rows.findIndex((x) => x.cur);
+  if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
+  program = { items: Program.clean(rows), at }; saveProgram(); closeProgram(true);
+  if (idle) goProgram(at); else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う
+};
 
 // ---- スリープ防止・音声解錠・全画面 ----
 // ドラッグ中のスライダー（Safari はドラッグしてもフォーカスが移らないことがある）
@@ -760,7 +983,7 @@ function enter() {
 }
 // 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
 function modal() {
-  const box = !$('linkBox').hidden, on = box || !$('overlay').classList.contains('hidden');
+  const box = !$('linkBox').hidden || !$('progBox').hidden, on = box || !$('overlay').classList.contains('hidden');
   $('display').inert = on; $('panel').inert = on;
 }
 function showLink(on) { $('linkBox').hidden = !on; modal(); }
@@ -784,6 +1007,7 @@ try {
 try {
   if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
 } catch (_) {}
+loadProgram();
 if (resumed && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
   $('roles').hidden = true; $('roleSolo').hidden = true; $('ovHint').hidden = false;
   $('overlay').onclick = enter;

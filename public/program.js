@@ -1,0 +1,220 @@
+// プログラム（講演者と時間の一覧）の読み取り。貼り付けた表・CSV・「10:00-10:40 山田太郎」のような文を行の配列にする。
+// 画面にも保存にも触れない純粋な処理だけ。推測した所・読めなかった所は notes に残し、黙って捨てない。
+//   行 = { use, kind: 'talk'|'break', start: 0時からの分|null, name, title, talk, qa, w1, w2（分）, notes: [], raw }
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Program = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const MAX_ROWS = 200, MAX_MIN = 600;
+  const BREAK = /^(休憩|昼休み|昼食|ランチ|コーヒー|ティー|お茶|受付|開場|写真撮影|集合写真|懇親会|(coffee|tea|lunch|short)?\s*break\b|lunch\b|coffee\b|registration\b|group photo|photo\b|banquet\b)/i;
+  const norm = (s) => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const DASH = '[-‐‑–—−~〜→]';
+  const CLOCK = '(?:(?:午前|午後|am|pm)\\s*)?\\d{1,2}(?::\\d{2}(?::00)?|時(?:\\d{1,2}分|半)?)(?:\\s*(?:am|pm|a\\.m\\.|p\\.m\\.))?';
+  const RE_CLOCK = new RegExp(`^${CLOCK}$`, 'i');
+  const RE_RANGE = new RegExp(`^(${CLOCK})\\s*${DASH}\\s*(${CLOCK})?$`, 'i');
+  const RE_LEAD = new RegExp(`^(${CLOCK})(?:\\s*${DASH}\\s*(${CLOCK}))?(?=\\s|$)`, 'i');
+
+  function clock(text) { // '10:30' → 630。時刻でなければ null
+    const s = norm(text);
+    if (!RE_CLOCK.test(s)) return null;
+    const m = s.match(/(\d{1,2})(?::(\d{2})|時(?:(\d{1,2})分|(半))?)/);
+    let h = Number(m[1]);
+    const min = Number(m[2] || m[3] || (m[4] ? 30 : 0));
+    if (/午後|p\.?m/i.test(s) && h < 12) h += 12;
+    if (/午前|a\.?m/i.test(s) && h === 12) h = 0;
+    return h > 24 || min > 59 ? null : h * 60 + min;
+  }
+  function range(text) { // '10:00-10:40' / '10:00' → [開始, 終了|null]
+    const s = norm(text), one = clock(s);
+    if (one !== null) return [one, null];
+    const m = s.match(RE_RANGE);
+    if (!m) return null;
+    const a = clock(m[1]), b = m[2] ? clock(m[2]) : null;
+    return a === null || (m[2] && b === null) ? null : [a, b];
+  }
+  function minutes(text) { // '30' '30分' '5分前' → 30 / 5
+    const m = norm(text).match(/^(\d+(?:\.\d+)?)\s*(?:分間|分|minutes?|mins?|m|')?\.?\s*(?:前|before)?$/i);
+    return m && Number(m[1]) <= MAX_MIN ? Number(m[1]) : null;
+  }
+  function pair(text) { // '30+10' → [30, 10]
+    const m = norm(text).match(/^(\d+(?:\.\d+)?)\s*分?\s*\+\s*(\d+(?:\.\d+)?)\s*分?$/);
+    return m && Number(m[1]) <= MAX_MIN && Number(m[2]) <= MAX_MIN ? [Number(m[1]), Number(m[2])] : null;
+  }
+
+  // 区切り付きの表を読む（"..." の中の区切りと改行にも対応）
+  function cells(text, sep) {
+    const rows = [[]];
+    let cur = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') quoted = false; else cur += c;
+      } else if (c === '"' && cur === '') quoted = true;
+      else if (c === sep) { rows[rows.length - 1].push(cur); cur = ''; }
+      else if (c === '\n') { rows[rows.length - 1].push(cur); cur = ''; rows.push([]); }
+      else cur += c;
+    }
+    rows[rows.length - 1].push(cur);
+    return rows.map((r) => r.map(norm));
+  }
+  // 空白区切りの1行。先頭の時刻と、末尾の数字の並びを取り、残りはまとめて名前にする（"John Smith" を割らない）
+  function loose(line) {
+    let s = norm(line);
+    const out = [];
+    const lead = s.match(RE_LEAD);
+    if (lead) { out.push(lead[0]); s = s.slice(lead[0].length).trim(); }
+    const tail = [];
+    for (let m; (m = s.match(/^(.*?)(?:^|\s)(\d+(?:\.\d+)?\s*分?\s*\+\s*\d+(?:\.\d+)?\s*分?|\d+(?:\.\d+)?\s*(?:分間|分前|分|min)?)$/i));) { tail.unshift(m[2]); s = m[1].trim(); }
+    const no = tail.length && s.match(/^\d+[.)]?\s+(.*)$/); // 先頭の通し番号
+    if (no) s = no[1];
+    if (s) out.push(s.replace(/^[:：|・]\s*/, ''));
+    return out.concat(tail);
+  }
+
+  const HEAD = [
+    ['start', /^(開始|開始時刻|開始時間|時刻|start|starttime|from|begin)$/],
+    ['end', /^(終了|終了時刻|終了時間|end|endtime|to|until)$/],
+    ['time', /^(時間|日時|time|schedule)$/],
+    ['name', /^(講演者|講演者名|発表者|発表者名|登壇者|氏名|名前|お名前|speaker|speakers|name|presenter)$/],
+    ['title', /^(題目|講演題目|タイトル|講演タイトル|演題|内容|title|talktitle)$/],
+    ['talk', /^(講演|発表|講演時間|発表時間|持ち時間|所要時間|分|talk|talktime|duration|minutes|min|length)$/],
+    ['qa', /^(質疑|質疑応答|質疑時間|質問|討論|q&a|qa|questions|discussion)$/],
+    ['w1', /^(予鈴|予鈴1|ベル|warn|warn1|warning|warning1)$/],
+    ['w2', /^(予鈴2|warn2|warning2)$/],
+    ['b1', /^(第?1鈴|第?一鈴|1stbell|bell1)$/], // 1〜3鈴は「開始から何分」。2鈴＝講演終了、3鈴＝質疑終了
+    ['b2', /^(第?2鈴|第?二鈴|2ndbell|bell2)$/],
+    ['b3', /^(第?3鈴|第?三鈴|3rdbell|bell3)$/],
+  ];
+  function header(row) {
+    const map = {};
+    row.forEach((c, i) => {
+      const k = c.toLowerCase().replace(/[(\[][^)\]]*[)\]]/g, '').replace(/[\s_.:]/g, '');
+      const hit = HEAD.find(([, re]) => re.test(k));
+      if (hit && map[hit[0]] === undefined) map[hit[0]] = i;
+    });
+    return Object.keys(map).length >= 2 ? map : null;
+  }
+
+  function byHeader(row, map) {
+    const it = { nums: {}, notes: [] };
+    const get = (k) => (map[k] === undefined ? '' : row[map[k]] || '');
+    const bad = () => { if (!it.notes.includes('cell')) it.notes.push('cell'); };
+    it.name = get('name'); it.title = get('title');
+    for (const k of ['time', 'start']) {
+      const v = get(k), r = v && range(v);
+      if (r) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
+      else if (k === 'time' && minutes(v) !== null) it.nums.talk = minutes(v);
+      else if (v) bad();
+    }
+    if (get('end')) { const e = clock(get('end')); if (e === null) bad(); else it.end = e; }
+    for (const k of ['talk', 'qa', 'w1', 'w2', 'b1', 'b2', 'b3']) {
+      const v = get(k);
+      if (!v || /^[-–—ー]$/.test(v)) continue;
+      const p = k === 'talk' && pair(v), two = k === 'w1' && v.split(/[,、\/・]/).map(minutes);
+      if (p) { it.nums.talk = p[0]; it.nums.qa = p[1]; }
+      else if (two && two.length === 2 && !two.includes(null)) { it.nums.w1 = two[0]; it.nums.w2 = two[1]; }
+      else if (minutes(v) !== null) it.nums[k] = minutes(v);
+      else bad();
+    }
+    const n = it.nums;
+    if (n.b2 !== undefined) {
+      if (n.talk === undefined) n.talk = n.b2;
+      if (n.b3 !== undefined && n.qa === undefined) { if (n.b3 >= n.b2) n.qa = n.b3 - n.b2; else bad(); }
+    }
+    if (n.b1 !== undefined && n.w1 === undefined) { if (n.talk !== undefined && n.b1 <= n.talk) n.w1 = n.talk - n.b1; else bad(); }
+    return it;
+  }
+  function byGuess(row) {
+    const it = { nums: {}, notes: [], name: '', title: '' };
+    const list = row.filter(Boolean);
+    const nums = [], texts = [];
+    list.forEach((c, i) => {
+      const r = range(c), p = pair(c), m = minutes(c);
+      if (r && it.start === undefined) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
+      else if (r && r[1] === null && it.end === undefined) it.end = r[0];
+      else if (p) nums.push(...p);
+      else if (m !== null) {
+        const serial = !texts.length && i === 0 && Number.isInteger(m) && list.slice(1).some((x) => minutes(x) === null && !range(x) && !pair(x));
+        if (!serial) nums.push(m);
+      } else texts.push(c);
+    });
+    it.name = texts[0] || ''; it.title = texts.slice(1).join(' ');
+    ['talk', 'qa', 'w1', 'w2'].forEach((k, i) => { if (nums[i] !== undefined) it.nums[k] = nums[i]; });
+    if (nums.length > 4) it.notes.push('cell');
+    return it;
+  }
+
+  // common = { qa, w1, w2 }：書かれていない時に使う値（分）
+  function parse(text, common) {
+    const src = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const lines = src.split('\n').filter((l) => l.trim());
+    const most = (sep) => lines.filter((l) => l.includes(sep)).length * 2 > lines.length;
+    const rows = (src.includes('\t') ? cells(src, '\t') : most(',') ? cells(src, ',') : lines.map((l) => null))
+      .map((r, i) => (r === null ? { cells: loose(lines[i]), words: norm(lines[i]).split(' '), raw: norm(lines[i]) } : { cells: r, words: r, raw: r.filter(Boolean).join(' | ') }))
+      .filter((r) => r.raw);
+    const plain = !src.includes('\t') && !most(',');
+    let map = null;
+    const found = [];
+    for (const r of rows) {
+      const h = header(r.words);
+      if (h) { map = plain ? null : h; if (!plain || !Object.keys(h).some((k) => /^b\d|^w/.test(k))) continue; else { found.push({ r, it: { nums: {}, notes: ['cell'], name: r.raw, title: '' } }); continue; } }
+      found.push({ r, it: map ? byHeader(r.cells, map) : byGuess(r.cells) });
+    }
+    const items = found.slice(0, MAX_ROWS).map(({ r, it }, i) => {
+      const n = it.nums, notes = it.notes;
+      const label = it.name || it.title;
+      const kind = BREAK.test(label) ? 'break' : 'talk';
+      const start = it.start === undefined ? null : it.start;
+      const next = found[i + 1] && found[i + 1].it.start;
+      let slot = null, guessed = false; // その枠の長さ：終了時刻、なければ次の行の開始時刻から
+      if (start !== null && it.end !== undefined) slot = it.end - start;
+      else if (start !== null && next !== undefined) { slot = next - start; guessed = true; }
+      if (slot !== null && (slot <= 0 || slot > MAX_MIN)) slot = null;
+      const out = { use: true, kind, start, name: it.name, title: it.title, talk: null, qa: 0, w1: 0, w2: 0, notes, raw: r.raw };
+      if (kind === 'break') {
+        if (!out.name) { out.name = out.title; out.title = ''; }
+        out.talk = n.talk !== undefined ? n.talk + (n.qa || 0) : slot;
+      } else {
+        out.qa = n.qa !== undefined ? n.qa : common.qa;
+        if (n.talk !== undefined) out.talk = n.talk;
+        else if (slot !== null) {
+          if (n.qa === undefined && slot <= out.qa) out.qa = 0;
+          out.talk = slot > out.qa ? slot - out.qa : null;
+        }
+        out.w1 = n.w1 !== undefined ? n.w1 : common.w1;
+        out.w2 = n.w2 !== undefined ? n.w2 : common.w2;
+        if ((n.w1 !== undefined && out.talk && n.w1 >= out.talk) || (n.w2 !== undefined && out.talk && n.w2 >= out.talk)) notes.push('warn');
+      }
+      if (out.talk !== null && !(out.talk > 0)) out.talk = null;
+      if (out.talk === null) { out.use = false; notes.push('noTime'); }
+      else if (n.talk === undefined && guessed) notes.push('guess');
+      if (out.use && !label) notes.push('noName');
+      return out;
+    });
+    return { items, dropped: Math.max(0, found.length - MAX_ROWS) };
+  }
+
+  // 保存・編集された行を、使える値だけにそろえる
+  function clean(list) {
+    if (!Array.isArray(list)) return [];
+    const num = (v, lo) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(MAX_MIN, v)) : 0);
+    const str = (v) => (typeof v === 'string' ? Array.from(v.trim()).slice(0, 120).join('') : '');
+    return list.filter((x) => x && typeof x === 'object' && num(x.talk, 0) > 0).slice(0, MAX_ROWS).map((x) => {
+      const rest = x.kind === 'break';
+      return { kind: rest ? 'break' : 'talk', start: Number.isInteger(x.start) && x.start >= 0 && x.start <= 1500 ? x.start : null,
+        name: str(x.name), title: str(x.title), talk: num(x.talk, 0), qa: rest ? 0 : num(x.qa, 0), w1: rest ? 0 : num(x.w1, 0), w2: rest ? 0 : num(x.w2, 0) };
+    });
+  }
+  const hm = (min) => (min === null || min === undefined ? '' : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`);
+
+  // CSV ファイルの文字コード：UTF-8、だめなら Windows の Excel が出す Shift_JIS。xlsx なら null
+  function decode(bytes) {
+    if (bytes[0] === 0x50 && bytes[1] === 0x4B) return null;
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('shift_jis').decode(bytes); }
+  }
+
+  return { parse, clean, clock, hm, decode, MAX_ROWS };
+});

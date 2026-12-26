@@ -27,6 +27,8 @@ jobs:
         run: node test/core.test.js
       - name: Unit tests (link.js two-device link, fake relays)
         run: node test/link.test.js
+      - name: Unit tests (program.js import)
+        run: node test/program.test.js
       - name: Unit tests (platform.js)
         run: node test/platform.test.js
       - name: Unit tests (bell.js voices, fake AudioContext)
