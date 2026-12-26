@@ -45,8 +45,9 @@ Mode ① (two-device) runs on Node.js on the PC (mode ②, the iPad PWA, needs n
 
 - All platforms: install Node.js. If it isn't installed, the start script shows a notice (and warns if the version is too old). Install the LTS version from [nodejs.org](https://nodejs.org/) and start again. To quit, press `Ctrl + C` in the black terminal window or close it.
 - Mac:
-  1. If macOS says "cannot verify the developer" (a protection on files received via download, email, or AirDrop), right-click `start.command`, choose **Open**, then click **Open** again in the dialog that appears (first time only).
-  2. If double-clicking opens a text editor (the executable bit was lost when unzipping), run `chmod +x start.command` in a terminal, or use the right-click → Open above.
+  1. If macOS says "cannot verify the developer" (a protection on files received via download, email, or AirDrop), close the warning with **Done** (not **Move to Trash**), open System Settings → Privacy & Security, scroll down, and click **Open Anyway** (first time only; needs an administrator password). On macOS 14 or earlier, right-clicking `start.command` and choosing **Open** also works.
+     - If **Open Anyway** does not appear, type `bash ` (with a trailing space) in a terminal, drag `start.command` into the window, and press Enter.
+  2. If double-clicking opens a text editor (the executable bit was lost when unzipping), run `chmod +x start.command` in a terminal, or use the `bash` method above.
 - Windows:
   1. Double-click `start.cmd`. If SmartScreen says "Windows protected your PC", click "More info" → "Run anyway" (first time only; this protection is attached to downloaded zips).
   2. In the Windows Firewall alert that follows, check both Private and Public and allow access (see step 2 of Quick start).
