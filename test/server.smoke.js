@@ -85,7 +85,7 @@ async function run(port) {
     assert.strictEqual(r.status, 200, `${p} → ${r.status}`);
     assert.ok(r.type.startsWith('text/html'), `${p} content-type ${r.type}`);
   }
-  for (const p of ['/timer-core.js', '/bell.js', '/manifest.webmanifest', '/icon-512.png']) {
+  for (const p of ['/timer-core.js', '/bell.js', '/link.js', '/qr.js', '/manifest.webmanifest', '/icon-512.png']) {
     assert.strictEqual((await request(port, 'GET', p)).status, 200, p);
   }
   assert.strictEqual((await request(port, 'GET', '/nope.html')).status, 404);

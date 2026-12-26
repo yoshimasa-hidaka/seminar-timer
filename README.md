@@ -2,7 +2,7 @@
 
 **日本語** | [English](README.en.md)
 
-研究会やセミナーの講演時間を測るタイマーです。PC（Mac・Windows・Linux）で起動し、iPad に残り時間を大きく表示して、PC から操作します。追加のパッケージは要りません（Node の標準ライブラリだけ）。外部に通信せず、オフラインで動きます。
+研究会やセミナーの講演時間を測るタイマーです。PC（Mac・Windows・Linux）で起動し、iPad に残り時間を大きく表示して、PC から操作します。追加のパッケージは要りません（Node の標準ライブラリだけ）。①② は外部に通信せず、オフラインで動きます（③ だけがインターネットを使います）。
 
 iPad ですぐ試すなら、公開ページ [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) を Safari で開いてください（ホーム画面への追加は下の「iPad 単体モード」）。
 
@@ -38,6 +38,19 @@ iPad から繋がらないときは、操作画面の QR の下に出る別の I
 iPad の Safari で [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) を開き、共有メニューから「ホーム画面に追加」してください。次からはホーム画面のアイコンで起動し、会場でも完全にオフラインで動きます。
 
 起動したら一度画面をタップして音声を有効にします。画面の下半分で、開始・一時停止、手動ベル（🔔1/🔔2/🔔3）、プリセット、予鈴などを操作します。PC のブラウザで使うときは 🖥 ボタンで表示専用ウィンドウが開くので、それをプロジェクタ側の画面に置いて全画面にし、手元のウィンドウで操作できます（サーバ不要・同じブラウザ内で同期。音は手元のウィンドウから鳴ります）。進行中はこの操作行までを残してパネルが縮み、タイマーが大きく表示されます。その下の設定はスクロールで出せます。持ち時間・予鈴・ベル音・プリセットなどの設定は iPad の中（localStorage）に保存され、次回も復元されます。
+
+## 公開ページを2台で使う（③ 試作）
+
+インストールなしで、片方の端末を操作用、もう片方を表示用にできます。PC でも iPad でも構いません。両方がインターネットにつながっていれば、同じ Wi-Fi でなくても動きます。
+
+1. 操作する端末で公開ページを開き、「操作する」を選びます。8文字の番号と QR が出ます。
+2. 表示する端末で同じページを開き、「表示する」を選んで番号を入力します（iPad なら QR を読むだけでも開けます）。
+3. 操作側で開始や一時停止、メッセージ、ベルを操作すると、表示側に届きます。📡 ボタンで番号と接続の状態を確認できます。
+
+- 操作側のページは開いたままにしてください。間違えて再読み込みしても、同じタブなら続きから動きます。
+- 通信が切れても、表示側の時計は進み続けます（警告が出ます）。その間の一時停止やメッセージは届かず、つながった時点で反映します。
+- 通信は、誰でも使える公開の MQTT 中継2つ（EMQX と HiveMQ）を同時に通ります。内容は番号から作った鍵で暗号化するので、番号を知らない人には読めません。番号を知っている人は表示を見られるので、人に見せる画面に出したままにしないでください。
+- 公開中継は動作の保証がありません。また、会場のネットワークがポート 8084・8884 を塞いでいるとつながりません。使う前に会場で一度試してください。つながらないときは、スマホのテザリングを使うか、① にします。
 
 ## はじめての人へ（① を渡す・受け取るとき）
 
@@ -118,7 +131,7 @@ PC がスリープするとサーバが止まり、タイマーも止まりま�
 
 この節は ① で PC と iPad をつなぐ話です。② の iPad 単体は、最初の導入を除いてネットは要りません。
 
-外部には一切アクセスしません（CDN・外部フォント・外部 API を使わず、QR もその場で生成します）。ネットの無い会場でも動き、必要なのは PC と iPad の間のローカル通信路だけです。
+① と ② は外部には一切アクセスしません（CDN・外部フォント・外部 API を使わず、QR もその場で生成します）。ネットの無い会場でも動き、必要なのは PC と iPad の間のローカル通信路だけです。
 
 会場の Wi-Fi が無い・使えないときは、外部ネット無しで2台だけの閉じた Wi-Fi を作ります。
 
@@ -167,8 +180,8 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 
 - 単体モードを手元で確認したいときは、サーバ起動中に `http://localhost:<ポート>/solo`（iPad からは `http://<IP>:<ポート>/solo`）を開きます。この経路ではオフライン化はされません。
 - 2台同期版（①）と iPad 単体版（②）は同じ状態機械（`public/timer-core.js`）を使うので、タイマー・予鈴・自動移行の動きはどちらも同じです。
-- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`bell.js` から `node build-solo.js` で生成します。アイコンは `node make-icons.js` で作り直せます。
-- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
+- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`bell.js`・`qr.js`・`link.js` から `node build-solo.js` で生成します。アイコンは `node make-icons.js` で作り直せます。
+- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/link.test.js`（③ の接続。偽の中継を使い、外部には接続しない）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
 
 ### 構成
 
@@ -187,6 +200,7 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 | `public/sw.js` | Service Worker（② をオフライン起動させるキャッシュ） |
 | `public/icon-512.png` ほか | PWA／ホーム画面アイコン（`make-icons.js` で生成） |
 | `public/bell.js` | ベル音の合成（WebAudio・全画面で共用） |
+| `public/link.js` | 公開ページどうしをつなぐ（③。番号からの鍵の生成・暗号化・公開 MQTT 中継への接続と再接続） |
 | `public/qr.js` | QR コードの生成（オフライン・依存なし） |
 | `build-solo.js` | solo.html と共有 JS から単一ファイル版を生成（`node build-solo.js`） |
 | `make-icons.js` | PWA アイコン PNG を依存なしで生成（`node make-icons.js`） |

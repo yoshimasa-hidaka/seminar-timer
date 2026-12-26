@@ -69,7 +69,6 @@ loadConfig();
 
 // ---- 進行中の時計（session.json）。サーバが落ちても、すぐ起動し直せば続きから動く ----
 const SESSION_FILE = path.join(DATA_DIR, 'session.json');
-const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
 // 二重起動：別のサーバが時計を動かしている間は、その記録に触らない（動作中は10秒ごとに savedAt が更新される）
 function usedByOther(s) {
   return s && s.phase !== 'idle' && s.pid !== process.pid && Date.now() - s.savedAt < 30000 && isAlive(s.pid);
@@ -79,9 +78,8 @@ function readSession() {
 }
 function saveSession() {
   if (usedByOther(readSession())) return;
-  const { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt } = state;
   try {
-    fs.writeFileSync(SESSION_FILE + '.tmp', JSON.stringify({ phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt, savedAt: Date.now(), pid: process.pid }));
+    fs.writeFileSync(SESSION_FILE + '.tmp', JSON.stringify({ ...TimerCore.saveSession(state), pid: process.pid }));
     fs.renameSync(SESSION_FILE + '.tmp', SESSION_FILE);
   } catch (_) { /* 書けない場所なら復元できないだけ */ }
 }
@@ -90,14 +88,7 @@ function isAlive(pid) {
 }
 function loadSession() {
   const s = readSession();
-  if (!s || !['running', 'paused'].includes(s.phase) || !['talk', 'qa'].includes(s.segment)) return false;
-  if (![s.remainingSec, s.talkLeftSec, s.tickAt, s.savedAt, s.pid].every(Number.isInteger)) return false;
-  const down = Date.now() - s.savedAt;
-  if (down < 0 || down > RESTORE_WITHIN_MS) return false;
-  if (usedByOther(s)) return false;
-  const { phase, segment, remainingSec, talkLeftSec, tickAt } = s;
-  Object.assign(state, { phase, segment, remainingSec, talkLeftSec, tickAt, talkEndRung: !!s.talkEndRung, message: String(s.message || '').slice(0, 200) });
-  return true;
+  return !!s && Number.isInteger(s.pid) && !usedByOther(s) && TimerCore.restoreSession(state, s);
 }
 const restored = loadSession();
 setInterval(() => { if (state.phase !== 'idle') saveSession(); }, 10000);

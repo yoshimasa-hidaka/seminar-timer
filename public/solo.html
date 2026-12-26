@@ -53,7 +53,7 @@
   .toggle button + button { border-radius: 0 8px 8px 0; }
   .toggle button.active { background: #2e7d32; }
   #btnSound { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
-  #btnSound.on { background: #2e7d32; }
+  #btnSound.on, #btnLink.on { background: #2e7d32; }
   #btnFs, #btnDisplayWin { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
   .bellbtn { flex: none; padding: 7px 11px; font-size: 13px; border-radius: 8px; background: #2e3238; }
   button { border: none; border-radius: 10px; background: #2e3238; color: #eee; cursor: pointer; font-family: inherit; }
@@ -120,6 +120,22 @@
   }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
   #overlay.hidden { display: none; }
+  #overlay .roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 0 5vw; }
+  #overlay .roles button { flex: 1 1 260px; max-width: 360px; padding: 26px 18px; font-size: 24px; background: #2e7d32; }
+  #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
+  #overlay #roleSolo { background: #2e3238; font-size: 18px; padding: 16px 24px; }
+  #linkBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
+  #linkBox[hidden] { display: none; }
+  #linkBox > div { background: #1b1d21; color: #eee; border-radius: 14px; padding: 20px; width: min(92vw, 460px); max-height: 94vh; overflow-y: auto; text-align: center; }
+  #linkCode { font: 800 44px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; margin: 8px 0; user-select: text; -webkit-user-select: text; }
+  #linkUrl { font-size: 13px; color: #cdd; word-break: break-all; user-select: text; -webkit-user-select: text; }
+  #linkQr { background: #fff; border-radius: 8px; padding: 6px; margin: 10px 0; max-width: 100%; }
+  #linkBox button { flex: 1; padding: 12px 8px; }
+  /* 別の端末に表示している間は手元が操作専用なので、メッセージ欄まで見せる */
+  body.linked #panel:not(.idle) { max-height: 62vh; }
+  body.linked #clock { font-size: min(17vh, 26vw); }
+  #linkStat { margin: 8px 0 14px; font-weight: 700; }
+  .linkok { color: #8fd0a0; } .linkng { color: #e0b34a; }
 </style>
 </head>
 <body>
@@ -140,6 +156,7 @@
         <button class="bellbtn" data-bell="final" title="全体終了（3鈴）">🔔3</button>
         <button id="btnFs">⛶</button>
         <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥</button>
+        <button id="btnLink" title="別の端末に表示">📡</button>
       </div>
       <div class="toggle row">
         <button id="langJa" class="active">日本語</button>
@@ -180,6 +197,7 @@
 
     <h2 data-i18n="msgH"></h2>
     <div class="quick" id="quickMsgs"></div>
+    <form class="row" id="msgForm" style="margin-top:6px"><input id="msg" maxlength="200" autocomplete="off" style="flex:1;min-width:0;padding:11px;font-size:16px"><button class="primary" style="flex:none;padding:11px 18px" data-i18n="send"></button></form>
     <div class="row" style="margin-top:6px"><button class="muted" id="btnMsgClear" style="flex:1;padding:11px" data-i18n="clear"></button></div>
     <div class="msgActive" id="msgActive"></div>
 
@@ -203,17 +221,42 @@
   <div id="overlay">
     <h1 id="ovTitle">タップして開始</h1>
     <p id="ovHint">音を鳴らすために最初に一度タップしてください</p>
+    <div class="roles" id="roles" hidden>
+      <button id="roleControl"><span data-i18n="roleControl"></span><small data-i18n="roleControlSub"></small></button>
+      <button id="roleDisplay"><span data-i18n="roleDisplay"></span><small data-i18n="roleDisplaySub"></small></button>
+    </div>
+    <button id="roleSolo" hidden data-i18n="roleSolo"></button>
   </div>
+
+  <div id="linkBox" hidden><div>
+    <div data-i18n="linkHow"></div>
+    <div id="linkCode"></div>
+    <canvas id="linkQr" width="0" height="0"></canvas>
+    <div id="linkUrl"></div>
+    <div id="linkStat"></div>
+    <div class="row">
+      <button class="primary" id="linkClose" data-i18n="linkClose"></button>
+      <button class="muted" id="linkBell"></button>
+      <button class="muted" id="linkStop" data-i18n="linkStop"></button>
+    </div>
+  </div></div>
 
 <script src="timer-core.js"></script>
 <script src="bell.js"></script>
+<script src="qr.js"></script>
+<script src="link.js"></script>
 <script>
 const I18N = {
   ja: {
     start: '開始 / 再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
-    msgH: 'メッセージを表示', clear: 'メッセージを消す',
+    msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
+    roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
+    roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
+    linkHow: '表示する端末で同じページを開き、「表示する」を選んで番号を入力（iPad なら QR でも）', linkClose: '閉じる', linkStop: '接続をやめる',
+    linkBellOn: '🔔 相手の音 オン', linkBellOff: '🔕 相手の音 オフ',
+    linkNoNet: '⚠ 中継につながりません（再接続中…）', linkWait: '表示する端末を待っています…', linkN: (n) => `✓ 表示画面 ${n} 台 接続中`, clear: 'メッセージを消す',
     moreH: '詳細設定（ベル音・プリセット編集・キーボード）',
     presetH: 'プリセット（講演＋質疑）',
     presetEditH: 'プリセット編集（数値を直接書き換え。読込＝現在の設定に反映／✕＝削除）', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加',
@@ -229,7 +272,12 @@ const I18N = {
     start: 'Start / Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
-    msgH: 'Show a message', clear: 'Clear message',
+    msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
+    roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
+    roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
+    linkHow: 'On the display device, open this same page, choose "Display", and enter the code (or scan the QR)', linkClose: 'Close', linkStop: 'Disconnect',
+    linkBellOn: '🔔 Its sound ON', linkBellOff: '🔕 Its sound OFF',
+    linkNoNet: '⚠ Cannot reach the relays (reconnecting…)', linkWait: 'Waiting for a display…', linkN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`, clear: 'Clear message',
     moreH: 'More (bell sound, edit presets, keyboard)',
     presetH: 'Presets (talk + Q&A)',
     presetEditH: 'Edit presets (type the numbers; Load = apply to current settings, ✕ = delete)', loadBtn: 'Load', savePreset: '＋ Add current as new',
@@ -244,6 +292,7 @@ const I18N = {
 };
 
 const LS_KEY = 'seminar-timer-solo';
+const LINKABLE = Link.available(); // 単一ファイル版や、PC サーバの平文 HTTP では使えない
 let state = TimerCore.defaultState();
 let soundOn = true;
 let lang = 'ja';
@@ -284,16 +333,21 @@ function save() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(out)); } catch (_) {}
 }
 
-function ring(type) { if (soundOn && window.Bell) Bell.ring(type, state.bellSound); }
+// 進行中の時計はこのタブに残す＝間違えて再読み込みしても続きから動く
+const SS_KEY = 'seminar-timer-session';
+function saveSession() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(TimerCore.saveSession(state))); } catch (_) {} }
+
+function ring(type) { bellEvent = { id: bellEvent.id + 1, type, at: Date.now() }; if (soundOn && window.Bell) Bell.ring(type, state.bellSound); }
 
 // ---- 表示専用ウィンドウ（同じ PC の display.html?local）への配信 ----
 // BroadcastChannel で状態を毎秒＋変更時に送る。表示側からの要求（hello）と操作（cmd：大きい数字のタップ）も受ける。
 // サーバ不要＝Pages／オフラインでも動く。単一ファイル版（file://）では display.html が無いのでボタンを隠す。
 const displayBc = ('BroadcastChannel' in window && location.protocol !== 'file:') ? new BroadcastChannel('seminar-timer-local') : null;
-let localBellId = 0;
+let bellEvent = { id: Date.now(), type: null, at: 0 }; // 別の端末の表示画面が、id の変化で1回だけ鳴らす
+function snapshot() { return { ...state, bellEvent, serverTime: Date.now() }; }
 function publishState() {
   if (!displayBc) return;
-  try { displayBc.postMessage({ type: 'state', state: { ...state, bellEvent: { id: localBellId, type: null } } }); } catch (_) {}
+  try { displayBc.postMessage({ type: 'state', state: snapshot() }); } catch (_) {}
 }
 if (displayBc) {
   displayBc.onmessage = (e) => {
@@ -312,14 +366,66 @@ function cmd(obj) {
   if (!r.ok) return;
   for (const b of r.bells) ring(b);
   if (r.persist) save();
+  saveSession();
   render();
+  sendLink();
 }
+
+// ---- 別の端末の表示画面へ（link.js）。時計は表示側も自分で進めるので、変化した時と3秒ごとにだけ送る ----
+const LINK_KEY = 'seminar-timer-link';
+let link = null, linkCode = '', relaysUp = 0;
+const viewers = new Map(); // 表示画面 → 最後に届いた時刻
+function sendLink() { if (link) link.postMessage({ type: 'state', state: snapshot() }); }
+function startLink() {
+  if (link) return;
+  try { linkCode = Link.normalize(sessionStorage.getItem(LINK_KEY)); } catch (_) {}
+  linkCode = linkCode || Link.newCode();
+  try { sessionStorage.setItem(LINK_KEY, linkCode); } catch (_) {}
+  link = Link.open(linkCode, 'control', {
+    onstatus: (n, up) => { relaysUp = n; if (up) sendLink(); renderLink(); },
+    onmessage: (m, from) => {
+      if (!m) return;
+      if (m.type === 'hello') { sendLink(); viewers.set(from, Date.now()); }
+      else if (m.type === 'here') viewers.set(from, Date.now());
+      else if (m.type === 'bye') viewers.delete(from);
+      else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'setClockScope') cmd({ action: 'setClockScope', scope: m.cmd.scope }); // 表示側に許す操作はこれだけ
+      renderLink();
+    },
+  });
+  const url = new URL('display.html?r', location.href).href + '#' + linkCode;
+  $('linkCode').textContent = linkCode;
+  $('linkUrl').textContent = url;
+  try { window.renderQR($('linkQr'), url, 5, 4); } catch (_) {}
+  renderLink();
+}
+function stopLink() {
+  if (link) link.close();
+  link = null; relaysUp = 0; viewers.clear();
+  try { sessionStorage.removeItem(LINK_KEY); } catch (_) {}
+  renderLink();
+}
+function renderLink() {
+  const d = t();
+  for (const [id, at] of viewers) if (Date.now() - at > 12000) viewers.delete(id);
+  const n = viewers.size, ok = relaysUp > 0 && n > 0;
+  const s = $('linkStat');
+  s.textContent = !relaysUp ? d.linkNoNet : n ? d.linkN(n) : d.linkWait;
+  s.className = ok ? 'linkok' : 'linkng';
+  const b = $('btnLink');
+  b.textContent = !link ? '📡' : ok ? '📡 ' + n : '📡 ⚠';
+  b.classList.toggle('on', ok);
+  document.body.classList.toggle('linked', !!link);
+  $('linkBell').textContent = state.ipadBell ? d.linkBellOn : d.linkBellOff;
+}
+setInterval(() => { sendLink(); renderLink(); if (state.phase !== 'idle') saveSession(); }, 3000);
 
 // ---- tick（コア）。実時刻で進むので、iPad がスリープしていた間も遅れない ----
 let lastRender = 0;
 setInterval(() => {
   const before = state.tickAt;
-  for (const b of TimerCore.tick(state)) ring(b);
+  const bells = TimerCore.tick(state);
+  for (const b of bells) ring(b);
+  if (bells.length) { saveSession(); sendLink(); }
   if (state.tickAt !== before || Date.now() - lastRender >= 1000) render(); // 待機中も毎秒、表示ウィンドウへ送る
 }, 200);
 // 超過点滅
@@ -424,7 +530,9 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
   $('btnReset').textContent = d.reset;
-  $('ovTitle').textContent = d.ovTitle; $('ovHint').textContent = d.ovHint;
+  $('ovTitle').textContent = LINKABLE ? d.roleTitle : d.ovTitle; $('ovHint').textContent = d.ovHint;
+  $('msg').placeholder = d.msgPh;
+  renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
   $('langEn').classList.toggle('active', lang === 'en');
   buildQuick(); buildBellSounds();
@@ -506,7 +614,12 @@ function doNext() {
 }
 $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
-$('btnMsgClear').onclick = () => cmd({ action: 'clearMessage' });
+$('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
+$('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
+$('btnLink').onclick = () => { startLink(); $('linkBox').hidden = false; };
+$('linkClose').onclick = () => { $('linkBox').hidden = true; };
+$('linkStop').onclick = () => { stopLink(); $('linkBox').hidden = true; };
+$('linkBell').onclick = () => { cmd({ action: 'setIpadBell', on: !state.ipadBell }); renderLink(); };
 $('clock').onclick = () => { if (state.qaSec > 0) cmd({ action: 'setClockScope', scope: state.clockScope === 'total' ? 'phase' : 'total' }); };
 
 document.querySelectorAll('.setSummary .step').forEach((btn) => {
@@ -553,6 +666,7 @@ $('btnSound').onclick = () => { soundOn = !soundOn; if (soundOn && window.Bell) 
 // 手動ベル（🔔1/🔔2/🔔3）＝明示操作なので soundOn ゲートを通さず必ず鳴らす（押下が音声解錠の gesture を兼ねる）
 document.querySelectorAll('[data-bell]').forEach((b) => b.onclick = () => {
   if (window.Bell) { Bell.unlock(); Bell.ring(b.dataset.bell, state.bellSound); }
+  bellEvent = { id: bellEvent.id + 1, type: b.dataset.bell, at: Date.now() }; sendLink(); // 別の端末でも鳴らす
 });
 function setLang(l) { lang = l; cmd({ action: 'setLang', lang: l }); applyLang(); }
 $('langJa').onclick = () => setLang('ja');
@@ -561,6 +675,7 @@ $('langEn').onclick = () => setLang('en');
 // クリック後はフォーカスを外す＝スペース等の二重発火防止
 document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
 document.addEventListener('keydown', (e) => {
+  if (!$('overlay').classList.contains('hidden')) return; // 役割を選ぶまでは効かせない
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+N・Cmd+R などブラウザの操作
   if (window.Bell) Bell.unlock(); // キー操作も音声解錠の gesture にする（デスクトップでキーボードのみ操作した時に無音になるのを防ぐ）
@@ -593,13 +708,26 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function goFullscreen() { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
 $('btnFs').onclick = goFullscreen;
 document.addEventListener('pointerdown', () => { if (window.Bell) Bell.unlock(); acquireWakeLock(); });
-$('overlay').onclick = () => {
+function enter() {
   if (window.Bell) Bell.unlock(); // 解錠のみ（確認音は鳴らさない＝接続時に鳴ってうるさいため）
-  $('overlay').classList.add('hidden'); acquireWakeLock(); goFullscreen();
-};
+  $('overlay').classList.add('hidden'); acquireWakeLock();
+}
+if (LINKABLE) { // 最初に役割を選ぶ
+  $('ovHint').hidden = true; $('roles').hidden = false; $('roleSolo').hidden = false; $('overlay').style.cursor = 'default';
+  $('roleControl').onclick = () => { enter(); startLink(); $('linkBox').hidden = false; };
+  $('roleDisplay').onclick = () => { location.href = 'display.html?r'; };
+  $('roleSolo').onclick = () => { stopLink(); enter(); goFullscreen(); };
+} else {
+  $('btnLink').style.display = 'none';
+  $('overlay').onclick = () => { enter(); goFullscreen(); };
+}
 
 // ---- 起動 ----
 load();
+try {
+  TimerCore.restoreSession(state, JSON.parse(sessionStorage.getItem(SS_KEY)));
+  if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
+} catch (_) {}
 applyLang();   // render も呼ぶ
 acquireWakeLock();
 

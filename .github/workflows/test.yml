@@ -25,6 +25,8 @@ jobs:
           node-version: 'lts/*'
       - name: Unit tests (timer-core.js state machine)
         run: node test/core.test.js
+      - name: Unit tests (link.js two-device link, fake relays)
+        run: node test/link.test.js
       - name: Unit tests (platform.js)
         run: node test/platform.test.js
       - name: Unit tests (bell.js voices, fake AudioContext)

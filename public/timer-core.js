@@ -111,6 +111,21 @@
   const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa'];
   const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa']);
 
+  // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
+  const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
+  function saveSession(state, now = Date.now()) {
+    const { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt } = state;
+    return { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt, savedAt: now };
+  }
+  function restoreSession(state, s, now = Date.now()) {
+    if (!s || !['running', 'paused'].includes(s.phase) || !['talk', 'qa'].includes(s.segment)) return false;
+    if (![s.remainingSec, s.talkLeftSec, s.tickAt, s.savedAt].every(Number.isInteger)) return false;
+    if (now < s.savedAt || now - s.savedAt > RESTORE_WITHIN_MS) return false;
+    const { phase, segment, remainingSec, talkLeftSec, tickAt } = s;
+    Object.assign(state, { phase, segment, remainingSec, talkLeftSec, tickAt, talkEndRung: !!s.talkEndRung, message: String(s.message || '').slice(0, 200) });
+    return true;
+  }
+
   // コマンド適用。ringBell の代わりに鳴らすベルを bells に積み、{ok, bells, persist} を返す。
   function applyCommand(state, cmd, now = Date.now()) {
     const bells = tick(state, now); // 先に時計を現在に合わせる
@@ -223,5 +238,5 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
+  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
 });

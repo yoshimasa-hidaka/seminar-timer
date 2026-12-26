@@ -2,7 +2,7 @@
 
 [日本語](README.md) | **English**
 
-A talk timer for seminars. Launch it on a PC (Mac, Windows, or Linux), show the remaining time large on an iPad, and control it from the PC. No extra packages are needed (Node's standard library only), and it works offline without sending anything externally.
+A talk timer for seminars. Launch it on a PC (Mac, Windows, or Linux), show the remaining time large on an iPad, and control it from the PC. No extra packages are needed (Node's standard library only), and modes ① and ② work offline without sending anything externally (only ③ uses the internet).
 
 To try it on iPad right away, open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari (adding it to the Home Screen is covered in "iPad-only mode" below).
 
@@ -38,6 +38,19 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
 After it starts, tap the screen once to enable sound. Use the controls in the lower half — start/pause, manual bells (🔔1/🔔2/🔔3), presets, warnings, and so on. In a PC browser, the 🖥 button opens a display-only window: put it full screen on the projector and operate from the original window (no server needed; the two windows sync inside the browser, and sound comes from the control window). While running, the panel shrinks to the control row so the timer is as large as possible; the settings below are reached by scrolling. Settings such as durations, warnings, bell sound, and presets are saved on the iPad (localStorage) and restored next time.
+
+## Two devices with the public page (③ prototype)
+
+No installation: one device controls, the other displays. Any PC or iPad works, and they need not share a Wi-Fi network as long as both are online.
+
+1. On the controlling device, open the public page and choose "Control". An 8-character code and a QR appear.
+2. On the display device, open the same page, choose "Display", and enter the code (or just scan the QR on an iPad).
+3. Start, pause, messages, and bells on the controlling device reach the display. The 📡 button shows the code and the connection status.
+
+- Keep the control page open. If you reload it by accident, it resumes in the same tab.
+- If the connection drops, the display's clock keeps running and shows a warning. Pauses and messages made meanwhile apply once it reconnects.
+- Traffic goes through two public MQTT relays at once (EMQX and HiveMQ), encrypted with a key derived from the code. Anyone who knows the code can watch, so do not leave it on a screen the audience can see.
+- Public relays come with no guarantee, and a venue network that blocks ports 8084 and 8884 will not work. Try it at the venue beforehand; if it fails, use a phone hotspot or mode ①.
 
 ## For first-time users (giving / receiving mode ①)
 
@@ -117,7 +130,7 @@ If the PC sleeps, the server freezes and the timer stops.
 
 This section is about connecting the PC and iPad in mode ①. Mode ② (iPad-only) needs no network except the one-time install.
 
-The app makes no external requests (no CDN, web fonts, or APIs; the QR is generated locally), so it works with no internet. All it needs is a local network path between the PC and the iPad.
+Modes ① and ② make no external requests (no CDN, web fonts, or APIs; the QR is generated locally), so it works with no internet. All it needs is a local network path between the PC and the iPad.
 
 If there's no usable venue Wi-Fi, make a closed two-device Wi-Fi with no internet:
 
@@ -166,8 +179,8 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 
 - To check single-device mode locally, open `http://localhost:<port>/solo` (from an iPad, `http://<IP>:<port>/solo`) while the server runs. This path is not offline.
 - Modes ① and ② share the same state machine (`public/timer-core.js`), so the timer, warnings, and auto-advance behave identically.
-- The single file `seminar-timer-ipad.html` is generated from `public/solo.html`, `timer-core.js`, and `bell.js` via `node build-solo.js`. Icons can be regenerated with `node make-icons.js`.
-- Tests: `node test/core.test.js` (the timer state machine), `node test/platform.test.js` (LAN IP ranking and parsing of the per-OS route commands), `node test/bell.test.js` (every voice's schedule and the sound allow-list), and `node test/server.smoke.js` (server start, pages, SSE, commands). The bundled `.github/workflows/test.yml` runs them all on Linux, Windows, and macOS on every push.
+- The single file `seminar-timer-ipad.html` is generated from `public/solo.html`, `timer-core.js`, `bell.js`, `qr.js`, and `link.js` via `node build-solo.js`. Icons can be regenerated with `node make-icons.js`.
+- Tests: `node test/core.test.js` (the timer state machine), `node test/link.test.js` (the ③ link, using fake relays and no network), `node test/platform.test.js` (LAN IP ranking and parsing of the per-OS route commands), `node test/bell.test.js` (every voice's schedule and the sound allow-list), and `node test/server.smoke.js` (server start, pages, SSE, commands). The bundled `.github/workflows/test.yml` runs them all on Linux, Windows, and macOS on every push.
 
 ### Layout
 
@@ -186,6 +199,7 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 | `public/sw.js` | Service worker (caches ② for offline launch) |
 | `public/icon-512.png`, … | PWA / home-screen icons (generated by `make-icons.js`) |
 | `public/bell.js` | Bell-sound synthesis (WebAudio, shared by all screens) |
+| `public/link.js` | Links two public pages (③: key from the code, encryption, public MQTT relays, reconnection) |
 | `public/qr.js` | QR code generation (offline, no dependencies) |
 | `build-solo.js` | Builds the single-file bundle from solo.html + shared JS (`node build-solo.js`) |
 | `make-icons.js` | Generates the PWA icon PNGs with no dependencies (`node make-icons.js`) |

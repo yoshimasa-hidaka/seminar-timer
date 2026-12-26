@@ -17,11 +17,13 @@ function inline(srcName) {
   if (!html.includes(tag)) { console.error(`! ${tag} が solo.html に見つかりません`); process.exit(1); }
   // 埋め込むコードに </script> は含まれない前提（含まれれば早期エラー）
   if (/<\/script>/i.test(code)) { console.error(`! ${srcName} に </script> が含まれ inline 不可`); process.exit(1); }
-  html = html.replace(tag, `<script>\n/* ==== inlined: ${srcName} ==== */\n${code}\n</script>`);
+  html = html.replace(tag, () => `<script>\n/* ==== inlined: ${srcName} ==== */\n${code}\n</script>`); // 関数で渡す＝コード中の $ を置換記号と解釈させない
 }
 
 inline('timer-core.js');
 inline('bell.js');
+inline('qr.js');
+inline('link.js');
 
 const banner = '<!-- このファイルは build-solo.js が public/solo.html + timer-core.js + bell.js から自動生成した単一ファイル版です。\n'
   + '     編集せず、ソース（public/）を直して `node build-solo.js` で再生成してください。 -->\n';
