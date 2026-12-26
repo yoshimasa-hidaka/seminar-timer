@@ -166,15 +166,11 @@
     position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center;
     flex-direction: column; gap: 4vh; cursor: pointer; z-index: 10; overflow-y: auto; justify-content: safe center;
   }
-  #ovLang { padding: 9px 20px; font-size: 15px; }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
   #overlay.hidden, #overlay [hidden] { display: none !important; }
-  #overlay .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; gap: 16px; padding: 0 5vw; width: 100%; }
-  #overlay .roles button { padding: 26px 20px; font-size: 22px; font-weight: 700; text-align: left; background: #2e3238; } #overlay #roleSolo { background: #2e7d32; }
-  #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
-  @media (max-width: 560px) and (min-height: 421px) { #overlay .roles { grid-template-columns: 1fr; gap: 10px; } #overlay .roles button { padding: 16px; font-size: 19px; } #overlay .roles small { margin-top: 3px; } #overlay h1 { font-size: min(7vh, 7.5vw); text-align: center; } }
-  @media (max-width: 560px) and (max-height: 600px) { #overlay { gap: 12px; } #overlay .roles { gap: 8px; } #overlay .roles button { padding: 11px 14px; font-size: 17px; } #overlay .roles small { font-size: 12px; } }
-  @media (max-height: 420px) { #ovLang { position: absolute; top: 8px; right: 10px; padding: 6px 12px; font-size: 13px; } #overlay .roles small { margin-top: 3px !important; font-size: 12px !important; } #overlay { gap: 10px; } #overlay h1 { font-size: 22px; } #overlay .roles { gap: 10px; } #overlay .roles button { padding: 12px 14px; font-size: 17px; } }
+  #btnScreen { background: #1d4f80; color: #fff; font-size: 18px; } #panel:not(.idle) #btnScreen, body.linked #btnScreen, body.practice #btnScreen, body:not(.linked) #screenCard, body:not(.remote) #btnScreenInfo { display: none; }
+  @media (max-width: 600px) { #btnScreen { font-size: 14px !important; padding: 14px 2px !important; } #modeRow button { flex-basis: 100%; } }
+  #modeRow { margin-top: 8px; flex-wrap: wrap; } #modeRow button { flex: 1; padding: 10px 6px; font-size: 13px; background: transparent; border: 1px solid #353a44; color: #b9c0c8; } body.linked #goDisplay, body.practice #goDisplay, body.simple #modeRow { display: none; }
   #progBar { display: flex; gap: 6px; } #progBar.none { display: none; }
   #progBar button { padding: 11px 14px; font-size: 14px; } #progOpen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #progAlign { width: 100%; margin-top: 6px; padding: 11px; font-size: 14px; }
@@ -229,6 +225,7 @@
   #lapList td:first-child { white-space: nowrap; } body.practice:not(.remote) :is(#btnMsg, #screenCard) { display: none; } /* 一人の練習に、離れた画面とメッセージは要らない */
   .fromStart { font-size: 12px; color: #9aa; margin-top: 5px; } .fromStart input { width: 4em; margin: 0 4px; padding: 5px 2px; font-size: 16px; text-align: center; background: #fff; color: #111; border: 0; border-radius: 6px; user-select: text; -webkit-user-select: text; }
   #linkRow button { flex: 1 1 30%; padding: 11px 8px; font-size: 14px; }
+  #linkNew { background: none; color: #9aa; font-size: 13px; margin-top: 8px; text-decoration: underline; }
   #linkStat { margin: 8px 0 14px; font-weight: 700; }
   .linkok { color: #8fd0a0; } .linkng { color: #e0b34a; }
 </style>
@@ -246,6 +243,7 @@
   <div id="panel">
     <div class="row transport">
       <button class="primary" id="btnPlayPause"></button>
+      <button id="btnScreen" data-i18n="lbLink"></button>
       <button class="primary" id="btnToQa"></button>
       <button class="muted" id="btnNext"></button>
       <button class="muted" id="btnReset"></button>
@@ -279,7 +277,8 @@
       </div>
         </div>
       </div>
-      <div class="card cardHead" id="screenCard"><span id="screenSum"></span><button id="btnScreen" class="muted" data-i18n="lbLink"></button></div>
+      <div class="card cardHead" id="screenCard"><span id="screenSum"></span><button id="btnScreenInfo" class="muted" data-i18n="linkShow"></button></div>
+      <div class="row" id="modeRow"><button id="goPractice" class="muted"></button><button id="goDisplay" class="muted" data-i18n="goDisplay"></button></div>
     </div>
 
     <div class="tools">
@@ -302,6 +301,7 @@
 
   <div id="more" hidden><div>
     <div class="pbHead"><h1 data-i18n="moreH"></h1><button id="moreClose" class="muted" data-i18n="linkClose"></button></div>
+    <div class="toggle row" style="margin-top:4px;gap:0"><button id="langJa" class="active">日本語</button><button id="langEn">English</button></div>
     <button class="item" id="itemProgram"><span data-i18n="itemProgram"></span><small data-i18n="itemProgramSub"></small></button>
     <button class="item" id="btnPractice"></button>
     <button class="item" id="btnSimple"></button>
@@ -342,20 +342,12 @@
     <details><summary data-i18n="keyH"></summary>
       <div class="hint" data-i18n="keyHint"></div>
     </details>
-    <div class="toggle row" style="margin-top:14px;gap:0"><button id="langJa" class="active">日本語</button><button id="langEn">English</button></div>
   </div></div>
 
   <div id="message"></div>
-  <div id="overlay">
+  <div id="overlay" class="hidden">
     <h1 id="ovTitle">タップして開始</h1>
     <p id="ovHint">音を鳴らすために最初に一度タップしてください</p>
-    <div class="roles" id="roles" hidden>
-      <button id="roleSolo"><span data-i18n="roleSolo"></span><small data-i18n="roleSoloSub"></small></button>
-      <button id="roleControl"><span data-i18n="roleControl"></span><small data-i18n="roleControlSub"></small></button>
-      <button id="roleDisplay"><span data-i18n="roleDisplay"></span><small data-i18n="roleDisplaySub"></small></button>
-      <button id="rolePractice"><span data-i18n="rolePractice"></span><small data-i18n="rolePracticeSub"></small></button>
-    </div>
-    <button id="ovLang" class="muted" data-i18n="ovLang" hidden></button>
   </div>
 
   <div id="progBox" hidden><div>
@@ -396,6 +388,7 @@
       <button class="muted" id="linkBell"></button>
       <button class="muted" id="linkStop" data-i18n="linkStop"></button>
     </div>
+    <button id="linkNew" data-i18n="linkNew"></button>
   </div></div>
 
 <script>
@@ -2122,10 +2115,10 @@ const I18N = {
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
-    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
+    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 講演者用の画面に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
     itemProgram: '📋 プログラムを取り込む', itemProgramSub: 'Indico や Excel の表から、講演者と時間を順に切り替えます', msgBtn: '💬 メッセージ', timeEdit: '細かく変える', timeDone: '閉じる',
     timeSum: (a, b, w) => `講演 ${a}分${b ? ` ＋ 質疑 ${b}分` : ''}${w.length ? `　予鈴 ${w.join('・')}分前` : '　予鈴なし'}`, breakSum: (a) => `休憩 ${a}分`, screenNone: 'この端末だけに表示', screenWin: '✓ 表示ウィンドウに表示中', more: 'そのほかの設定',
-    pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], ovLang: 'English', practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
+    pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
     linkRowH: '人に渡すリンクをコピー', linkRowHint: '今の時間設定（取り込んだプログラムがあれば、それも）が入ったリンクです。開いた端末は、この端末とは別のタイマーとして動きます。', linkProg: 'リンクのプログラムを使うと、いまのプログラムは消えます。よいですか？', shareTimes: '🔗 そのまま', shareChair: '🔗 座長用', sharePractice: '🔗 発表練習用', shareDone: '✓ コピーしました', linkTimes: 'リンクの時間設定を使うと、いまのプログラムは消えます。よいですか？',
     late: (m) => `予定より ${m}分遅れ`, early: (m) => `予定より ${m}分早い`, onTime: '予定どおり', startsAt: (h, m) => `${h} 開始予定（あと${m}分）`, nextUp: '次：', lastUp: 'これが最後です',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
@@ -2140,11 +2133,10 @@ const I18N = {
     progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
     progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません', num: '末尾の数字は、枠の長さと合わないので名前の一部とみなしました', over: '講演と質疑の合計が、次の予定に食い込みます', short: '時間が短すぎないか確かめてください', under: '講演と質疑の合計が、枠よりかなり短いです', pre: '名前の前の数字を講演時間とみなしました', kind: '講演か休憩か確かめてください' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
-    roleTitle: '何をしますか？', roleControl: '📡 離れた画面に映す', roleControlSub: 'この端末で操作し、別の端末に表示します',
-    roleDisplay: '🖥 表示画面になる', roleDisplaySub: '操作する端末に出た番号を入れます', roleSolo: '⏱ 講演の時間を計る', roleSoloSub: 'この端末だけで使います', rolePractice: '🎤 発表練習をする', rolePracticeSub: '区切りごとの時間を、前回と比べられます',
-    linkHow: '表示する端末で同じページを開き、「表示画面になる」を選んで番号を入力（iPad なら QR でも）', linkClose: '閉じる', linkStop: '接続をやめる',
+    goDisplay: '🖥 この端末を講演者用の画面にする', practiceSub: '区切りごとの時間を、前回と比べられます',
+    linkHow: '講演者に見せる端末（iPad など）のカメラで QR を読み取ります。前にもつないだ端末なら、同じページを開いて「この端末を講演者用の画面にする」→「表示する」だけです。', linkClose: '閉じる', linkStop: '接続をやめる',
     linkBellOn: '🔔 相手の音 オン', linkBellOff: '🔕 相手の音 オフ',
-    linkTrying: '接続しています…', linkNoNet: '⚠ 中継につながりません（再接続中…）', linkWait: '表示する端末を待っています…', linkN: (n) => `✓ 表示画面 ${n} 台 接続中`, clear: 'メッセージを消す',
+    linkTrying: '接続しています…', linkNoNet: '⚠ 中継につながりません（再接続中…）', linkWait: '講演者用の画面を待っています…', linkN: (n) => `✓ 講演者用の画面 ${n} 台 接続中`, clear: 'メッセージを消す',
     moreH: 'そのほか',
     presetH: 'プリセット（講演＋質疑）',
     presetEditH: 'プリセットの編集', presetEditHint: '数字を直接書き換えます。読込＝今の設定に使う、✕＝削除。', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
@@ -2153,7 +2145,6 @@ const I18N = {
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
     running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答', over: '超過',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
-    ovTitle: 'タップして開始', ovHint: '音を鳴らすために最初に一度タップしてください',
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
   en: {
@@ -2161,10 +2152,10 @@ const I18N = {
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
-    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
+    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on the speaker’s screen', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
     itemProgram: '📋 Import a program', itemProgramSub: 'Step through speakers and times from Indico or a spreadsheet', msgBtn: '💬 Message', timeEdit: 'Fine-tune', timeDone: 'Close',
     timeSum: (a, b, w) => `Talk ${a} min${b ? ` + Q&A ${b} min` : ''}${w.length ? `, warning ${w.join(' and ')} min before the end` : ', no warning'}`, breakSum: (a) => `Break ${a} min`, screenNone: 'Shown on this device only', screenWin: '✓ Shown in the display window', more: 'More settings',
-    pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], ovLang: '日本語', practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
+    pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
     linkRowH: 'Copy a link for someone', linkRowHint: 'The link carries the current times, and the program if one is loaded. The device that opens it runs its own separate timer.', linkProg: 'Using the program in the link removes the current one. Go on?', shareTimes: '🔗 Plain', shareChair: '🔗 For the chair', sharePractice: '🔗 For practice', shareDone: '✓ Copied', linkTimes: 'Using the times in the link removes the current program. Go on?',
     late: (m) => `${m} min behind schedule`, early: (m) => `${m} min ahead of schedule`, onTime: 'On schedule', startsAt: (h, m) => `Starts at ${h} (in ${m} min)`, nextUp: 'Next: ', lastUp: 'This is the last one',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
@@ -2179,9 +2170,8 @@ const I18N = {
     progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
     progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name', num: 'The last number does not fit the slot, so it was kept as part of the name', over: 'Talk plus Q&A runs into the next item', short: 'Very short: please check the time', under: 'Talk plus Q&A is much shorter than the slot', pre: 'The number before the name was taken as the length', kind: 'Please check whether this is a talk or a break' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
-    roleTitle: 'What would you like to do?', roleControl: '📡 Show on another screen', roleControlSub: 'Control from here, display on another device',
-    roleDisplay: '🖥 Be the display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: '⏱ Time a talk', roleSoloSub: 'On this device alone', rolePractice: '🎤 Practice a talk', rolePracticeSub: 'Compare each part with your last run',
-    linkHow: 'On the display device, open this same page, choose "Be the display", and enter the code (or scan the QR)', linkClose: 'Close', linkStop: 'Disconnect',
+    goDisplay: '🖥 Make this the speaker’s screen', practiceSub: 'Compare each part with your last run',
+    linkHow: 'Scan the QR with the camera of the display device (such as an iPad). If it was connected before, open the same page there and press "Make this the speaker’s screen", then "Show the timer".', linkClose: 'Close', linkStop: 'Disconnect',
     linkBellOn: '🔔 Its sound ON', linkBellOff: '🔕 Its sound OFF',
     linkTrying: 'Connecting…', linkNoNet: '⚠ Cannot reach the relays (reconnecting…)', linkWait: 'Waiting for a display…', linkN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`, clear: 'Clear message',
     moreH: 'More',
@@ -2192,7 +2182,6 @@ const I18N = {
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
     running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', qa: 'Q&A', over: 'OVERTIME',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
-    ovTitle: 'Tap to start', ovHint: 'Tap once to enable the bell sound',
     quick: ['5 minutes left', '1 minute left', 'Please wrap up', 'Time is up'],
   },
 };
@@ -2218,6 +2207,7 @@ function load() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
   TimerCore.applyConfig(state, raw);
+  if (!raw.lang && !(navigator.languages || [navigator.language]).some((l) => /^ja/i.test(l))) state.lang = 'en'; // 初めて開いた時は、ブラウザの言語に合わせる
   keepOwn();
   if (typeof raw.soundOn === 'boolean') soundOn = raw.soundOn;
   lang = state.lang;
@@ -2233,7 +2223,7 @@ const SS_KEY = 'seminar-timer-session';
 // 発表練習の記録（practice.js）。途中のものはこのタブに、終えた1回は次に比べるため端末に残す
 const SS_RUN = 'seminar-timer-run', LS_RUN = 'seminar-timer-last-run', LS_LIVE = 'seminar-timer-live-run', LS_PRACTICE = 'seminar-timer-practice';
 let run = Practice.clean(null), practice = false;
-try { practice = localStorage.getItem(LS_PRACTICE) === '1'; } catch (_) {}
+try { practice = sessionStorage.getItem(LS_PRACTICE) === '1'; } catch (_) {}
 // 起動時：時計が続きから戻ったなら記録も続ける。戻らなければ、途中だった記録を「前回」として残す
 function loadRun(going) {
   const get = (box, k) => { try { return JSON.parse(box.getItem(k)); } catch (_) { return null; } };
@@ -2260,7 +2250,7 @@ const tabId = Math.random();
 let displayWin = null; // 🖥 で開いた表示ウィンドウ
 let localAt = -1e9; // 表示ウィンドウから最後に返事が来た時刻（この画面を再読み込みしても、映っていることが分かる）
 const localShown = () => !!(displayWin && !displayWin.closed) || performance.now() - localAt < 5000;
-let entered = false; // 最初の画面で役割を選んだか
+let entered = false; // この画面に一度でも触れたか（開いただけのタブは、表示ウィンドウへ送らない）
 let bellEvent = { id: Date.now(), type: null, at: 0 }; // 別の端末の表示画面が、id の変化で1回だけ鳴らす
 function snapshot() { return { ...state, bellEvent, serverTime: Date.now() }; }
 function publishState() {
@@ -2294,7 +2284,8 @@ function cmd(obj) {
 }
 
 // ---- 別の端末の表示画面へ（link.js）。時計は表示側も自分で進めるので、変化した時と3秒ごとにだけ送る ----
-const LINK_KEY = 'seminar-timer-link';
+const LINK_KEY = 'seminar-timer-link', LINK_LAST = 'seminar-timer-link-last'; // 今の番号（タブごと）と、前回の番号（次も同じ番号なら、表示側は入れ直さずに済む）
+let closeOnJoin = false; // 表示画面がつながったら、番号の画面を閉じる
 const PUBLIC_PAGE = 'https://yoshimasa-hidaka.github.io/seminar-timer/'; // localhost で開いている時に、別の端末へ案内するページ
 let link = null, linkCode = '', relaysUp = 0, starting = false, linkAt = 0;
 const viewers = new Map(); // 表示画面 → 最後に届いた時刻
@@ -2314,21 +2305,24 @@ function claim(code) {
 async function startLink() {
   if (link || starting) return;
   starting = true;
-  let saved = '';
-  try { saved = Link.normalize(sessionStorage.getItem(LINK_KEY)); } catch (_) {}
+  let saved = '', last = '';
+  try { last = Link.normalize(localStorage.getItem(LINK_LAST)); saved = Link.normalize(sessionStorage.getItem(LINK_KEY)) || last; } catch (_) {}
   if (saved && saved !== linkCode && !(await claim(saved))) saved = '';
   if (!starting) return; // 待っている間に「この端末だけで使う」が選ばれた
   linkCode = saved || Link.newCode();
   if (!saved) claim(linkCode);
   starting = false;
-  try { sessionStorage.setItem(LINK_KEY, linkCode); } catch (_) {}
+  try { sessionStorage.setItem(LINK_KEY, linkCode); if (!last) localStorage.setItem(LINK_LAST, linkCode); } catch (_) {}
   linkAt = performance.now();
   link = Link.open(linkCode, 'control', {
     onstatus: (n, up) => { relaysUp = n; if (up) sendLink(); renderLink(); },
     onmessage: (m, from) => {
       if (!m) return;
       if (m.type === 'hello') sendLink();
-      if (m.type === 'hello' || m.type === 'here') viewers.set(String(m.id || from).slice(0, 40), Date.now());
+      if (m.type === 'hello' || m.type === 'here') {
+        viewers.set(String(m.id || from).slice(0, 40), Date.now());
+        if (closeOnJoin) { closeOnJoin = false; setTimeout(() => { if (!$('linkBox').hidden) showLink(false); }, 1200); }
+      }
       else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'setClockScope') cmd({ action: 'setClockScope', scope: m.cmd.scope });
       else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'ack') cmd({ action: 'ack', id: m.cmd.id }); // 表示側に許す操作は、この2つだけ
       renderLink();
@@ -2358,7 +2352,7 @@ function renderLink() {
   $('screenSum').className = link ? s.className : '';
   const b = $('btnLink');
   b.textContent = !link ? '📡' : ok ? '📡 ' + n : !relaysUp && performance.now() - linkAt < 6000 ? '📡 …' : '📡 ⚠';
-  b.title = d.lbLink; $('btnScreen').textContent = link ? '📡' : d.lbLink;
+  b.title = d.lbLink;
   document.body.classList.toggle('remote', !!link);
   b.classList.toggle('on', ok);
   document.body.classList.toggle('linked', !!link || localShown()); // 時計は別の画面に出ている＝手元は操作を広く
@@ -2528,7 +2522,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
   $('btnReset').textContent = d.reset;
-  $('ovTitle').textContent = resumed ? d.resumeTitle : LINKABLE && !direct ? d.roleTitle : d.ovTitle; $('ovHint').textContent = resumed ? d.resumeHint : d.ovHint;
+  $('ovTitle').textContent = d.resumeTitle; $('ovHint').textContent = d.resumeHint;
   $('msg').placeholder = d.msgPh;
   renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
@@ -2646,7 +2640,8 @@ $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
-$('btnLink').onclick = $('btnScreen').onclick = () => { startLink(); showLink(true); };
+$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { closeOnJoin = !viewers.size; startLink(); showLink(true); };
+$('linkNew').onclick = () => { stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
 $('linkBell').onclick = () => { cmd({ action: 'setIpadBell', on: !state.ipadBell }); renderLink(); };
@@ -2727,7 +2722,7 @@ document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e
 document.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'SELECT') delete e.target.dataset.keys; });
 document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' && !e.target.dataset.keys) e.target.blur(); });
 document.addEventListener('keydown', (e) => {
-  if (!$('overlay').classList.contains('hidden')) { if ((resumed || direct) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
+  if (!$('overlay').classList.contains('hidden')) { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 再読み込みの後は、まず戻る
   if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   if (!$('more').hidden) { if (e.key === 'Escape') showMore(false); return; } // 開いている間は、裏の時計を動かさない
@@ -2828,7 +2823,8 @@ function showMore(on) { $('more').hidden = !on; modal(); if (on) $('moreClose').
 $('btnMore').onclick = () => showMore(true); $('moreClose').onclick = () => showMore(false);
 $('more').onclick = (e) => { if (e.target === $('more')) showMore(false); };
 for (const id of ['btnDisplayWin', 'btnFs']) $(id).addEventListener('click', () => showMore(false));
-$('ovLang').onclick = (e) => { e.stopPropagation(); $(lang === 'en' ? 'langJa' : 'langEn').click(); };
+$('goPractice').onclick = () => $('btnPractice').onclick();
+$('goDisplay').onclick = () => { location.href = 'display.html?r'; };
 $('itemLink').onclick = () => { showMore(false); $('btnScreen').onclick(); };
 $('itemProgram').onclick = () => { showMore(false); $('progOpen').onclick(); };
 let msgOpen = false, timeOpen = false;
@@ -2855,7 +2851,7 @@ function setPractice(on) {
   if (on !== practice) { if (run.phase !== 'idle') Practice.finish(run); const prev = run.prev; // 途中でやめても、そこまでの記録は残す
     run = Practice.clean({ prev }); practice = true; saveRun(); }
   practice = on;
-  try { localStorage.setItem(LS_PRACTICE, on ? '1' : '0'); } catch (_) {}
+  try { sessionStorage.setItem(LS_PRACTICE, on ? '1' : '0'); } catch (_) {}
   trackRun(); render();
 }
 function doLap() {
@@ -2869,7 +2865,8 @@ let lapKey = '';
 function renderPractice() {
   const d = t(), idle = run.phase === 'idle', prev = run.prev;
   document.body.classList.toggle('practice', practice);
-  itemText($('btnPractice'), practice ? d.practiceOff : d.practiceOn, practice ? '' : d.rolePracticeSub);
+  itemText($('btnPractice'), practice ? d.practiceOff : d.practiceOn, practice ? '' : d.practiceSub);
+  $('goPractice').textContent = practice ? d.practiceOff : d.practiceOn;
   $('lapBox').hidden = !practice;
   $('btnSimple').disabled = practice && !idle; // 練習の途中で切り替えると、記録が消えてしまう
   if (!practice) return;
@@ -3026,13 +3023,12 @@ let wanted = readLink();
 function dropLink() { wanted = null; if (readLink()) try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
 window.addEventListener('hashchange', () => {
   wanted = readLink() || wanted;
-  if (!entered && !resumed && wanted) location.reload(); // 最初の画面のまま：リンクから開いた時と同じ始まり方にする
-  else runLink();
+  runLink();
 });
 // リンクのプログラムを読み込む。迷う所がなく、別のプログラムを消さない時だけ、確認なしで使う
 async function runLink() {
   const w = wanted;
-  if (!w || !entered || !$('linkBox').hidden || !$('progBox').hidden) return;
+  if (!w || !$('overlay').classList.contains('hidden') || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
   if (state.phase !== 'idle') { dropLink(); return; } // 進行中の講演を邪魔しない
   if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') setPractice(true);
@@ -3147,6 +3143,7 @@ async function acquireWakeLock() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { acquireWakeLock(); if (window.Bell) Bell.unlock(); } });
 function goFullscreen() { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
 $('btnFs').onclick = goFullscreen;
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { entered = true; }, true);
 document.addEventListener('pointerdown', () => { if (window.Bell) Bell.unlock(); acquireWakeLock(); });
 function enter() {
   entered = true;
@@ -3161,37 +3158,27 @@ function modal() {
   $('display').inert = $('panel').inert = on || !$('more').hidden; $('more').inert = on;
 }
 function showLink(on) { $('linkBox').hidden = !on; modal(); if (!on) runLink(); }
-if (LINKABLE) { // 最初に役割を選ぶ
-  $('ovHint').hidden = true; $('roles').hidden = $('ovLang').hidden = false; $('overlay').style.cursor = 'default';
-  $('roleControl').onclick = () => { setPractice(false); enter(); startLink(); showLink(true); };
-  $('roleDisplay').onclick = () => { location.href = 'display.html?r'; };
-  $('roleSolo').onclick = () => { stopLink(); setPractice(false); enter(); goFullscreen(); };
-  $('rolePractice').onclick = () => { stopLink(); setPractice(true); enter(); goFullscreen(); };
-} else {
-  $('btnScreen').style.display = $('itemLink').style.display = 'none';
-  $('overlay').onclick = () => { enter(); goFullscreen(); };
-}
+if (!LINKABLE) $('btnScreen').style.display = $('itemLink').style.display = $('goDisplay').style.display = 'none';
 modal();
 
 // ---- 起動 ----
 let resumed = false;
-const direct = !!wanted && ['practice', 'chair'].some((k) => wanted.q.get(k) === '1'); // 発表練習・座長用のリンク：役割は選ばせない
 load();
 try {
   resumed = TimerCore.restoreSession(state, JSON.parse(sessionStorage.getItem(SS_KEY)));
 } catch (_) {}
 loadRun(resumed);
 try {
-  if (direct && !resumed && wanted.q.get('practice') === '1') stopLink(); // 発表練習を、前につないだ会場の画面へ出さない
+  if (!resumed && wanted && wanted.q.get('practice') === '1') stopLink(); // 発表練習を、前につないだ会場の画面へ出さない
   if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
 } catch (_) {}
 loadProgram();
-if ((resumed || direct) && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
-  $('roles').hidden = $('ovLang').hidden = true; $('ovHint').hidden = false;
-  $('overlay').onclick = enter;
+if (resumed) { // 進行中に再読み込みした：一度触れると戻る（音の解錠に必要）
+  $('overlay').classList.remove('hidden'); $('overlay').onclick = enter; modal();
 }
 applyLang();   // render も呼ぶ
 acquireWakeLock();
+setTimeout(runLink, 0);
 
 // PWA：Service Worker 登録。HTTPS（または localhost）でのみ成立。
 // 平文 HTTP の LAN IP（Mac サーバ）や file:// では 'serviceWorker' が無いか失敗するが無害（オンライン動作には影響なし）。

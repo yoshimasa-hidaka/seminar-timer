@@ -37,14 +37,14 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
-After it starts, tap the screen once to enable sound. Choose "⏱ Time a talk", set the times (buttons such as `25+5`, or "Fine-tune"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
+The timer appears as soon as the page opens. Set the times (buttons such as `25+5`, or "Fine-tune"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
 
 ## Two devices with the public page (③ prototype)
 
 No installation: one device controls, the other displays. Any PC or iPad works, and they need not share a Wi-Fi network as long as both are online.
 
-1. On the controlling device, open the public page and choose "📡 Show on another screen". An 8-character code and a QR appear.
-2. On the display device, open the same page, choose "🖥 Be the display", and enter the code (or just scan the QR on an iPad).
+1. On the controlling device, open the public page and press "📡 Show on the speaker’s screen". An 8-character code and a QR appear.
+2. On the display device, open the same page, press "🖥 Make this the speaker’s screen" at the bottom, and enter the code (or just scan the QR on an iPad). A device connected before remembers the code, so next time you only press "Show the timer".
 3. Start, pause, messages, and bells on the controlling device reach the display. The 📡 button shows the code and the connection status.
 
 - Keep the control page open. If you reload it by accident, it resumes in the same tab (tap once to get the controls back).
@@ -85,12 +85,12 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 ### Links with the times, and practice (② and ③)
 - **Links**: "Copy a link for someone", under "⋯", puts the talk, Q&A and warning times in a link. If a program is loaded, it goes into the link too (except "For practice"). "For the chair" opens in the chair view, "For practice" in the practice view.
 - **Warnings counted from the start**: under "Fine-tune", the field below each warning shows it as minutes from the start, and can be typed in (25 in a 30-min talk = 5 min before the end).
-- **Practice**: "🎤 Practice a talk", on the first screen or under "⋯", shows the elapsed time without pauses. Press "Lap" (L key) at each change of section; the next run shows the difference from the last one. Only the last run is kept, on the device.
+- **Practice**: "🎤 Practice a talk" shows the elapsed time without pauses. Press "Lap" (L key) at each change of section; the next run shows the difference from the last one. Only the last run is kept, on the device.
 
 ### Importing a program (② and ③)
 - **Ready-made link**: "🔗 Copy a ready-made link" next to the Indico day gives a link for the chair or the room staff. It opens with that day's program loaded, including the room, Q&A and warning settings. If a row needs a look, or another program is already loaded, the list is shown first.
 - **Behind or ahead of schedule**: with start times in the program, the controlling device (never the display) shows e.g. "7 min behind schedule" and who is next, assuming the current talk uses its planned time.
-- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells, messages and ±1 min. "🔗 Copy a link for the chair" opens in this view after one tap. To show the timer on another device, choose "📡 Show on another device" under "⋯".
+- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells, messages and ±1 min. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on the speaker’s screen".
 - **Indico**: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
 - Open "📋 Import a program" under "⋯" and paste a table copied from Excel or Google Sheets. CSV files work too (UTF-8 and Shift_JIS), and so do lines such as `10:00-10:40 Jane Doe`.
 - Headers: Start, End, Speaker, Title, Talk, Q&A, Warning 1, Warning 2, in any order; any of them may be missing. Blank Q&A and warnings use the common values.

@@ -335,7 +335,8 @@ let lastConnectAt = 0;
 let es = null;
 const sync = TimerCore.clockSync();
 let lateMs = 0; // この情報が途中で滞留していた時間（スリープや通信の停滞）
-function received(st) { document.body.classList.add('live'); document.body.classList.toggle('local', LOCAL); lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
+function received(st) { if (REMOTE && !document.body.classList.contains('live')) try { localStorage.setItem('seminar-timer-shown', Link.normalize(location.hash)); } catch (_) {}
+  document.body.classList.add('live'); document.body.classList.toggle('local', LOCAL); lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
 setInterval(() => {
   const now = Date.now();
   if (now - lastMsgAt < (REMOTE ? 10000 : 5000) || (REMOTE && !link)) return;
@@ -411,6 +412,7 @@ function setupRemote() {
   $('codeGo').textContent = en ? 'Show the timer' : '表示する';
   $('codeBack').textContent = en ? 'Back' : '最初に戻る';
   $('codeForm').hidden = false;
+  try { $('code').value = Link.normalize(localStorage.getItem('seminar-timer-shown')); } catch (_) {} // 前回の番号
   $('audiowarn').style.display = 'none';
   if (!Link.available()) $('codeErr').textContent = en ? 'Not available here. Open the public (https) page' : 'このページでは使えません。公開ページ（https）を開いてください';
   $('codeForm').onsubmit = (e) => {
