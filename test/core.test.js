@@ -85,6 +85,26 @@ test('if the end of the talk was crossed silently, 2 bells ring on moving to Q&A
   T.applyCommand(s, { action: 'start' }, T0);
   eq(T.applyCommand(s, { action: 'segment', to: 'qa' }, T0).bells, ['talkEnd']);
 });
+test('auto: -1 min past zero while paused waits for the resume, then rings and moves to Q&A', () => {
+  const s = running({ remainingSec: 30, autoQa: true });
+  T.applyCommand(s, { action: 'pause' }, T0);
+  T.applyCommand(s, { action: 'adjust', deltaSec: -60 }, T0);
+  eq(pick(s), ['paused', 'talk', -30]);
+  eq(T.applyCommand(s, { action: 'start' }, T0).bells, ['talkEnd']);
+  eq(pick(s), ['running', 'qa', 570]);
+});
+test('a restored session can still undo "back to talk"', () => {
+  const s = running({ remainingSec: 400 });
+  T.applyCommand(s, { action: 'segment', to: 'qa' }, T0);
+  T.applyCommand(s, { action: 'segment', to: 'talk' }, T0 + 300000);
+  const r = T.defaultState();
+  assert.ok(T.restoreSession(r, JSON.parse(JSON.stringify(T.saveSession(s, T0 + 300000))), T0 + 301000));
+  eq(T.applyCommand(r, { action: 'segment', to: 'qa' }, T0 + 303000).bells, []);
+  eq(pick(r), ['running', 'qa', 297]);
+  const bad = Object.assign(T.saveSession(s, T0), { qaUndo: { qa: 'x', talk: 1 } });
+  assert.ok(T.restoreSession(r, bad, T0));
+  eq(r.qaUndo, null);
+});
 test('Q again during Q&A, or T again during the talk, does nothing', () => {
   const s = running({ segment: 'qa', remainingSec: 200 });
   eq(T.applyCommand(s, { action: 'segment', to: 'qa' }, T0).bells, []);

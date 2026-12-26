@@ -59,7 +59,7 @@ process.exitCode = 1; // 最後まで着いた時だけ成功
   cut(Link.BROKERS[0]);
   c.postMessage({ i: 21 }); await sleep(50);
   assert.strictEqual(got.d.at(-1).i, 21, 'one relay down');
-  down.clear(); await sleep(1200);
+  down.clear(); await sleep(2500);
   cut(Link.BROKERS[1]);
   c.postMessage({ i: 22 }); await sleep(50);
   assert.strictEqual(got.d.at(-1).i, 22, 'the first relay came back by itself');

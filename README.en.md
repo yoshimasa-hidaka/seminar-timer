@@ -49,7 +49,7 @@ No installation: one device controls, the other displays. Any PC or iPad works, 
 
 - Keep the control page open. If you reload it by accident, it resumes in the same tab.
 - If the connection drops, the display's clock keeps running and shows a warning. Pauses and messages made meanwhile apply once it reconnects.
-- Traffic goes through two public MQTT relays at once (EMQX and HiveMQ), encrypted with a key derived from the code. Anyone who knows the code can watch, so do not leave it on a screen the audience can see.
+- Traffic goes through two public MQTT relays at once (EMQX and HiveMQ), encrypted with a key derived from the code. Anyone who knows the code can watch and can switch the large number between the current part and the total, so do not leave it on a screen the audience can see.
 - Public relays come with no guarantee, and a venue network that blocks ports 8084 and 8884 will not work. Try it at the venue beforehand; if it fails, use a phone hotspot or mode ①.
 
 ## For first-time users (giving / receiving mode ①)

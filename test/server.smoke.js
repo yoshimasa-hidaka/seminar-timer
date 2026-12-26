@@ -92,6 +92,8 @@ async function run(port) {
   assert.notStrictEqual((await request(port, 'GET', '/../server.js')).status, 200, 'must not serve outside public/');
   assert.notStrictEqual((await request(port, 'GET', '/..%2fserver.js')).status, 200, 'must not serve outside public/ (encoded)');
 
+  assert.strictEqual((await request(port, 'GET', '//')).status, 400, 'a malformed path does not stop the server');
+
   const ev = await firstEvent(port);
   assert.strictEqual(ev.port, port, 'state.port');
   assert.ok(typeof ev.lanIp === 'string' && ev.lanIp.length > 0, 'lanIp present');

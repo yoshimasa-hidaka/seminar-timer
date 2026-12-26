@@ -19,6 +19,19 @@
   const available = () => typeof WebSocket !== 'undefined' && typeof crypto !== 'undefined' && !!crypto.subtle
     && !(typeof location !== 'undefined' && location.protocol === 'file:');
 
+  // 一定間隔の処理。タブが裏に回るとブラウザは setInterval を1分に1回まで間引くので、間引かれない Worker に刻ませる
+  function every(ms, fn) {
+    let timer = null;
+    const plain = () => { if (timer === null) timer = setInterval(fn, ms); };
+    try {
+      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = () => { if (timer === null) fn(); };
+      w.onerror = () => { w.terminate(); plain(); };
+      return () => { w.terminate(); clearInterval(timer); };
+    } catch (_) { plain(); return () => clearInterval(timer); }
+  }
+
   function newCode() { return show(Array.from(random(8), (b) => ABC[b & 31]).join('')); }
   function show(c) { return c.slice(0, 4) + '-' + c.slice(4); }
   // 入力の揺れ（小文字・全角・空白・ハイフン）を吸収。番号として成り立たなければ ''
@@ -60,7 +73,7 @@
 
   // 中継1つとの接続。切れたら自動でつなぎ直す
   function connect(url, sub, onUp, onDown, onPayload) {
-    let ws = null, up = false, stopped = false, wait = 1000, lastIn = 0, retry = null;
+    let ws = null, up = false, stopped = false, wait = 1000, lastIn = 0, lastPing = 0, retryAt = 0;
     function open() {
       let buf = new Uint8Array(0);
       const sock = ws = new WebSocket(url, 'mqtt');
@@ -95,19 +108,21 @@
       ws = null;
       if (up) { up = false; onDown(); }
       try { if (old) old.close(); } catch (_) {}
-      clearTimeout(retry);
-      if (!stopped) { retry = setTimeout(open, wait); wait = Math.min(wait * 2, 15000); }
+      retryAt = Date.now() + wait;
+      wait = Math.min(wait * 2, 15000);
     }
-    const beat = setInterval(() => {
-      if (!ws) return;
-      if (Date.now() - lastIn > 25000) drop(); // 切れたのに通知が来ない時
-      else if (up) ws.send(packet(0xc0, []));
-    }, 10000);
+    const stopBeat = every(1000, () => {
+      const now = Date.now();
+      if (stopped) return;
+      if (!ws) { if (now >= retryAt) open(); return; }
+      if (now - lastIn > 25000) drop(); // 切れたのに通知が来ない時
+      else if (up && now - lastPing >= 10000) { lastPing = now; ws.send(packet(0xc0, [])); }
+    });
     open();
     return {
       isUp: () => up,
       publish(topic, payload) { if (up) try { ws.send(packet(0x30, [...str(topic), ...payload])); } catch (_) { drop(); } },
-      close() { stopped = true; clearInterval(beat); drop(); },
+      close() { stopped = true; stopBeat(); drop(); },
     };
   }
 
@@ -149,5 +164,5 @@
     };
   }
 
-  return { BROKERS, available, newCode, normalize, open };
+  return { BROKERS, every, available, newCode, normalize, open };
 });

@@ -599,7 +599,7 @@ function doReset() {
 }
 document.getElementById('btnReset').onclick = doReset;
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
-let segClickAt = 0;
+let segClickAt = 0, segShown = null;
 document.getElementById('btnToQa').onclick = () => {
   if (!lastState || Date.now() - segClickAt < 1000) return;
   segClickAt = Date.now();
@@ -772,6 +772,8 @@ function renderState(st) {
   pp.classList.toggle('muted', running);
   document.getElementById('btnReset').disabled = running; // 進行中はリセット不可
   const inQa = st.segment === 'qa';
+  if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動や別の操作画面で移った直後の1秒も、押し間違いを防ぐ
+  segShown = st.segment;
   const tq = document.getElementById('btnToQa');
   tq.textContent = inQa ? d.toTalk : d.toQa;
   tq.disabled = !hasQa;

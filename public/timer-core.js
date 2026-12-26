@@ -73,7 +73,7 @@
       if (after > 0 && [state.talkWarnSec, state.talkWarn2Sec].some((w) => w > 0 && crossed(w))) bells.push('warn');
       if (state.qaSec > 0 && crossed(0)) {
         bells.push('talkEnd');
-        if (state.autoQa) enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
+        if (state.autoQa && state.phase === 'running') enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
       }
       if (crossed(-state.qaSec)) bells.push('final'); // 質疑の時間まで使い切った（質疑なしなら講演終了）
     }
@@ -114,15 +114,17 @@
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
   const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
   function saveSession(state, now = Date.now()) {
-    const { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt } = state;
-    return { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt, savedAt: now };
+    const { phase, segment, remainingSec, talkLeftSec, qaUndo, talkEndRung, message, tickAt } = state;
+    return { phase, segment, remainingSec, talkLeftSec, qaUndo, talkEndRung, message, tickAt, savedAt: now };
   }
   function restoreSession(state, s, now = Date.now()) {
     if (!s || !['running', 'paused'].includes(s.phase) || !['talk', 'qa'].includes(s.segment)) return false;
     if (![s.remainingSec, s.talkLeftSec, s.tickAt, s.savedAt].every(Number.isInteger)) return false;
     if (now < s.savedAt || now - s.savedAt > RESTORE_WITHIN_MS) return false;
     const { phase, segment, remainingSec, talkLeftSec, tickAt } = s;
-    Object.assign(state, { phase, segment, remainingSec, talkLeftSec, tickAt, talkEndRung: !!s.talkEndRung, message: String(s.message || '').slice(0, 200) });
+    const u = s.qaUndo;
+    const qaUndo = u && Number.isInteger(u.qa) && Number.isInteger(u.talk) ? { qa: u.qa, talk: u.talk } : null;
+    Object.assign(state, { phase, segment, remainingSec, talkLeftSec, tickAt, qaUndo, talkEndRung: !!s.talkEndRung, message: String(s.message || '').slice(0, 200) });
     return true;
   }
 
@@ -133,6 +135,11 @@
     switch (cmd.action) {
       case 'start':
         if (state.phase !== 'running') { state.phase = 'running'; state.tickAt = now; }
+        // 自動移行で、停止中の時間調整により講演が終わっていた：再開した時点で知らせて質疑へ
+        if (state.autoQa && state.segment === 'talk' && state.qaSec > 0 && state.remainingSec <= 0 && !state.talkEndRung) {
+          bells.push(...emit(state, ['talkEnd']));
+          enterQa(state);
+        }
         break;
       case 'pause':
         if (state.phase === 'running') state.phase = 'paused';

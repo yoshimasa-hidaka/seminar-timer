@@ -17,9 +17,15 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then(async (keys) => {
+      await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+      await self.clients.claim();
+      // 2台接続を知らない古い版（v2）が QR のページを開いてしまっていたら、新しい版で開き直す
+      if (!keys.includes('seminar-timer-v2')) return;
+      for (const c of await self.clients.matchAll({ type: 'window' })) {
+        if (/\/display\.html\?r/.test(c.url)) c.navigate(c.url).catch(() => {});
+      }
+    })
   );
 });
 

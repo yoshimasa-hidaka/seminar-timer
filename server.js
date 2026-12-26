@@ -144,7 +144,8 @@ function applyCommand(cmd) {
 
 // ---- HTTP ルーティング ----
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch (_) { res.writeHead(400); res.end('bad request'); return; }
 
   // SSE ストリーム
   if (url.pathname === '/events') {

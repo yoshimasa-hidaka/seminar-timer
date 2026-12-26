@@ -321,7 +321,7 @@
       if (after > 0 && [state.talkWarnSec, state.talkWarn2Sec].some((w) => w > 0 && crossed(w))) bells.push('warn');
       if (state.qaSec > 0 && crossed(0)) {
         bells.push('talkEnd');
-        if (state.autoQa) enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
+        if (state.autoQa && state.phase === 'running') enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
       }
       if (crossed(-state.qaSec)) bells.push('final'); // 質疑の時間まで使い切った（質疑なしなら講演終了）
     }
@@ -362,15 +362,17 @@
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
   const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
   function saveSession(state, now = Date.now()) {
-    const { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt } = state;
-    return { phase, segment, remainingSec, talkLeftSec, talkEndRung, message, tickAt, savedAt: now };
+    const { phase, segment, remainingSec, talkLeftSec, qaUndo, talkEndRung, message, tickAt } = state;
+    return { phase, segment, remainingSec, talkLeftSec, qaUndo, talkEndRung, message, tickAt, savedAt: now };
   }
   function restoreSession(state, s, now = Date.now()) {
     if (!s || !['running', 'paused'].includes(s.phase) || !['talk', 'qa'].includes(s.segment)) return false;
     if (![s.remainingSec, s.talkLeftSec, s.tickAt, s.savedAt].every(Number.isInteger)) return false;
     if (now < s.savedAt || now - s.savedAt > RESTORE_WITHIN_MS) return false;
     const { phase, segment, remainingSec, talkLeftSec, tickAt } = s;
-    Object.assign(state, { phase, segment, remainingSec, talkLeftSec, tickAt, talkEndRung: !!s.talkEndRung, message: String(s.message || '').slice(0, 200) });
+    const u = s.qaUndo;
+    const qaUndo = u && Number.isInteger(u.qa) && Number.isInteger(u.talk) ? { qa: u.qa, talk: u.talk } : null;
+    Object.assign(state, { phase, segment, remainingSec, talkLeftSec, tickAt, qaUndo, talkEndRung: !!s.talkEndRung, message: String(s.message || '').slice(0, 200) });
     return true;
   }
 
@@ -381,6 +383,11 @@
     switch (cmd.action) {
       case 'start':
         if (state.phase !== 'running') { state.phase = 'running'; state.tickAt = now; }
+        // 自動移行で、停止中の時間調整により講演が終わっていた：再開した時点で知らせて質疑へ
+        if (state.autoQa && state.segment === 'talk' && state.qaSec > 0 && state.remainingSec <= 0 && !state.talkEndRung) {
+          bells.push(...emit(state, ['talkEnd']));
+          enterQa(state);
+        }
         break;
       case 'pause':
         if (state.phase === 'running') state.phase = 'paused';
@@ -729,8 +736,10 @@
     const go = () => { try { playInto(c, bellType, soundName); } catch (_) {} };
     if (c.state === 'running') { go(); return; }
     try {
+      const asked = Date.now();
       const p = c.resume();
-      if (p && p.then) p.then(go).catch(() => {}); else go();
+      // 解錠前に来たベルは、画面に触れた時点で古くなっていれば鳴らさない
+      if (p && p.then) p.then(() => { if (Date.now() - asked < 3000) go(); }).catch(() => {}); else go();
     } catch (_) { go(); }
   }
 
@@ -1109,6 +1118,19 @@
   const available = () => typeof WebSocket !== 'undefined' && typeof crypto !== 'undefined' && !!crypto.subtle
     && !(typeof location !== 'undefined' && location.protocol === 'file:');
 
+  // 一定間隔の処理。タブが裏に回るとブラウザは setInterval を1分に1回まで間引くので、間引かれない Worker に刻ませる
+  function every(ms, fn) {
+    let timer = null;
+    const plain = () => { if (timer === null) timer = setInterval(fn, ms); };
+    try {
+      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = () => { if (timer === null) fn(); };
+      w.onerror = () => { w.terminate(); plain(); };
+      return () => { w.terminate(); clearInterval(timer); };
+    } catch (_) { plain(); return () => clearInterval(timer); }
+  }
+
   function newCode() { return show(Array.from(random(8), (b) => ABC[b & 31]).join('')); }
   function show(c) { return c.slice(0, 4) + '-' + c.slice(4); }
   // 入力の揺れ（小文字・全角・空白・ハイフン）を吸収。番号として成り立たなければ ''
@@ -1150,7 +1172,7 @@
 
   // 中継1つとの接続。切れたら自動でつなぎ直す
   function connect(url, sub, onUp, onDown, onPayload) {
-    let ws = null, up = false, stopped = false, wait = 1000, lastIn = 0, retry = null;
+    let ws = null, up = false, stopped = false, wait = 1000, lastIn = 0, lastPing = 0, retryAt = 0;
     function open() {
       let buf = new Uint8Array(0);
       const sock = ws = new WebSocket(url, 'mqtt');
@@ -1185,19 +1207,21 @@
       ws = null;
       if (up) { up = false; onDown(); }
       try { if (old) old.close(); } catch (_) {}
-      clearTimeout(retry);
-      if (!stopped) { retry = setTimeout(open, wait); wait = Math.min(wait * 2, 15000); }
+      retryAt = Date.now() + wait;
+      wait = Math.min(wait * 2, 15000);
     }
-    const beat = setInterval(() => {
-      if (!ws) return;
-      if (Date.now() - lastIn > 25000) drop(); // 切れたのに通知が来ない時
-      else if (up) ws.send(packet(0xc0, []));
-    }, 10000);
+    const stopBeat = every(1000, () => {
+      const now = Date.now();
+      if (stopped) return;
+      if (!ws) { if (now >= retryAt) open(); return; }
+      if (now - lastIn > 25000) drop(); // 切れたのに通知が来ない時
+      else if (up && now - lastPing >= 10000) { lastPing = now; ws.send(packet(0xc0, [])); }
+    });
     open();
     return {
       isUp: () => up,
       publish(topic, payload) { if (up) try { ws.send(packet(0x30, [...str(topic), ...payload])); } catch (_) { drop(); } },
-      close() { stopped = true; clearInterval(beat); drop(); },
+      close() { stopped = true; stopBeat(); drop(); },
     };
   }
 
@@ -1239,7 +1263,7 @@
     };
   }
 
-  return { BROKERS, available, newCode, normalize, open };
+  return { BROKERS, every, available, newCode, normalize, open };
 });
 
 </script>
@@ -1296,6 +1320,7 @@ let soundOn = true;
 let lang = 'ja';
 let blinkOn = false;
 let lastPresetsSig = null;
+let segClickAt = 0, segShown = null; // 質疑へ／講演に戻す ボタンの連打よけ
 let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
@@ -1315,6 +1340,7 @@ function load() {
   if ((x = num(raw.volume, 0, 1)) != null) state.volume = x;
   if ((x = num(raw.pitch, 0.25, 4)) != null) state.pitch = x;
   if ((x = num(raw.bellGap, 0.5, 3)) != null) state.bellGap = x;
+  if (typeof raw.ipadBell === 'boolean') state.ipadBell = raw.ipadBell; // 別の端末で鳴らすか
   if (TimerCore.SOUNDS.includes(raw.bellSound)) state.bellSound = raw.bellSound;
   if (['ja', 'en'].includes(raw.lang)) state.lang = raw.lang;
   if (['phase', 'total'].includes(raw.clockScope)) state.clockScope = raw.clockScope;
@@ -1371,13 +1397,32 @@ function cmd(obj) {
 
 // ---- 別の端末の表示画面へ（link.js）。時計は表示側も自分で進めるので、変化した時と3秒ごとにだけ送る ----
 const LINK_KEY = 'seminar-timer-link';
-let link = null, linkCode = '', relaysUp = 0;
+const PUBLIC_PAGE = 'https://yoshimasa-hidaka.github.io/seminar-timer/'; // localhost で開いている時に、別の端末へ案内するページ
+let link = null, linkCode = '', relaysUp = 0, starting = false;
 const viewers = new Map(); // 表示画面 → 最後に届いた時刻
 function sendLink() { if (link) link.postMessage({ type: 'state', state: snapshot() }); }
-function startLink() {
-  if (link) return;
-  try { linkCode = Link.normalize(sessionStorage.getItem(LINK_KEY)); } catch (_) {}
-  linkCode = linkCode || Link.newCode();
+// 番号をこのタブ専用にする。タブを複製すると sessionStorage ごと番号が写り、操作側が2つになってしまうため
+function claim(code) {
+  if (!navigator.locks) return Promise.resolve(true);
+  const once = () => new Promise((done) => {
+    navigator.locks.request('seminar-timer-' + code, { ifAvailable: true }, (lock) => {
+      done(!!lock);
+      return lock ? new Promise(() => {}) : undefined; // タブが閉じるまで持ち続ける
+    }).catch(() => done(true));
+  });
+  // 再読み込みの直後は、前のページが手放すまで少し待つ
+  return once().then(async (ok) => { for (let i = 0; !ok && i < 5; i++) { await new Promise((r) => setTimeout(r, 200)); ok = await once(); } return ok; });
+}
+async function startLink() {
+  if (link || starting) return;
+  starting = true;
+  let saved = '';
+  try { saved = Link.normalize(sessionStorage.getItem(LINK_KEY)); } catch (_) {}
+  if (saved && saved !== linkCode && !(await claim(saved))) saved = '';
+  if (!starting) return; // 待っている間に「この端末だけで使う」が選ばれた
+  linkCode = saved || Link.newCode();
+  if (!saved) claim(linkCode);
+  starting = false;
   try { sessionStorage.setItem(LINK_KEY, linkCode); } catch (_) {}
   link = Link.open(linkCode, 'control', {
     onstatus: (n, up) => { relaysUp = n; if (up) sendLink(); renderLink(); },
@@ -1390,7 +1435,8 @@ function startLink() {
       renderLink();
     },
   });
-  const url = new URL('display.html?r', location.href).href + '#' + linkCode;
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const url = new URL('display.html?r', local ? PUBLIC_PAGE : location.href).href + '#' + linkCode;
   $('linkCode').textContent = linkCode;
   $('linkUrl').textContent = url;
   try { window.renderQR($('linkQr'), url, 5, 4); } catch (_) {}
@@ -1398,7 +1444,7 @@ function startLink() {
 }
 function stopLink() {
   if (link) link.close();
-  link = null; relaysUp = 0; viewers.clear();
+  link = null; starting = false; relaysUp = 0; viewers.clear();
   try { sessionStorage.removeItem(LINK_KEY); } catch (_) {}
   renderLink();
 }
@@ -1415,17 +1461,17 @@ function renderLink() {
   document.body.classList.toggle('linked', !!link);
   $('linkBell').textContent = state.ipadBell ? d.linkBellOn : d.linkBellOff;
 }
-setInterval(() => { sendLink(); renderLink(); if (state.phase !== 'idle') saveSession(); }, 3000);
+Link.every(3000, () => { sendLink(); renderLink(); if (state.phase !== 'idle') saveSession(); });
 
 // ---- tick（コア）。実時刻で進むので、iPad がスリープしていた間も遅れない ----
 let lastRender = 0;
-setInterval(() => {
+Link.every(200, () => {
   const before = state.tickAt;
   const bells = TimerCore.tick(state);
   for (const b of bells) ring(b);
   if (bells.length) { saveSession(); sendLink(); }
   if (state.tickAt !== before || Date.now() - lastRender >= 1000) render(); // 待機中も毎秒、表示ウィンドウへ送る
-}, 200);
+});
 // 超過点滅
 setInterval(() => {
   const d = $('display');
@@ -1490,6 +1536,8 @@ function render() {
   pp.classList.toggle('primary', !running); pp.classList.toggle('muted', running);
   $('btnReset').disabled = running;            // 進行中はリセット不可
   const inQa = st.segment === 'qa';
+  if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動で移った直後の1秒も、押し間違いを防ぐ
+  segShown = st.segment;
   const tq = $('btnToQa');
   tq.textContent = inQa ? d.toTalk : d.toQa;
   tq.disabled = !hasQa;
@@ -1595,7 +1643,6 @@ function renderPresetList() {
 $('btnPlayPause').onclick = () => cmd({ action: state.phase === 'running' ? 'pause' : 'start' });
 $('btnReset').onclick = () => { if (state.phase !== 'running') cmd({ action: 'reset' }); };
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
-let segClickAt = 0;
 $('btnToQa').onclick = () => {
   if (Date.now() - segClickAt < 1000) return;
   segClickAt = Date.now();

@@ -89,6 +89,7 @@
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 11; display: none;
     background: #000; color: #ffd21e; font-size: 4vh; font-weight: 700; text-align: center; padding: 1.5vh 4vw;
   }
+  #recode { padding: .3em 1em; font: inherit; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; }
   #audiowarn {
     position: fixed; top: 0; left: 50%; transform: translateX(-50%);
     background: #b3151f; color: #fff; font-size: 3.2vh; font-weight: 700;
@@ -98,7 +99,7 @@
 </head>
 <body>
   <div id="audiowarn">🔇 タップで音声をON（鳴らない時は端末の音量/消音も確認）</div>
-  <div id="netwarn"></div>
+  <div id="netwarn"><span id="netmsg"></span> <button id="recode" hidden></button></div>
   <div id="segment"><span class="badge"></span></div>
   <div id="clock">--:--</div>
   <div id="total"></div>
@@ -265,20 +266,32 @@ setInterval(() => {
   if (now - lastMsgAt < (REMOTE ? 10000 : 5000) || (REMOTE && !link)) return;
   const en = isEn();
   const w = document.getElementById('netwarn');
-  w.textContent = REMOTE
+  document.getElementById('netmsg').textContent = REMOTE
     ? (!lastSt
       ? (en ? `⚠ No timer found for ${linkCode}. Check the code and the network` : `⚠ ${linkCode} の操作側が見つかりません（番号とネット接続を確認してください）`)
       : (en ? '⚠ Lost the controlling device — the clock keeps running, but pauses and messages do not arrive' : '⚠ 操作側との通信が切れています（時計は進みますが、一時停止やメッセージは届きません）'))
     : LOCAL
     ? (en ? '⚠ No update from the control window — this time is not current' : '⚠ 操作ウィンドウから更新がありません（この時間は止まっています）')
     : (en ? '⚠ Connection lost — this time is not current. Reconnecting…' : '⚠ 接続が切れました（この時間は止まっています）再接続中…');
+  const again = document.getElementById('recode'); // 番号の打ち間違い：入れ直せるようにする
+  again.hidden = !REMOTE || !!lastSt;
+  again.textContent = en ? 'Re-enter the code' : '番号を入れ直す';
   w.style.display = 'block';
   if (!LOCAL && !REMOTE && now - lastConnectAt > 5000) connect();
 }, 1000);
 // サーバへ「表示中」を知らせる。別アプリに移る・スリープすると止まるので、操作画面で気づける
 if (!LOCAL && !REMOTE) {
   const id = Math.random().toString(36).slice(2);
-  const ping = () => { if (document.visibilityState === 'visible') fetch('/api/ping?id=' + id, { method: 'POST' }).catch(() => {}); };
+  let pinging = false; // 応答が無い間は重ねて送らない（溜まると再接続の通り道を塞ぐ）
+  const ping = async () => {
+    if (pinging || document.visibilityState !== 'visible') return;
+    pinging = true;
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 5000);
+    try { await fetch('/api/ping?id=' + id, { method: 'POST', signal: stop.signal }); } catch (_) {}
+    clearTimeout(timer);
+    pinging = false;
+  };
   ping(); setInterval(ping, 3000);
 }
 
@@ -309,6 +322,7 @@ if (REMOTE) {
   window.addEventListener('hashchange', () => location.reload());
 }
 function setupRemote() {
+  document.getElementById('recode').onclick = () => { history.replaceState(null, '', location.pathname + '?r'); location.reload(); };
   const code = Link.available() ? Link.normalize(location.hash) : '';
   if (code) { join(code); return; } // QR から来た：いつもの「タップして開始」
   const en = isEn(), $ = (id) => document.getElementById(id);
