@@ -142,6 +142,49 @@ test('locate: after the end, only an extended program continues', () => {
   const L = (names) => names.split(' ').map((n, i) => ({ kind: 'talk', name: n, start: 600 + i * 30 }));
   eq([P.locate(L('a b c'), 3, L('a b c')), P.locate(L('a b c'), 3, L('b a c d')), P.locate(L('a b c'), 3, L('a b c d'))], [0, 0, 3]);
 });
+test('an unclosed quote does not swallow the next row', () => eq(full('Start,End,Speaker,Title\n10:00,10:30,Jane,"First\n10:30,11:00,Bob,Second').map((x) => x[3]), ['Jane', 'Bob']));
+test('space-aligned table: the header gives the order of the numbers', () => {
+  eq(full('Speaker Q&A Talk\nJane 5 30\nBob 10 40').map((x) => x.slice(3, 6)), [['Jane', 30, 5], ['Bob', 40, 10]]);
+  eq(read('講演者 1鈴 2鈴 3鈴\n山田 25 30 40')[0].slice(3), ['山田', 30, 10, 5, 0]);
+});
+test('"5分前" alone is a warning, not the length', () => eq(read('10:00-10:40 山田 5分前 2分前')[0].slice(3), ['山田', 30, 10, 5, 2]));
+test('bells: the 3rd without the 2nd; a 2nd that contradicts the talk is marked', () => {
+  eq(full('Speaker,Talk,3rd bell\nJane,20,30')[0].slice(4), [20, 10, '']);
+  eq(full('Speaker,Talk,1st bell,2nd bell,3rd bell\nJane,30,15,20,25')[0][6], 'cell');
+});
+test('times without AM/PM go on from the afternoon, but not into the next day', () => {
+  eq(full('1:00 PM - 1:20 PM Jane\n1:20-1:40 Bob\n1:40-2:00 PM Lou\n9:00-10:00 Next').map((x) => x[2]), ['13:00', '13:20', '13:40', '9:00']);
+  eq(full('11:00-11:40 A\n1:00-1:40 B').map((x) => x[2]), ['11:00', '13:00']);
+});
+test('overlapping rows are marked; so is a length that leaves much of the slot', () => {
+  eq(full('Start,End,Speaker,Talk,Q&A\n10:00,10:30,Jane,25,5\n10:15,10:45,Bob,25,5').map((x) => x[6]), ['over', '']);
+  eq(full('10:00-11:00 Jane Room 20')[0][6], 'under');
+  eq(full('10:00\t11\tJane\n10:30\t13\tBob\n11:00\t14\tCarl')[0][6], 'pre');
+});
+test('the common warning is not used when the talk is not longer than it', () => eq(read('Speaker,Talk\nJane,5\nBob,6').map((x) => x[6]), [0, 5]));
+test('a serial number before the time', () => eq(full('1 10:00 Jane 30 10\n2. 10:40 Bob 30 10').map((x) => x.slice(2, 6)), [['10:00', 'Jane', 30, 10], ['10:40', 'Bob', 30, 10]]));
+test('a CSV that starts with the letters PK', () => eq(P.decode(new Uint8Array(Buffer.from('PK Smith,30'))), 'PK Smith,30'));
+test('Indico: an unreadable start is kept and marked', () => {
+  const d = P.indico(wrap({ 20260526: { a: E('Contribution', '09:00', '09:30', 'A', by('Al')), b: { ...E('Contribution', '09:30', '10:00', 'B', by('Bo')), startDate: { time: '9:30:00' } }, c: { ...E('Contribution', '10:00', '10:30', 'C', by('Cy')), startDate: null } } }))[0];
+  eq(P.parse(P.indicoTable(d, ''), common).items.map((x) => [x.name, x.talk, x.notes.join()]), [['Al', 20, ''], ['Bo', 20, ''], ['Cy', null, 'noTime']]);
+});
+test('locate: titles only, repeated speakers, a corrected name, a removed row', () => {
+  const L = (names, key = 'name') => names.split(' ').map((n, i) => ({ kind: n === '休憩' ? 'break' : 'talk', name: '', title: '', start: 600 + i * 30, [key]: n }));
+  eq([P.locate(L('a b c d', 'title'), 2, L('a b c d', 'title')), P.locate(L('a b c d'), 1, L('a b c d', 'title'))], [2, 1]);
+  eq(P.locate(L('a b a c'), 2, L('z a b a c')), 3);
+  eq([P.locate(L('a bbo c d'), 1, L('z a bob c d')), P.locate(L('a bbo c d'), 1, L('z a bob c d'), true)], [2, 2]);
+  eq([P.locate(L('a b c d'), 1, L('a c d')), P.locate(L('a b c d'), 1, L('a c d'), true)], [0, 1]);
+  eq([P.locate(L('a 休憩 c'), 1, L('a c')), P.locate(L('a b c'), 2, L('a b'))], [0, 1]);
+});
+test('an end before the start is not a talk of many hours', () => {
+  eq(full('14:00-10:00 Jane\n10:00-8:00 Bob\n11:30-1:00 Al').map((x) => [x[3], x[6]]), [['Jane', 'noTime'], ['Bob', 'noTime'], ['Al', '']]);
+});
+test('1st bell with the length from the slot', () => eq(read('Start,End,Speaker,Bell 1\n10:00,10:40,Jane,25')[0].slice(3), ['Jane', 30, 10, 5, 0]));
+test('commas in names, a stray tab, the time after the name', () => {
+  eq(full('10:00-10:40 Doe, Jane\n10:40-11:20 Smith, John').map((x) => x.slice(2, 5)), [['10:00', 'Doe, Jane', 30], ['10:40', 'Smith, John', 30]]);
+  eq(full('10:00-10:40\tJane\n10:40-11:20 John Smith').map((x) => x.slice(2, 5)), [['10:00', 'Jane', 30], ['10:40', 'John Smith', 30]]);
+  eq(full('Speaker Start Q&A Talk\nAlice 10:00 5 25\nBob 10:30-11:00 5 25').map((x) => x.slice(2, 6)), [['10:00', 'Alice', 25, 5], ['10:30', 'Bob', 25, 5]]);
+});
 test('empty input', () => eq(P.parse('  \n', common), { items: [], dropped: 0 }));
 console.log(failed ? `${failed} failed` : 'program OK');
 process.exit(failed ? 1 : 0);

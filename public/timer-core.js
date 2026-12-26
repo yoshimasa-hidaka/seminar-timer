@@ -117,6 +117,7 @@
     const away = undo ? undo.talk - state.talkLeftSec : -1; // 講演に戻していた秒数
     const undone = away >= 0 && away <= 30;
     state.remainingSec = undone ? undo.qa - away : state.qaSec + Math.min(0, state.talkLeftSec);
+    if (undone && undo.final) state.finalRung = true; // 鳴らし終えた質疑に戻っただけ
     state.qaUndo = null;
     return undone;
   }
@@ -157,7 +158,7 @@
     if (s.phase === 'running' && Math.abs(s.savedAt - s.tickAt) > RESTORE_WITHIN_MS) return false;
     const u = s.qaUndo;
     for (const k of ['phase', 'segment', 'remainingSec', 'talkLeftSec', 'tickAt', ...DURATIONS]) state[k] = s[k]; // 時間設定も、その講演のものに戻す
-    state.qaUndo = u && ok(u.qa) && ok(u.talk) ? { qa: u.qa, talk: u.talk } : null;
+    state.qaUndo = u && ok(u.qa) && ok(u.talk) ? { qa: u.qa, talk: u.talk, final: !!u.final } : null;
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
     say(state, s.message, now);
@@ -273,7 +274,7 @@
           const undone = enterQa(state);
           bells.push(...emit(state, due(state).length || undone ? due(state) : state.talkEndRung ? [] : ['talkEnd'])); // 切り上げ＝2鈴（超過中なら0で鳴らし済み）
         } else {
-          state.qaUndo = { qa: state.remainingSec, talk: state.talkLeftSec };
+          state.qaUndo = { qa: state.remainingSec, talk: state.talkLeftSec, final: state.finalRung };
           state.segment = 'talk';
           state.remainingSec = state.talkLeftSec; // 続けていた場合の残りに戻る（誤操作の取り消し）
           if (state.remainingSec > 0) state.talkEndRung = false;

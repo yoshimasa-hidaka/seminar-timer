@@ -20,10 +20,10 @@
     transition: background-color .4s ease;
     -webkit-user-select: none; user-select: none;
     display: flex; flex-direction: column;
-    height: 100vh; height: 100dvh; padding-top: var(--msg, 0);
+    height: 100vh; height: 100dvh; padding-top: var(--msg, 0); padding-bottom: var(--net, 0);
   }
   body.msg #segment, body.msg #endtime { display: none; }
-  body.warn { --bg: #c79100; }
+  body.warn { --bg: #a87600; }
   body.rest { --bg: #1d4f80; }
   body.over { --bg: #b3151f; }
   body.over.blink { --bg: #6e0d14; }
@@ -114,13 +114,13 @@
   #codeErr { color: #ffd21e; font-size: 2.8vh; min-height: 4vh; }
   #netwarn {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 11; display: none;
-    background: #000; color: #ffd21e; font-size: 4vh; font-weight: 700; text-align: center; padding: 1.5vh 4vw;
+    background: #000; color: #ffd21e; font-size: min(4vh, 4.4vw); font-weight: 700; text-align: center; padding: 1.5vh 4vw;
   }
   #recode { padding: .3em 1em; font: inherit; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; }
   #audiowarn { max-width: 100vw;
-    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
     background: #b3151f; color: #fff; font-size: min(3.2vh, 3.4vw); font-weight: 700;
-    padding: 1.2vh 4vw; border-radius: 0 0 14px 14px; z-index: 8; cursor: pointer;
+    padding: 1.2vh 4vw; border-radius: 14px 14px 0 0; z-index: 8; cursor: pointer;
   }
 </style>
 </head>
@@ -165,8 +165,9 @@ let blinkOn = false;
 let lastSt = null;
 let audioEverOn = false; // 一度でも音声が有効になったか（バナーのラッチ用）
 
+let localSource = null; // 今従っている操作ウィンドウ
 function postCmd(obj) {
-  if (localBc) { localBc.postMessage({ type: 'cmd', cmd: obj }); return; } // ローカル表示：操作側ウィンドウへ
+  if (localBc) { localBc.postMessage({ type: 'cmd', cmd: obj, to: localSource }); return; } // ローカル表示：操作側ウィンドウへ
   if (REMOTE) { if (link) link.postMessage({ type: 'cmd', cmd: obj }); return; }
   fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).catch(() => {});
 }
@@ -203,6 +204,10 @@ function fitMessage() {
   document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
 }
 window.addEventListener('resize', fitMessage);
+// 下に警告（通信・音声）が出ている間は、その分だけ時計を上へ詰める
+const bars = ['netwarn', 'audiowarn'].map((id) => document.getElementById(id));
+const barWatch = new ResizeObserver(() => document.body.style.setProperty('--net', Math.max(...bars.map((b) => b.offsetHeight)) + 'px'));
+bars.forEach((b) => barWatch.observe(b));
 // 時計の字は、割り当てられた高さにも収める
 new ResizeObserver(([e]) => document.body.style.setProperty('--fit', Math.floor(e.contentRect.height) + 'px')).observe(document.getElementById('clock'));
 function render(st) {
@@ -227,7 +232,8 @@ function render(st) {
   document.body.classList.remove('warn', 'over');
   document.body.classList.toggle('rest', rest);
   if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') {
-    if (st.remainingSec <= 0) document.body.classList.add('over'); // 全体表示でも、講演が延びたら赤
+    if (st.remainingSec <= 0) document.body.classList.add('over'); // 全体表示でも、講演が延びたら赤、予鈴後は黄
+    else if (warnSec > 0 && st.remainingSec <= warnSec) document.body.classList.add('warn');
   } else {
     if (st.remainingSec <= 0) document.body.classList.add('over');
     else if (warnSec > 0 && st.remainingSec <= warnSec) document.body.classList.add('warn');
@@ -418,12 +424,12 @@ function connect() {
   if (REMOTE) { setupRemote(); return; }
   if (LOCAL) {
     if (!localBc) { document.getElementById('ovTitle').textContent = 'このブラウザでは表示ウィンドウを使えません'; return; }
-    let source = null; // タブが複数あっても、最初に受けた操作ウィンドウだけに従う（途絶えたら次へ）
+    // タブが複数あっても、最初に受けた操作ウィンドウだけに従う（途絶えたら次へ）
     localBc.onmessage = (e) => {
       const m = e.data || {};
       if (m.type !== 'state' || !m.state) return;
-      if (source !== m.from && source !== null && Date.now() - lastMsgAt < 4000) return;
-      source = m.from;
+      if (localSource !== m.from && localSource !== null && Date.now() - lastMsgAt < 4000) return;
+      localSource = m.from;
       received(m.state);
     };
     localBc.postMessage({ type: 'hello' }); // 操作側に現在の状態を要求

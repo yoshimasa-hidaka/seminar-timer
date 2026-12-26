@@ -321,6 +321,12 @@ test('quick messages: cleaned, limited, empty means the defaults', () => {
   eq(q([' a ', '', 5, 'b'.repeat(300)]), ['a', 'b'.repeat(80)]); eq(q(Array(50).fill('x')).length, 12); eq(q(['', ' ']), null); eq(q('x'), null);
   const r = T.defaultState(); T.applyConfig(r, { quick: ['マイク'], msgSec: 1e9 }); eq([r.quick, r.msgSec], [['マイク'], 600]);
 });
+test('back to the talk and again to an expired Q&A: the final bell is not repeated', () => {
+  const s = T.defaultState(), c = (o, t) => T.applyCommand(s, o, t).bells;
+  c({ action: 'set', talkMin: 5, qaMin: 1, talkWarnMin: 0 }, T0); c({ action: 'start' }, T0); c({ action: 'segment', to: 'qa' }, T0);
+  eq(c({ action: 'adjust', deltaSec: -60 }, T0), ['final']);
+  c({ action: 'segment', to: 'talk' }, T0); eq(c({ action: 'segment', to: 'qa' }, T0 + 2000), []);
+});
 test('info: names can be corrected while the clock runs', () => {
   const s = T.defaultState();
   T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10 }, T0);
