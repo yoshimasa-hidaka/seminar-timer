@@ -130,7 +130,7 @@
   #panel.idle #adjustArea { display: none; }
   /* セッション中はパネルを上部（phead＝音/言語/全画面 の行＋開始/リセット/質疑へ の行）までに縮め、
      タイマーを最大化。時間調整(adjust)・メッセージ・詳細設定はその下に隠れ、パネル内スクロールで出す。 */
-  #panel:not(.idle) { max-height: 135px; }
+  #panel:not(.idle) { max-height: calc(135px + var(--plan, 0px)); }
   @media (max-width: 600px) { /* スマホ：操作行が2段になるので、その分を確保する */
     #panel { display: flex; flex-direction: column; } #panel > * { flex: none; }
     #panel .transport { order: -1; margin-bottom: 10px; } /* 操作ボタンを一番上に */
@@ -193,11 +193,27 @@
   /* 別の端末に表示している間は手元が操作専用なので、メッセージ欄まで見せる */
   body.linked #panel:not(.idle) { max-height: 62vh; }
   @media (max-height: 480px) { /* スマホの横向き：時計の場所を先に確保する */
-    body.linked #panel:not(.idle) { max-height: 135px; }
+    body.linked #panel:not(.idle) { max-height: calc(135px + var(--plan, 0px)); }
     #who span, body.msg #total, body.msg #status, #endtime { display: none; }
     #message { padding: 1vh 4vw; }
   }
   body.linked #clock { font-size: min(17vh, 26vw, var(--fit, 100vh)); }
+  /* 予定からの遅れと、次の人（操作する端末にだけ出す） */
+  #plan { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 15px; line-height: 22px; font-variant-numeric: tabular-nums; }
+  #plan:empty { display: none; } body.plan { --plan: 32px; }
+  #plan b.late { color: #ffb74d; } #plan b.very { color: #ff8a80; } #plan span { color: #b9c0c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  @media (max-width: 600px) { #plan { order: -1; margin: 0 0 8px; } }
+  /* 座長用のかんたん画面：開始・質疑・次へ・ベル・メッセージだけを大きく */
+  body.simple #panel, body.simple #panel:not(.idle) { display: flex; flex-direction: column; max-height: 64vh; max-height: 64dvh; }
+  body.simple #panel > * { flex: none; }
+  body.simple .transport { order: -2; margin-bottom: 0; } body.simple #plan { order: -1; margin: 10px 0; font-size: 20px; line-height: 28px; }
+  body.simple .transport button { padding: 20px 8px; font-size: 20px; }
+  body.simple .bellbtn { padding: 14px 22px; font-size: 18px; } body.simple .quick button { padding: 16px 6px; font-size: 17px; }
+  body.simple .phead { flex-wrap: wrap; } body.simple .phead .row:first-child { flex: 1; flex-wrap: wrap; } body.simple #btnSimple { margin-left: auto; }
+  body.simple #btnSimple .lb { display: inline; }
+  body.simple :is(#btnSound, #btnFs, #btnDisplayWin, .toggle, #editArea, #adjustArea, #msgForm, #panel > details, #panel > h2, #panel:not(.idle) #progBar, #panel.running #btnReset, #panel.idle #btnReset) { display: none; }
+  @media (max-height: 480px) { body.simple #panel, body.simple #panel:not(.idle) { max-height: 50vh; } body.simple .transport button { padding: 10px 6px; font-size: 16px; } body.simple #plan { margin: 6px 0; font-size: 15px; line-height: 20px; } }
+  #btnSimple { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
   #linkStat { margin: 8px 0 14px; font-weight: 700; }
   .linkok { color: #8fd0a0; } .linkng { color: #e0b34a; }
 </style>
@@ -222,6 +238,7 @@
         <button id="btnFs">⛶<span class="lb" data-i18n="lbFs"></span></button>
         <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥<span class="lb" data-i18n="lbWin"></span></button>
         <button id="btnLink" title="別の端末に表示">📡</button>
+        <button id="btnSimple"></button>
       </div>
       <div class="toggle row">
         <button id="langJa" class="active">日本語</button>
@@ -236,6 +253,7 @@
       <button class="muted" id="btnNext"></button>
     </div>
 
+    <div id="plan"></div>
     <div id="progBar">
       <button id="progPrev" class="muted">◀</button>
       <button id="progOpen" class="muted"></button>
@@ -309,7 +327,7 @@
   <div id="progBox" hidden><div>
     <div class="pbHead"><h1 data-i18n="progH"></h1><button id="progClose" class="muted" data-i18n="linkClose"></button></div>
     <form class="row" id="indicoForm"><input id="indicoUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button class="primary" id="indicoGo" style="flex:none" data-i18n="indicoGo"></button></form>
-    <div id="indicoPick" class="pbCommon" hidden><label><span data-i18n="indicoDay"></span> <select id="indicoDay"></select></label><label id="indicoRoomBox"><span data-i18n="indicoRoom"></span> <select id="indicoRoom"></select></label><button type="button" id="indicoShare" class="muted" style="padding:9px 12px;font-size:13px" data-i18n="indicoShare"></button></div>
+    <div id="indicoPick" class="pbCommon" hidden><label><span data-i18n="indicoDay"></span> <select id="indicoDay"></select></label><label id="indicoRoomBox"><span data-i18n="indicoRoom"></span> <select id="indicoRoom"></select></label><button type="button" id="indicoShare" class="muted" style="padding:9px 12px;font-size:13px" data-i18n="indicoShare"></button><button type="button" id="indicoChair" class="muted" style="padding:9px 12px;font-size:13px" data-i18n="indicoChair"></button></div>
     <p class="pbHow" id="indicoHelp" hidden><span data-i18n="indicoHelp"></span> <a id="indicoLink" target="_blank" rel="noopener noreferrer" style="color:#8fd0a0" data-i18n="indicoOpen"></a></p>
     <p class="pbHow" data-i18n="progHow"></p>
     <textarea id="progText" rows="5" spellcheck="false"></textarea>
@@ -358,12 +376,13 @@ const I18N = {
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
-    lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示',
+    lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示', simpleOn: '座長用の画面', simpleOff: '詳しい画面に戻る',
+    late: (m) => `予定より ${m}分遅れ`, early: (m) => `予定より ${m}分早い`, onTime: '予定どおり', startsAt: (h, m) => `${h} 開始予定（あと${m}分）`, nextUp: '次：', lastUp: 'これが最後です',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
     quickH: '定型メッセージ（1行に1つ・12個まで）', quickReset: '既定に戻す', msgSecLabel: 'メッセージを消すまで', msgSecs: { 0: '消さない', 15: '15秒', 30: '30秒', 60: '1分', 120: '2分' }, acked: '　✓ 了解されました',
     themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
-    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoShare: '🔗 設定済みのリンクをコピー', indicoCopied: 'リンクをコピーしました。開くと、このイベントの当日のプログラムが入ります（会期外なら、いま選んでいる日）。', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
+    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoShare: '🔗 設定済みのリンクをコピー', indicoChair: '🔗 座長用のリンクをコピー', indicoCopied: 'リンクをコピーしました。開くと、このイベントの当日のプログラムが入ります（会期外なら、いま選んでいる日）。', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
     progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
     progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
@@ -392,12 +411,13 @@ const I18N = {
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
-    lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device',
+    lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device', simpleOn: 'Chair view', simpleOff: 'Full view',
+    late: (m) => `${m} min behind schedule`, early: (m) => `${m} min ahead of schedule`, onTime: 'On schedule', startsAt: (h, m) => `Starts at ${h} (in ${m} min)`, nextUp: 'Next: ', lastUp: 'This is the last one',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
     quickH: 'Quick messages (one per line, up to 12)', quickReset: 'Restore the defaults', msgSecLabel: 'Clear messages after', msgSecs: { 0: 'Never', 15: '15 s', 30: '30 s', 60: '1 min', 120: '2 min' }, acked: '  ✓ Seen by the speaker',
     themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
-    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoShare: '🔗 Copy a ready-made link', indicoCopied: 'Link copied. It opens with the program of the current day of the event (outside the event, the day chosen now).', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
+    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoShare: '🔗 Copy a ready-made link', indicoChair: '🔗 Copy a link for the chair', indicoCopied: 'Link copied. It opens with the program of the current day of the event (outside the event, the day chosen now).', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
     progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
     progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
@@ -721,7 +741,7 @@ function applyLang() {
   renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
   $('langEn').classList.toggle('active', lang === 'en');
-  buildThemes(); buildBellSounds(); renderPresetList();
+  renderSimple(); buildThemes(); buildBellSounds(); renderPresetList();
   $('indicoUrl').placeholder = d.indicoPh;
   render();
 }
@@ -952,10 +972,37 @@ function renderProgram() {
   $('progSkip').disabled = !idle || program.at >= n;
   const times = it && (it.qa ? `${it.talk}+${it.qa}` : `${it.talk}`) + d.minU;
   $('progOpen').textContent = !n ? d.progNone : program.at < 0 ? `📋 0/${n}` : !it ? `📋 ${d.progDone}` : `📋 ${program.at + 1}/${n}　${it.kind === 'break' ? it.name || d.rest : it.name || it.title || d.talk}（${times}）`;
+  renderPlan();
   const left = untilNext();
   $('progAlign').hidden = !left || Math.abs(left - Math.max(0, state.remainingSec)) < 5;
   if (left) $('progAlign').textContent = d.progAlign(Program.hm(program.items[program.at + 1].start));
 }
+// 予定からの遅れと、次の人
+function renderPlan() {
+  const d = t(), it = program.items[program.at], idle = state.phase === 'idle', now = new Date();
+  const left = idle ? it && it.talk + it.qa : (state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec)) / 60;
+  const min = it ? Program.late(program.items, program.at, left, now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60) : null;
+  const m = min === null ? null : Math.round(min), next = program.items[program.at + 1];
+  const text = m === null ? '' : m > 0 ? d.late(m) : m === 0 ? d.onTime : idle && it.start !== null ? d.startsAt(Program.hm(it.start), -m) : d.early(-m);
+  const who = !it ? '' : !next ? d.lastUp : d.nextUp + (next.start !== null ? Program.hm(next.start) + ' ' : '') + (next.kind === 'break' ? next.name || d.rest : next.name || next.title || d.talk);
+  const key = JSON.stringify([text, who]), box = $('plan');
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.textContent = '';
+  if (text) box.append(Object.assign(document.createElement('b'), { textContent: text, className: m >= 5 ? 'very' : m > 0 ? 'late' : '' }));
+  if (who) box.append(Object.assign(document.createElement('span'), { textContent: who }));
+  document.body.classList.toggle('plan', !!(text || who));
+}
+// 座長用のかんたん画面（この端末の見え方だけ。表示側や時計には関係しない）
+const LS_SIMPLE = 'seminar-timer-simple';
+let simple = false;
+try { simple = localStorage.getItem(LS_SIMPLE) === '1'; } catch (_) {}
+function renderSimple() {
+  document.body.classList.toggle('simple', simple);
+  const b = $('btnSimple'); b.textContent = '👤'; b.title = simple ? t().simpleOff : t().simpleOn;
+  b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: b.title }));
+}
+function setSimple(on) { simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
+$('btnSimple').onclick = () => { setSimple(!simple); $('panel').scrollTop = 0; };
 $('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - Math.max(0, state.remainingSec) }); };
 $('progPrev').onclick = () => { if (state.phase === 'idle') goProgram(program.at - 1); };
 $('progSkip').onclick = () => { if (state.phase === 'idle') goProgram(program.at + 1); };
@@ -1033,14 +1080,17 @@ async function loadIndico(want) {
 }
 // 設定済みのリンク：solo.html#indico=…&day=…&room=…&qa=…&w1=…&w2=…
 const COMMON = { qa: 'progQa', w1: 'progW1', w2: 'progW2' };
-$('indicoShare').onclick = async () => {
+async function shareLink(chair) {
   const base = /^https:$/.test(location.protocol) ? location.href.split(/[?#]/)[0] : PUBLIC_PAGE + 'solo.html';
   const q = new URLSearchParams({ indico: indicoId, day: indicoDays[$('indicoDay').value].date });
   if ($('indicoRoom').value) q.set('room', $('indicoRoom').value);
   for (const k in COMMON) q.set(k, Number($(COMMON[k]).value) || 0);
+  if (chair) q.set('chair', 1);
   const url = `${base}#${q}`;
   try { await navigator.clipboard.writeText(url); note(t().indicoCopied); } catch (_) { window.prompt(t().indicoShare, url); }
-};
+}
+$('indicoShare').onclick = () => shareLink(false);
+$('indicoChair').onclick = () => shareLink(true);
 function readLink() {
   const q = new URLSearchParams(location.hash.slice(1)), u = Program.indicoUrl(q.get('indico'));
   return u && { url: u.page, day: q.get('day'), room: q.get('room'), q };
@@ -1052,6 +1102,7 @@ async function runLink() {
   const w = wanted;
   if (!w || !entered || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
+  if (w.q.get('chair') === '1') setSimple(true);
   if (state.phase !== 'idle') return; // 進行中の講演を邪魔しない
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }

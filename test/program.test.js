@@ -185,6 +185,12 @@ test('commas in names, a stray tab, the time after the name', () => {
   eq(full('10:00-10:40\tJane\n10:40-11:20 John Smith').map((x) => x.slice(2, 5)), [['10:00', 'Jane', 30], ['10:40', 'John Smith', 30]]);
   eq(full('Speaker Start Q&A Talk\nAlice 10:00 5 25\nBob 10:30-11:00 5 25').map((x) => x.slice(2, 6)), [['10:00', 'Alice', 25, 5], ['10:30', 'Bob', 25, 5]]);
 });
+test('late: the expected end against the program', () => {
+  const r = P.clean(P.parse('Start,Speaker,Talk,Q&A\n10:00,A,30,10\n10:40,Break,20,\n,B,30,10\n23:50,C,20,0', common).items);
+  eq([P.late(r, 0, 40, 600), P.late(r, 0, 40, 607), P.late(r, 0, 5, 630), P.late(r, 0, -3, 645)], [0, 7, -5, 5]);
+  eq([P.late(r, 1, 0, 665), P.late(r, 2, 40, 700), P.late(r, 4, 0, 700), P.late(r, -1, 0, 700)], [5, null, null, null]);
+  eq([P.late(r, 0, 40, 900), P.late(r, 3, 0, 15)], [null, 5]); // 別の日の一覧・日付をまたぐ
+});
 test('empty input', () => eq(P.parse('  \n', common), { items: [], dropped: 0 }));
 console.log(failed ? `${failed} failed` : 'program OK');
 process.exit(failed ? 1 : 0);
