@@ -128,6 +128,7 @@
   body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
   body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
   #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
+  body.settle :is(#panel, #display) { pointer-events: none; }
   .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card { background: #23262b; border-radius: 10px; padding: 10px; margin-top: 8px; }
   .cardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; } .cardHead span { min-width: 0; } .cardHead button { flex: none; padding: 9px 14px; font-size: 14px; }
@@ -141,10 +142,12 @@
     .setSummary { flex-wrap: wrap; } .setSummary > div { flex: 1 1 40%; }
     .presetrow { gap: 4px; } .presetrow input, .presethead span { width: 3.2em; } .presetrow button { min-width: 0; padding: 9px 8px; }
     .tools { gap: 6px; } .tools button { padding: 12px 6px; font-size: 13px; }
+    #panel.idle .tools { gap: 4px; } #panel.idle .tools button { padding: 12px 4px; font-size: 12px; }
   }
   @media (max-width: 600px) and (min-height: 481px) { .transport button { flex: 1 1 40% !important; } #panel:not(.idle) .tools { display: grid; grid-template-columns: repeat(4, 1fr); } }
   #more { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.35); } #more[hidden] { display: none; }
   #more > div { position: absolute; top: 0; right: 0; bottom: 0; width: min(100vw, 440px); overflow-y: auto; overscroll-behavior: contain; background: #1b1d21; color: #eee; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: -8px 0 30px rgba(0,0,0,.6); }
+  #more .pbHead { position: sticky; top: -14px; z-index: 1; background: #1b1d21; margin: -14px -16px 0; padding: 14px 16px 8px; }
   #more .item { display: block; width: 100%; margin-top: 8px; padding: 13px 14px; font-size: 16px; text-align: left; } #more .item small { display: block; font-size: 12px; color: #9aa; margin-top: 3px; }
   #more summary { color: #eee; font-size: 16px; padding: 10px 0; } #more .field { flex-wrap: wrap; } #more .field label { width: 100%; }
 
@@ -155,7 +158,7 @@
   #message {
     position: fixed; left: 0; right: 0; top: 0; background: var(--mbg, #fff); color: var(--mfg, #111);
     font-size: 7vh; font-weight: 800; text-align: center; padding: 3vh 4vw;
-    box-shadow: 0 1vh 3vh rgba(0,0,0,.45); transform: translateY(-110%); transition: transform .3s ease; overflow-wrap: anywhere; pointer-events: none; z-index: 9;
+    box-shadow: 0 1vh 3vh rgba(0,0,0,.45); transform: translateY(-110%); transition: transform .3s ease; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; z-index: 9;
   }
   #message.show { transform: translateY(0); animation: msgflash .7s ease-in-out 3; }
   @keyframes msgflash { 0%, 100% { background: var(--mbg, #fff); } 50% { background: var(--mflash, #ffd21e); } }
@@ -163,14 +166,15 @@
     position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center;
     flex-direction: column; gap: 4vh; cursor: pointer; z-index: 10; overflow-y: auto; justify-content: safe center;
   }
+  #ovLang { padding: 9px 20px; font-size: 15px; }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
   #overlay.hidden, #overlay [hidden] { display: none !important; }
   #overlay .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; gap: 16px; padding: 0 5vw; width: 100%; }
   #overlay .roles button { padding: 26px 20px; font-size: 22px; font-weight: 700; text-align: left; background: #2e3238; } #overlay #roleSolo { background: #2e7d32; }
   #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
-  @media (max-width: 560px) { #overlay .roles { grid-template-columns: 1fr; gap: 10px; } #overlay .roles button { padding: 16px; font-size: 19px; } #overlay .roles small { margin-top: 3px; } #overlay h1 { font-size: min(7vh, 7.5vw); text-align: center; } }
+  @media (max-width: 560px) and (min-height: 421px) { #overlay .roles { grid-template-columns: 1fr; gap: 10px; } #overlay .roles button { padding: 16px; font-size: 19px; } #overlay .roles small { margin-top: 3px; } #overlay h1 { font-size: min(7vh, 7.5vw); text-align: center; } }
   @media (max-width: 560px) and (max-height: 600px) { #overlay { gap: 12px; } #overlay .roles { gap: 8px; } #overlay .roles button { padding: 11px 14px; font-size: 17px; } #overlay .roles small { font-size: 12px; } }
-  @media (max-height: 420px) { #overlay { gap: 10px; } #overlay h1 { font-size: 22px; } #overlay .roles { gap: 10px; } #overlay .roles button { padding: 12px 14px; font-size: 17px; } }
+  @media (max-height: 420px) { #ovLang { position: absolute; top: 8px; right: 10px; padding: 6px 12px; font-size: 13px; } #overlay .roles small { margin-top: 3px !important; font-size: 12px !important; } #overlay { gap: 10px; } #overlay h1 { font-size: 22px; } #overlay .roles { gap: 10px; } #overlay .roles button { padding: 12px 14px; font-size: 17px; } }
   #progBar { display: flex; gap: 6px; } #progBar.none { display: none; }
   #progBar button { padding: 11px 14px; font-size: 14px; } #progOpen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #progAlign { width: 100%; margin-top: 6px; padding: 11px; font-size: 14px; }
@@ -214,7 +218,7 @@
   body.simple #plan { margin: 10px 0 2px; font-size: 20px; line-height: 28px; }
   body.simple .transport button { padding: 20px 8px; font-size: 20px; }
   body.simple .bellbtn { padding: 14px 18px; font-size: 18px; } body.simple .quick button { padding: 16px 6px; font-size: 17px; }
-  body.simple :is(#btnSound, .nudge, #msgForm, #editArea > .card:not(#progBar)) { display: none; }
+  body.simple :is(#btnSound, #msgForm, #editArea > .card:not(#progBar)) { display: none; }
   /* 発表練習：経過時間と区切り */
   #lapBox { margin-top: 10px; } #lapBox[hidden] { display: none; }
   #lapBox .now { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; font-variant-numeric: tabular-nums; } #lapNow { font-size: 24px; } #lapCur { color: #b9c0c8; } #btnLap { margin-left: auto; padding: 14px 26px; font-size: 17px; font-weight: 700; background: #2e7d32; }
@@ -222,6 +226,7 @@
   #lapList th { color: #9aa; font-size: 12px; font-weight: 600; } #lapList th, #lapList td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #2e3238; } #lapList .slow { color: #ffb74d; } #lapList .fast { color: #8fd0a0; }
   body.practice #lapList { display: block; max-height: 24vh; overflow-y: auto; } body.practice #lapList tr { display: grid; grid-template-columns: 3em repeat(auto-fit, minmax(4em, 1fr)); }
   .stepRow input { width: 3.4em; padding: 5px 2px; font-size: 18px; font-weight: 700; text-align: center; background: #fff; color: #111; border: 0; border-radius: 6px; -moz-appearance: textfield; user-select: text; -webkit-user-select: text; } .stepRow input::-webkit-inner-spin-button { display: none; }
+  #lapList td:first-child { white-space: nowrap; } body.practice:not(.remote) :is(#btnMsg, #screenCard) { display: none; } /* 一人の練習に、離れた画面とメッセージは要らない */
   .fromStart { font-size: 12px; color: #9aa; margin-top: 5px; } .fromStart input { width: 4em; margin: 0 4px; padding: 5px 2px; font-size: 16px; text-align: center; background: #fff; color: #111; border: 0; border-radius: 6px; user-select: text; -webkit-user-select: text; }
   #linkRow button { flex: 1 1 30%; padding: 11px 8px; font-size: 14px; }
   #linkStat { margin: 8px 0 14px; font-weight: 700; }
@@ -305,6 +310,7 @@
     <button class="item" id="btnFs" data-i18n="lbFs"></button>
     <div class="row" id="adj10" style="margin-top:8px"><button class="muted" style="flex:1;padding:12px" data-adj="-10" data-i18n="s10m"></button><button class="muted" style="flex:1;padding:12px" data-adj="10" data-i18n="s10p"></button></div>
     <details><summary data-i18n="linkRowH"></summary>
+      <div class="hint" data-i18n="linkRowHint" style="margin-bottom:8px"></div>
       <div class="row" id="linkRow">
         <button class="muted" data-share="" data-i18n="shareTimes"></button>
         <button class="muted" data-share="chair" data-i18n="shareChair"></button>
@@ -349,6 +355,7 @@
       <button id="roleDisplay"><span data-i18n="roleDisplay"></span><small data-i18n="roleDisplaySub"></small></button>
       <button id="rolePractice"><span data-i18n="rolePractice"></span><small data-i18n="rolePracticeSub"></small></button>
     </div>
+    <button id="ovLang" class="muted" data-i18n="ovLang" hidden></button>
   </div>
 
   <div id="progBox" hidden><div>
@@ -531,7 +538,8 @@
     state.tickAt += d * 1000;
     if (state.segment === 'qa') state.talkLeftSec -= d; // 「講演に戻す」に備えて講演側も進める
     const bells = advance(state, d);
-    return d > LATE_BELL_SEC ? [] : emit(state, bells);
+    const rung = emit(state, bells); // 鳴らさない時も、知らせたことにする（一時停止→再開で今さら鳴るのを防ぐ）
+    return d > LATE_BELL_SEC ? [] : rung;
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
@@ -543,7 +551,7 @@
   const DURATIONS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
   function saveSession(state, now = Date.now()) {
     const out = { savedAt: now };
-    for (const k of ['kind', 'speaker', 'title', 'phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
+    for (const k of ['kind', 'speaker', 'title', 'phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'msgAt', 'msgAck', 'tickAt', ...DURATIONS]) out[k] = state[k];
     return out;
   }
   function restoreSession(state, s, now = Date.now()) {
@@ -559,6 +567,8 @@
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
     say(state, s.message, now);
+    if (Number.isInteger(s.msgAt) && s.msgAt <= now) state.msgAt = s.msgAt; // 自動で消えるまでの時間も続きから
+    state.msgAck = !!s.msgAck;
     setInfo(state, s);
     return true;
   }
@@ -2059,7 +2069,7 @@
 <script>
 /* ==== inlined: practice.js ==== */
 // 発表練習の記録：経過時間と区切り。画面にも保存にも触れない純粋な処理だけ。
-//   run = { phase, last, acc: 経過（ms・一時停止を除く）, laps: 区切った時点の経過（ms）の配列, prev: 前回の { laps, total } | null }
+//   run = { phase, last, acc: 経過（ms・一時停止を除く）, laps: 区切った時点の経過（ms）の配列, prev: 前回の { laps, total, before?: その前の回 } | null }
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Practice = factory();
@@ -2068,7 +2078,12 @@
   const MAX_LAPS = 200, KEEP_MS = 30000; // 区切りがなく 30 秒に満たないものは、押し間違いとみて前回の記録を残す
   const ms = (x) => (Number.isFinite(x) && x >= 0 ? x : 0);
   const rising = (a) => (Array.isArray(a) ? a.filter((x, i) => Number.isFinite(x) && x >= 0 && (i === 0 || x >= a[i - 1])).slice(0, MAX_LAPS) : []);
-  function cleanPrev(p) { return p && typeof p === 'object' && ms(p.total) > 0 ? { laps: rising(p.laps).filter((x) => x <= p.total), total: p.total } : null; }
+  function cleanPrev(p) {
+    if (!p || typeof p !== 'object' || !(ms(p.total) > 0)) return null;
+    const out = { laps: rising(p.laps).filter((x) => x <= p.total), total: p.total }, b = p.before;
+    if (b && typeof b === 'object' && ms(b.total) > 0) out.before = { laps: rising(b.laps).filter((x) => x <= b.total), total: b.total };
+    return out;
+  }
   function clean(r) {
     const o = r && typeof r === 'object' ? r : {};
     return { phase: ['running', 'paused'].includes(o.phase) ? o.phase : 'idle', last: ms(o.last), acc: ms(o.acc), laps: rising(o.laps), prev: cleanPrev(o.prev) };
@@ -2078,7 +2093,7 @@
     if (run.phase === 'running') run.acc += Math.max(0, now - run.last);
     run.last = now;
     if (phase === 'idle' && run.phase !== 'idle') {
-      if (run.laps.length || run.acc >= KEEP_MS) run.prev = { laps: run.laps, total: run.acc };
+      if (run.laps.length || run.acc >= KEEP_MS) run.prev = cleanPrev({ laps: run.laps, total: run.acc, before: run.prev }); // 終えた後も、その前の回と比べられるように
       run.acc = 0; run.laps = [];
     }
     run.phase = phase;
@@ -2110,8 +2125,8 @@ const I18N = {
     lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
     itemProgram: '📋 プログラムを取り込む', itemProgramSub: 'Indico や Excel の表から、講演者と時間を順に切り替えます', msgBtn: '💬 メッセージ', timeEdit: '細かく変える', timeDone: '閉じる',
     timeSum: (a, b, w) => `講演 ${a}分${b ? ` ＋ 質疑 ${b}分` : ''}${w.length ? `　予鈴 ${w.join('・')}分前` : '　予鈴なし'}`, breakSum: (a) => `休憩 ${a}分`, screenNone: 'この端末だけに表示', screenWin: '✓ 表示ウィンドウに表示中', more: 'そのほかの設定',
-    practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
-    linkRowH: 'この時間設定で開くリンクをコピー', shareTimes: '🔗 そのまま', shareChair: '🔗 座長用', sharePractice: '🔗 発表練習用', shareDone: '✓ コピーしました', linkTimes: 'リンクの時間設定を使うと、いまのプログラムは消えます。よいですか？',
+    pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], ovLang: 'English', practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
+    linkRowH: '人に渡すリンクをコピー', linkRowHint: '今の時間設定（取り込んだプログラムがあれば、それも）が入ったリンクです。開いた端末は、この端末とは別のタイマーとして動きます。', linkProg: 'リンクのプログラムを使うと、いまのプログラムは消えます。よいですか？', shareTimes: '🔗 そのまま', shareChair: '🔗 座長用', sharePractice: '🔗 発表練習用', shareDone: '✓ コピーしました', linkTimes: 'リンクの時間設定を使うと、いまのプログラムは消えます。よいですか？',
     late: (m) => `予定より ${m}分遅れ`, early: (m) => `予定より ${m}分早い`, onTime: '予定どおり', startsAt: (h, m) => `${h} 開始予定（あと${m}分）`, nextUp: '次：', lastUp: 'これが最後です',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
@@ -2149,8 +2164,8 @@ const I18N = {
     lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
     itemProgram: '📋 Import a program', itemProgramSub: 'Step through speakers and times from Indico or a spreadsheet', msgBtn: '💬 Message', timeEdit: 'Fine-tune', timeDone: 'Close',
     timeSum: (a, b, w) => `Talk ${a} min${b ? ` + Q&A ${b} min` : ''}${w.length ? `, warning ${w.join(' and ')} min before the end` : ', no warning'}`, breakSum: (a) => `Break ${a} min`, screenNone: 'Shown on this device only', screenWin: '✓ Shown in the display window', more: 'More settings',
-    practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
-    linkRowH: 'Copy a link that opens with these times', shareTimes: '🔗 Plain', shareChair: '🔗 For the chair', sharePractice: '🔗 For practice', shareDone: '✓ Copied', linkTimes: 'Using the times in the link removes the current program. Go on?',
+    pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], ovLang: '日本語', practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
+    linkRowH: 'Copy a link for someone', linkRowHint: 'The link carries the current times, and the program if one is loaded. The device that opens it runs its own separate timer.', linkProg: 'Using the program in the link removes the current one. Go on?', shareTimes: '🔗 Plain', shareChair: '🔗 For the chair', sharePractice: '🔗 For practice', shareDone: '✓ Copied', linkTimes: 'Using the times in the link removes the current program. Go on?',
     late: (m) => `${m} min behind schedule`, early: (m) => `${m} min ahead of schedule`, onTime: 'On schedule', startsAt: (h, m) => `Starts at ${h} (in ${m} min)`, nextUp: 'Next: ', lastUp: 'This is the last one',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
@@ -2270,6 +2285,8 @@ function cmd(obj) {
   if (!r.ok) return;
   for (const b of r.bells) ring(b);
   if (obj.action === 'set' && !program.items.length) keepOwn();
+  const it = program.items[program.at];
+  if (obj.action === 'set' && it && it.kind === state.kind) { Object.assign(it, { talk: state.talkSec / 60, qa: state.qaSec / 60, w1: state.talkWarnSec / 60, w2: state.talkWarn2Sec / 60 }); saveProgram(); } // 一覧とも食い違わせない
   if (r.persist) save();
   trackRun(); saveSession();
   render();
@@ -2384,9 +2401,10 @@ function showWho(st, en) {
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
-  el.style.fontSize = '';
+  el.style.fontSize = el.style.maxHeight = '';
   const max = document.getElementById('display').clientHeight * 0.4;
-  for (let px = parseFloat(getComputedStyle(el).fontSize); px > 12 && el.offsetHeight > max; px *= 0.9) el.style.fontSize = px + 'px';
+  for (let px = parseFloat(getComputedStyle(el).fontSize); px > 10 && el.offsetHeight > max; px *= 0.9) el.style.fontSize = px + 'px';
+  if (el.offsetHeight > max) el.style.maxHeight = max + 'px'; // 長くても、時計の場所は残す
   document.body.classList.toggle('msg', on);
   document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
 }
@@ -2395,6 +2413,7 @@ window.addEventListener('resize', fitMessage);
 new ResizeObserver(() => fitMessage()).observe(document.getElementById('display'));
 // 時計の字は、割り当てられた高さにも収める
 new ResizeObserver(([e]) => document.body.style.setProperty('--fit', Math.floor(e.contentRect.height) + 'px')).observe(document.getElementById('clock'));
+let lastRenderPhase = '', settling = 0;
 function render() {
   lastRender = Date.now();
   publishState(); // 表示専用ウィンドウへ（開いていなければ誰も受け取らないだけ）
@@ -2409,7 +2428,7 @@ function render() {
   $('clock').classList.toggle('long', body.length > 5);
 
   // 色：緑→黄（予鈴以下・講演のみ）→赤（超過）
-  const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60; // 質疑は残り60秒で黄
+  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60; // 質疑は残り60秒で黄
   const disp = $('display'); disp.classList.remove('warn', 'over');
   disp.classList.toggle('rest', rest);
   if (rest) { /* 色は変えない */ } else if (st.remainingSec <= 0) disp.classList.add('over');
@@ -2454,7 +2473,7 @@ function render() {
   $('btnReset').disabled = running;            // 進行中はリセット不可
   const inQa = st.segment === 'qa';
   if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = 0; }
-  if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動で移った直後の1秒も、押し間違いを防ぐ
+  if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動で移った直後も、押し間違いを防ぐ
   segShown = st.segment;
   const tq = $('btnToQa');
   tq.textContent = inQa ? d.toTalk : d.toQa;
@@ -2464,14 +2483,17 @@ function render() {
   tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
   const nx = $('btnNext'), armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
   const after = program.items[program.at + 1];
-  nx.textContent = armed ? d.nextSure : !program.items.length ? d.next : !after ? d.nextEnd : after.kind === 'break' ? d.nextBreak : d.next;
+  nx.textContent = armed ? d.nextSure : !program.items.length ? (practice ? d.practiceEnd : d.next) : !after ? d.nextEnd : after.kind === 'break' ? d.nextBreak : d.next;
   renderProgram();
   nx.classList.toggle('confirm', armed);
   nx.disabled = st.phase === 'idle';
   $('btnAutoQa').textContent = st.autoQa ? d.autoQaOn : d.autoQaOff;
   const panel = $('panel');
   panel.classList.toggle('running', running);
+  const wasIdle = panel.classList.contains('idle');
   panel.classList.toggle('idle', st.phase === 'idle');
+  if (lastRenderPhase && wasIdle !== (st.phase === 'idle')) { document.body.classList.add('settle'); clearTimeout(settling); settling = setTimeout(() => document.body.classList.remove('settle'), 500); } // ボタンが入れ替わった直後の二度押しで、別のボタンを押させない
+  lastRenderPhase = st.phase;
 
   // サマリー値
   const m = (n) => (Math.round(n / 60 * 10) / 10) + d.minU;
@@ -2563,8 +2585,12 @@ const PRESET_COLS = ['sumTalk', 'sumQa', 'sumTalkWarn', 'sumTalkWarn2'];
 function renderPresetList() {
   // ボタンを押している最中に作り直すと、そのクリックが失われる
   if (dragging && dragging.closest && dragging.closest('#presetList')) { document.addEventListener('pointerup', () => setTimeout(renderPresetList, 0), { once: true }); return; }
-  const wrap = $('presetList'); const d = t(); wrap.innerHTML = '';
+  const wrap = $('presetList'); const d = t();
   const presets = state.presets || [];
+  // 行の数が同じなら数字だけ直す（作り直すと、次に触れた欄から入力が外れる）
+  const key = lang + presets.length + state.phase, boxes = wrap.querySelectorAll('input');
+  if (wrap.dataset.key === key && boxes.length === presets.length * PRESET_COLS.length) { boxes.forEach((el, n) => { if (el !== document.activeElement) el.value = presets[Math.floor(n / PRESET_COLS.length)][n % PRESET_COLS.length]; }); return; }
+  wrap.dataset.key = key; wrap.innerHTML = '';
   const head = document.createElement('div'); head.className = 'presetrow presethead';
   PRESET_COLS.forEach((k) => { const sp = document.createElement('span'); sp.textContent = d[k]; head.appendChild(sp); });
   wrap.appendChild(head);
@@ -2574,7 +2600,7 @@ function renderPresetList() {
       const inp = document.createElement('input');
       inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = j === 0 ? 1 : 0; inp.max = 600; inp.step = 1; inp.value = p[j]; inp.title = d[k];
       inp.onchange = () => {
-        const next = presets.slice();
+        const next = state.presets.slice();
         next[i] = inputs.map((el, k2) => Math.max(k2 === 0 ? 1 : 0, Math.min(600, Math.round(Number(el.value) || 0))));
         inputs.forEach((el, k2) => { el.value = next[i][k2]; });
         cmd({ action: 'setPresets', presets: next });
@@ -2587,9 +2613,9 @@ function renderPresetList() {
     const del = document.createElement('button'); del.className = 'presetdel'; del.textContent = '✕';
     load.disabled = !state || state.phase !== 'idle';
     del.onclick = () => {
-      const label = `${p[0]}+${p[1]}`;
+      const label = `${inputs[0].value}+${inputs[1].value}`;
       if (!window.confirm(lang === 'en' ? `Delete preset "${label}"?` : `プリセット「${label}」を削除しますか？`)) return;
-      const next = presets.slice(); next.splice(i, 1); cmd({ action: 'setPresets', presets: next });
+      const next = state.presets.slice(); next.splice(i, 1); cmd({ action: 'setPresets', presets: next });
     };
     row.appendChild(load); row.appendChild(del); wrap.appendChild(row);
   });
@@ -2602,7 +2628,7 @@ function toStandby() { if (program.items[program.at]) { goProgram(program.at); r
 $('btnReset').onclick = () => { if (state.phase !== 'running') toStandby(); };
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
 $('btnToQa').onclick = () => {
-  if (Date.now() - segClickAt < 1000) return;
+  if (Date.now() - segClickAt < 600) return;
   segClickAt = Date.now();
   cmd({ action: 'segment', to: state.segment === 'qa' ? 'talk' : 'qa' });
 };
@@ -2798,9 +2824,11 @@ function renderSimple() {
 function setSimple(on) { if (on && practice && run.phase !== 'idle') return; if (on && practice) setPractice(false); simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
 $('btnSimple').onclick = () => { setSimple(!simple); $('panel').scrollTop = 0; showMore(false); };
 // 「⋯」：細かい設定。開いている間も時計は進む（キー操作は Escape だけ）
-function showMore(on) { $('more').hidden = !on; }
+function showMore(on) { $('more').hidden = !on; modal(); if (on) $('moreClose').focus(); }
 $('btnMore').onclick = () => showMore(true); $('moreClose').onclick = () => showMore(false);
 $('more').onclick = (e) => { if (e.target === $('more')) showMore(false); };
+for (const id of ['btnDisplayWin', 'btnFs']) $(id).addEventListener('click', () => showMore(false));
+$('ovLang').onclick = (e) => { e.stopPropagation(); $(lang === 'en' ? 'langJa' : 'langEn').click(); };
 $('itemLink').onclick = () => { showMore(false); $('btnScreen').onclick(); };
 $('itemProgram').onclick = () => { showMore(false); $('progOpen').onclick(); };
 let msgOpen = false, timeOpen = false;
@@ -2815,13 +2843,17 @@ function renderCards(st, d) {
   document.body.classList.toggle('msgOpen', msgOpen);
   document.body.classList.toggle('standby', st.phase === 'idle'); document.body.classList.toggle('hasProg', program.at < program.items.length);
   $('btnMsg').textContent = d.msgBtn; $('btnMsg').classList.toggle('active', !!st.message);
+  for (const e of document.querySelectorAll('.step:is([data-dim=qa], [data-dim=talkWarn], [data-dim=talkWarn2]), #valQa, #bellAt1, #bellAt2')) e.disabled = st.kind === 'break'; // 休憩には質疑も予鈴もない
+  $('btnMsgClear').parentNode.style.display = st.message ? '' : 'none';
+  document.title = d.pageTitle; document.querySelectorAll('.bellbtn').forEach((b, i) => { b.title = d.bellTitles[i]; });
   $('btnMore').title = d.more; $('btnMore').setAttribute('aria-label', d.more);
 }
 // 発表練習の画面
 const mmss = (x) => { const s = Math.floor(x / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 function setPractice(on) {
   if (on && simple) setSimple(false);
-  if (on !== practice) { const prev = run.prev; run = Practice.clean({ prev }); practice = true; saveRun(); }
+  if (on !== practice) { if (run.phase !== 'idle') Practice.finish(run); const prev = run.prev; // 途中でやめても、そこまでの記録は残す
+    run = Practice.clean({ prev }); practice = true; saveRun(); }
   practice = on;
   try { localStorage.setItem(LS_PRACTICE, on ? '1' : '0'); } catch (_) {}
   trackRun(); render();
@@ -2849,13 +2881,17 @@ function renderPractice() {
   lapKey = key;
   // 待機中は前回の記録、練習中は今回の区切りを新しい順に、前回の同じ区間と並べる
   const old = prev ? Practice.parts(prev.laps, prev.total) : [], rows = [];
-  if (idle) old.forEach((x, i) => rows.push([i < prev.laps.length ? i + 1 : d.lapEnd, mmss(x), '', '', mmss(i < prev.laps.length ? prev.laps[i] : prev.total)]));
+  const before = prev && prev.before, old2 = before ? Practice.parts(before.laps, before.total) : [];
+  if (idle) old.forEach((x, i) => {
+    const o = before && (before.laps.length === prev.laps.length || i < Math.min(before.laps.length, prev.laps.length)) ? old2[i] : null, s = o === null ? 0 : Math.floor(x / 1000) - Math.floor(o / 1000);
+    rows.push([i < prev.laps.length ? i + 1 : d.lapEnd, mmss(x), o === null ? '' : mmss(o), o === null ? '' : (s < 0 ? '−' : '+') + mmss(Math.abs(s) * 1000), mmss(i < prev.laps.length ? prev.laps[i] : prev.total), s]);
+  });
   else Practice.parts(run.laps).forEach((x, i) => {
     const o = prev && i < prev.laps.length ? old[i] : null, s = o === null ? 0 : Math.floor(x / 1000) - Math.floor(o / 1000);
     rows.unshift([i + 1, mmss(x), o === null ? '' : mmss(o), o === null ? '' : (s < 0 ? '−' : '+') + mmss(Math.abs(s) * 1000), mmss(run.laps[i]), s]);
   });
   const tr = (cells, tag, s) => { const r = document.createElement('tr'); cells.forEach((c, i) => r.append(Object.assign(document.createElement(tag), { textContent: c, className: i === 3 && s > 0 ? 'slow' : i === 3 && s < 0 ? 'fast' : '' }))); return r; };
-  const cols = (r) => (idle ? [r[0], r[1], r[4]] : r.slice(0, 5)); // 待機中は比べる相手がない
+  const cols = (r) => (idle && !before ? [r[0], r[1], r[4]] : r.slice(0, 5)); // 待機中は比べる相手がない
   $('lapList').replaceChildren(...(rows.length ? [tr(cols(d.lapCols), 'th'), ...rows.map((r) => tr(cols(r), 'td', r[5]))] : []));
 }
 $('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - Math.max(0, state.remainingSec) }); };
@@ -2951,9 +2987,26 @@ document.querySelectorAll('[data-share]').forEach((b) => { b.onclick = async () 
   const base = /^https:$/.test(location.protocol) ? location.href.split(/[?#]/)[0] : PUBLIC_PAGE + 'solo.html', m = (s) => Math.round(s / 0.6) / 100;
   const q = new URLSearchParams({ talk: m(state.talkSec), qa: m(state.qaSec), w1: m(state.talkWarnSec), w2: m(state.talkWarn2Sec) });
   if (b.dataset.share) q.set(b.dataset.share, 1);
+  if (program.items.length && b.dataset.share !== 'practice') { q.set('p', packProgram(program.items)); for (const k of ['talk', 'qa', 'w1', 'w2']) q.delete(k); }
   const url = `${base}#${q}`;
   try { await navigator.clipboard.writeText(url); b.textContent = t().shareDone; setTimeout(() => { b.textContent = t()[b.dataset.i18n]; }, 2000); } catch (_) { window.prompt(t().linkRowH, url); }
 }; });
+// 取り込んだプログラムもリンクに入れる（# の後ろなので、サーバには送られない）
+function packProgram(items) {
+  const pack = (title) => { let s = ''; for (const b of new TextEncoder().encode(JSON.stringify(items.map((x) => [x.kind === 'break' ? 1 : 0, x.start, x.name, title ? x.title : '', x.talk, x.qa, x.w1, x.w2])))) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const full = pack(true); return full.length > 6000 ? pack(false) : full; // 長すぎるリンクは途中で切られることがあるので、題目を省く
+}
+function unpackProgram(s) {
+  try {
+    const bytes = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    return Program.clean(JSON.parse(new TextDecoder().decode(bytes)).map((x) => ({ kind: x[0] === 1 ? 'break' : 'talk', start: x[1], name: x[2], title: x[3], talk: x[4], qa: x[5], w1: x[6], w2: x[7] })));
+  } catch (_) { return []; }
+}
+function useProgram(items) {
+  if (JSON.stringify(items) === JSON.stringify(program.items)) return; // もう入っている
+  if (program.items.length && !window.confirm(t().linkProg)) return;
+  program = { items, at: 0, src: '' }; saveProgram(); goProgram(0);
+}
 function useTimes(q) {
   if (program.items.length && !window.confirm(t().linkTimes)) return;
   program = { items: [], at: 0, src: '' }; saveProgram();
@@ -2963,6 +3016,8 @@ function useTimes(q) {
 }
 function readLink() {
   const q = new URLSearchParams(location.hash.slice(1)), u = Program.indicoUrl(q.get('indico')), talk = parseFloat(q.get('talk'));
+  const items = q.get('p') ? unpackProgram(q.get('p')) : [];
+  if (items.length) return { items, q };
   if (!u && talk > 0 && talk <= 600) return { times: true, q };
   return u && { url: u.page, day: q.get('day'), room: q.get('room'), q };
 }
@@ -2981,7 +3036,7 @@ async function runLink() {
   wanted = null;
   if (state.phase !== 'idle') { dropLink(); return; } // 進行中の講演を邪魔しない
   if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') setPractice(true);
-  if (w.times) { useTimes(w.q); dropLink(); return; }
+  if (w.times || w.items) { if (w.items) useProgram(w.items); else useTimes(w.q); dropLink(); return; }
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }
   $('indicoUrl').value = w.url;
@@ -3103,11 +3158,11 @@ function enter() {
 // 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
 function modal() {
   const box = !$('linkBox').hidden || !$('progBox').hidden, on = box || !$('overlay').classList.contains('hidden');
-  $('display').inert = on; $('panel').inert = on; $('more').inert = on;
+  $('display').inert = $('panel').inert = on || !$('more').hidden; $('more').inert = on;
 }
 function showLink(on) { $('linkBox').hidden = !on; modal(); if (!on) runLink(); }
 if (LINKABLE) { // 最初に役割を選ぶ
-  $('ovHint').hidden = true; $('roles').hidden = false; $('overlay').style.cursor = 'default';
+  $('ovHint').hidden = true; $('roles').hidden = $('ovLang').hidden = false; $('overlay').style.cursor = 'default';
   $('roleControl').onclick = () => { setPractice(false); enter(); startLink(); showLink(true); };
   $('roleDisplay').onclick = () => { location.href = 'display.html?r'; };
   $('roleSolo').onclick = () => { stopLink(); setPractice(false); enter(); goFullscreen(); };
@@ -3132,7 +3187,7 @@ try {
 } catch (_) {}
 loadProgram();
 if ((resumed || direct) && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
-  $('roles').hidden = true; $('ovHint').hidden = false;
+  $('roles').hidden = $('ovLang').hidden = true; $('ovHint').hidden = false;
   $('overlay').onclick = enter;
 }
 applyLang();   // render も呼ぶ

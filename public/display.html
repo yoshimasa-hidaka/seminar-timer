@@ -22,7 +22,9 @@
     display: flex; flex-direction: column;
     height: 100vh; height: 100dvh; padding-top: var(--msg, 0); padding-bottom: var(--net, 0);
   }
-  body.msg #segment, body.msg #endtime { display: none; }
+  /* 状態が届いたら、タップする前から時計を見せる（音にはタップが要る） */
+  body.live #overlay { background: transparent; justify-content: flex-end; gap: 0; padding-bottom: 3vh; } body.live #overlay :is(#ovTitle, #ovHint) { background: rgba(0,0,0,.72); color: #fff; opacity: 1; padding: 1vh 4vw; } body.live #overlay #ovTitle { font-size: 4.5vh; } body.live:not(.local) #overlay :is(#ovTitle, #ovHint) { display: none; } /* 赤い「タップで音声をON」が案内する */
+  body.msg #endtime { display: none; } body.msg #segment { font-size: 4vh; padding-top: .5vh; } /* メッセージ中も、講演か質疑かは見せる */
   body.warn { --bg: #a87600; }
   body.rest { --bg: #1d4f80; }
   body.over { --bg: #b3151f; }
@@ -197,9 +199,10 @@ function showWho(st, en) {
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
-  el.style.fontSize = '';
+  el.style.fontSize = el.style.maxHeight = '';
   const max = innerHeight * 0.4;
   for (let px = parseFloat(getComputedStyle(el).fontSize); px > 12 && el.offsetHeight > max; px *= 0.9) el.style.fontSize = px + 'px';
+  if (el.offsetHeight > max) el.style.maxHeight = max + 'px'; // 長くても、時計の場所は残す
   document.body.classList.toggle('msg', on);
   document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
 }
@@ -228,7 +231,7 @@ function render(st) {
   clock.classList.toggle('long', body.length > 5);
 
   // 色分け：緑→黄→赤。講演は予鈴以下で黄、質疑は残り60秒以下で黄（質疑はベルなし・色だけ）。
-  const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60;
+  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60;
   document.body.classList.remove('warn', 'over');
   document.body.classList.toggle('rest', rest);
   if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') {
@@ -332,7 +335,7 @@ let lastConnectAt = 0;
 let es = null;
 const sync = TimerCore.clockSync();
 let lateMs = 0; // この情報が途中で滞留していた時間（スリープや通信の停滞）
-function received(st) { lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
+function received(st) { document.body.classList.add('live'); document.body.classList.toggle('local', LOCAL); lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
 setInterval(() => {
   const now = Date.now();
   if (now - lastMsgAt < (REMOTE ? 10000 : 5000) || (REMOTE && !link)) return;

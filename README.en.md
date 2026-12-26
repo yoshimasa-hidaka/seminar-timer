@@ -83,14 +83,14 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 - The projected end time is shown while running (e.g. "Ends ~ 14:35").
 
 ### Links with the times, and practice (② and ③)
-- **Links**: "Copy a link that opens with these times", under "⋯", puts the talk, Q&A and warning times in a link. "For the chair" opens in the chair view, "For practice" in the practice view.
+- **Links**: "Copy a link for someone", under "⋯", puts the talk, Q&A and warning times in a link. If a program is loaded, it goes into the link too (except "For practice"). "For the chair" opens in the chair view, "For practice" in the practice view.
 - **Warnings counted from the start**: under "Fine-tune", the field below each warning shows it as minutes from the start, and can be typed in (25 in a 30-min talk = 5 min before the end).
 - **Practice**: "🎤 Practice a talk", on the first screen or under "⋯", shows the elapsed time without pauses. Press "Lap" (L key) at each change of section; the next run shows the difference from the last one. Only the last run is kept, on the device.
 
 ### Importing a program (② and ③)
 - **Ready-made link**: "🔗 Copy a ready-made link" next to the Indico day gives a link for the chair or the room staff. It opens with that day's program loaded, including the room, Q&A and warning settings. If a row needs a look, or another program is already loaded, the list is shown first.
 - **Behind or ahead of schedule**: with start times in the program, the controlling device (never the display) shows e.g. "7 min behind schedule" and who is next, assuming the current talk uses its planned time.
-- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells and messages. "🔗 Copy a link for the chair" opens in this view after one tap. To show the timer on another device, choose "📡 Show on another device" under "⋯".
+- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells, messages and ±1 min. "🔗 Copy a link for the chair" opens in this view after one tap. To show the timer on another device, choose "📡 Show on another device" under "⋯".
 - **Indico**: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
 - Open "📋 Import a program" under "⋯" and paste a table copied from Excel or Google Sheets. CSV files work too (UTF-8 and Shift_JIS), and so do lines such as `10:00-10:40 Jane Doe`.
 - Headers: Start, End, Speaker, Title, Talk, Q&A, Warning 1, Warning 2, in any order; any of them may be missing. Blank Q&A and warnings use the common values.

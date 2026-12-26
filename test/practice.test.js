@@ -22,7 +22,8 @@ test('clock set back; damaged data', () => {
 });
 test('a run cut off is kept as it was, without the time until the next launch', () => {
   const r = P.clean({ phase: 'running', last: 1000, acc: 90000, laps: [40000], prev: { laps: [], total: 5 } });
-  P.finish(r); P.step(r, 'idle', 9e9); eq([r.phase, r.acc, r.prev], ['idle', 0, { laps: [40000], total: 90000 }]);
+  P.finish(r); P.step(r, 'idle', 9e9); eq([r.phase, r.acc, r.prev], ['idle', 0, { laps: [40000], total: 90000, before: { laps: [], total: 5 } }]);
+  P.step(r, 'running', 0); P.step(r, 'idle', 40000); eq(r.prev, { laps: [], total: 40000, before: { laps: [40000], total: 90000 } }); // 残すのは1つ前まで
   eq(P.finish(P.clean({ prev: { laps: [], total: 5 } })).prev, { laps: [], total: 5 });
 });
 console.log(failed ? `${failed} failed` : 'practice OK');

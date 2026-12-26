@@ -337,5 +337,20 @@ test('info: names can be corrected while the clock runs', () => {
   T.applyCommand(s, { action: 'info', speaker: '佐藤', title: 'x' }, T0 + 5000);
   eq([s.kind, s.speaker, s.title, s.remainingSec, s.phase], ['break', '佐藤', 'x', 595, 'running']);
 });
+test('bells skipped by a long sleep stay skipped after pause and resume', () => {
+  const s = T.defaultState(); T.applyCommand(s, { action: 'set', talkMin: 1, qaMin: 2, talkWarnMin: 0, talkWarn2Min: 0 }, 0);
+  T.applyCommand(s, { action: 'start' }, 0);
+  assert.deepStrictEqual(T.tick(s, 121000), []);
+  T.applyCommand(s, { action: 'pause' }, 123000);
+  assert.deepStrictEqual(T.applyCommand(s, { action: 'start' }, 125000).bells, []);
+  assert.deepStrictEqual(T.tick(s, 185000), ['final']); // これから来るベルは鳴る
+});
+test('a timed message keeps its age and acknowledgment across a restart', () => {
+  const s = T.defaultState(); s.msgSec = 15;
+  T.applyCommand(s, { action: 'start' }, 0); T.applyCommand(s, { action: 'message', text: 'x' }, 1000); T.applyCommand(s, { action: 'ack', id: 1000 }, 2000);
+  const r = T.defaultState(); r.msgSec = 15;
+  assert.ok(T.restoreSession(r, T.saveSession(s, 9000), 9000)); assert.strictEqual(r.msgAck, true);
+  T.tick(r, 15900); assert.strictEqual(r.message, 'x'); T.tick(r, 16000); assert.strictEqual(r.message, '');
+});
 console.log(failed ? `${failed} failed` : 'core OK');
 process.exit(failed ? 1 : 0);
