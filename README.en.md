@@ -37,7 +37,7 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
-After it starts, tap the screen once to enable sound. Choose "⏱ Time a talk", set the times (buttons such as `20+10`, or "Fine-tune"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window).
+After it starts, tap the screen once to enable sound. Choose "⏱ Time a talk", set the times (buttons such as `20+10`, or "Fine-tune"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
 
 ## Two devices with the public page (③ prototype)
 
