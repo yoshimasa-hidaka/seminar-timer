@@ -223,6 +223,9 @@
         state.fracMs = 0;
         state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
         break;
+      case 'info': // 名前だけを直す（時計と種別はそのまま）
+        setInfo(state, { kind: state.kind, speaker: cmd.speaker, title: cmd.title });
+        break;
       case 'load': // プログラムの1件＝時間に加えて名前と種別も入れ替える
       case 'set': {
         if (state.phase !== 'idle') break; // 進行中の講演を消さない（先に「次の講演へ」かリセット）
@@ -235,6 +238,7 @@
         if (Number.isFinite(talkWarnMin) && talkWarnMin >= 0) state.talkWarnSec = clampSec(talkWarnMin * 60);
         if (Number.isFinite(talkWarn2Min) && talkWarn2Min >= 0) state.talkWarn2Sec = clampSec(talkWarn2Min * 60);
         if (cmd.action === 'load') setInfo(state, cmd);
+        else if (state.kind === 'break' && (state.qaSec || state.talkWarnSec || state.talkWarn2Sec)) setInfo(state, {}); // 休憩に講演の設定を入れた＝講演にする
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
         state.phase = 'idle';
@@ -257,7 +261,8 @@
       case 'adjust': {
         const d = Number(cmd.deltaSec);
         if (!Number.isFinite(d) || state.phase === 'idle') break;
-        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, state.remainingSec + Math.round(d)));
+        const from = state.kind === 'break' && d > 0 ? Math.max(0, state.remainingSec) : state.remainingSec; // 過ぎた休憩は 0 と表示している＝延長も 0 から
+        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, from + Math.round(d)));
         const crossed = advance(state, state.remainingSec - to); // 0 や予鈴を跨いだら、時間が経ったのと同じ扱い
         if (state.phase === 'running') bells.push(...emit(state, crossed));
         break;

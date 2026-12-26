@@ -331,7 +331,7 @@ const I18N = {
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
     progFound: (n, bad) => (n ? `${n} 件を読み取りました。` : '読み取れる行がありませんでした。') + (bad ? `確認が必要な行が ${bad} 件あります（橙色の説明を見てください）。` : n ? '内容を確かめて「使う」を押してください。' : ''),
     progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
-    progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません' }, progRaw: '元の行：',
+    progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません', num: '末尾の数字は、枠の長さと合わないので名前の一部とみなしました', over: '講演と質疑の合計が、次の予定に食い込みます', short: '時間が短すぎないか確かめてください', kind: '講演か休憩か確かめてください' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
     roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
     roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
@@ -362,7 +362,7 @@ const I18N = {
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
     progFound: (n, bad) => (n ? `Found ${n}. ` : 'No readable rows. ') + (bad ? `${bad} row(s) need a look (see the notes in orange).` : n ? 'Check them, then press “Use”.' : ''),
     progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
-    progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name' }, progRaw: 'Original: ',
+    progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name', num: 'The last number does not fit the slot, so it was kept as part of the name', over: 'Talk plus Q&A runs into the next item', short: 'Very short: please check the time', kind: 'Please check whether this is a talk or a break' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
     roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
     roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
@@ -391,6 +391,9 @@ let blinkOn = false;
 let lastPresetsSig = null;
 let segClickAt = 0, segShown = null, phaseShown = ''; // 質疑へ／講演に戻す ボタンの連打よけ
 let program = { items: [], at: 0 }; // 取り込んだプログラムと、今の番号
+let own = {}; // プログラムを使わない時の、利用者自身の時間設定
+const OWN = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
+function keepOwn() { for (const k of OWN) own[k] = state[k]; }
 let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
@@ -400,12 +403,13 @@ function load() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
   TimerCore.applyConfig(state, raw);
+  keepOwn();
   if (typeof raw.soundOn === 'boolean') soundOn = raw.soundOn;
   lang = state.lang;
 }
 function save() {
   const out = { soundOn };
-  for (const k of TimerCore.CONFIG_KEYS) out[k] = state[k];
+  for (const k of TimerCore.CONFIG_KEYS) out[k] = k in own ? own[k] : state[k];
   try { localStorage.setItem(LS_KEY, JSON.stringify(out)); } catch (_) {}
 }
 
@@ -444,6 +448,7 @@ function cmd(obj) {
   const r = TimerCore.applyCommand(state, obj);
   if (!r.ok) return;
   for (const b of r.bells) ring(b);
+  if (obj.action === 'set' && !program.items.length) keepOwn();
   if (r.persist) save();
   saveSession();
   render();
@@ -749,7 +754,7 @@ function doNext() {
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
-  if (!program.items.length) { cmd({ action: 'reset' }); return; }
+  if (!program.items.length) { cmd({ action: 'reset' }); if (state.kind === 'break' || state.speaker || state.title) loadOwn(); return; }
   goProgram(program.at + 1);
 }
 $('btnNext').onclick = doNext;
@@ -848,14 +853,17 @@ function loadProgram() {
   program.at = raw && Number.isInteger(raw.at) ? Math.max(-1, Math.min(program.items.length, raw.at)) : 0;
   if (program.items.length && state.phase === 'idle') goProgram(program.at);
 }
+// 表示する名前：講演ならその人、休憩なら次に話す人
+function nameAt(i, kind) { return (kind === 'break' ? program.items.slice(i + 1).find((x) => x.kind === 'talk') : program.items[i]) || {}; }
+function loadOwn() { cmd({ action: 'load', kind: 'talk', talkMin: own.talkSec / 60, qaMin: own.qaSec / 60, talkWarnMin: own.talkWarnSec / 60, talkWarn2Min: own.talkWarn2Sec / 60 }); }
 // i 番目を待機状態にする（最後の次は「プログラム終了」）
 function goProgram(i) {
   program.at = Math.max(0, Math.min(program.items.length, i));
   saveProgram();
   const it = program.items[program.at];
   if (state.phase !== 'idle') cmd({ action: 'reset' });
-  if (!it) { cmd({ action: 'load', kind: 'talk' }); return; }
-  const who = it.kind === 'break' ? program.items.slice(program.at + 1).find((x) => x.kind === 'talk') || {} : it;
+  if (!it) { loadOwn(); return; }
+  const who = nameAt(program.at, it.kind);
   cmd({ action: 'load', kind: it.kind, speaker: who.name, title: who.title, talkMin: it.talk, qaMin: it.qa, talkWarnMin: it.w1, talkWarn2Min: it.w2 });
 }
 // 休憩中に、次の行の開始時刻までの残り（秒）。書かれていない・過ぎた・遠すぎる時は 0
@@ -875,10 +883,10 @@ function renderProgram() {
   const times = it && (it.qa ? `${it.talk}+${it.qa}` : `${it.talk}`) + d.minU;
   $('progOpen').textContent = !n ? d.progNone : program.at < 0 ? `📋 0/${n}` : !it ? `📋 ${d.progDone}` : `📋 ${program.at + 1}/${n}　${it.kind === 'break' ? it.name || d.rest : it.name || it.title || d.talk}（${times}）`;
   const left = untilNext();
-  $('progAlign').hidden = !left || Math.abs(left - state.remainingSec) < 5;
+  $('progAlign').hidden = !left || Math.abs(left - Math.max(0, state.remainingSec)) < 5;
   if (left) $('progAlign').textContent = d.progAlign(Program.hm(program.items[program.at + 1].start));
 }
-$('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - state.remainingSec }); };
+$('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - Math.max(0, state.remainingSec) }); };
 $('progPrev').onclick = () => { if (state.phase === 'idle') goProgram(program.at - 1); };
 $('progSkip').onclick = () => { if (state.phase === 'idle') goProgram(program.at + 1); };
 
@@ -887,7 +895,7 @@ $('progOpen').onclick = () => {
   draft = program.items.map((x, i) => ({ ...x, use: true, notes: [], raw: '', cur: i === program.at }));
   draftDirty = false;
   const m = (s) => Math.round(s / 6) / 10;
-  if ($('progQa').value === '') { $('progQa').value = m(state.qaSec); $('progW1').value = m(state.talkWarnSec); $('progW2').value = m(state.talkWarn2Sec); }
+  if ($('progQa').value === '') { $('progQa').value = m(own.qaSec); $('progW1').value = m(own.talkWarnSec); $('progW2').value = m(own.talkWarn2Sec); }
   $('progNote').textContent = '';
   $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
   $('progBox').hidden = false; modal(); renderDraft();
@@ -952,14 +960,20 @@ $('progAdd').onclick = () => {
 $('progClear').onclick = () => {
   if (!window.confirm(t().progClearAsk)) return;
   program = { items: [], at: 0 }; saveProgram(); closeProgram(true);
-  if (state.phase === 'idle') cmd({ action: 'load', kind: 'talk' }); else render();
+  if (state.phase === 'idle') loadOwn(); else render();
 };
 $('progUse').onclick = () => {
   const rows = usable(), idle = state.phase === 'idle';
-  let at = rows.findIndex((x) => x.cur);
-  if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
+  let at = rows.findIndex((x) => x.cur), known = at >= 0;
+  if (at < 0 && !draft.some((x) => x.cur)) { // 読み直した一覧：直しただけなら今の位置を保つ
+    const old = program.items[program.at], i = Program.locate(program.items, program.at, rows);
+    if (i !== null) { at = i; known = !!old && !!rows[i] && rows[i].kind === old.kind && rows[i].name === old.name; }
+    else at = idle ? 0 : -1;
+  } else if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
   program = { items: Program.clean(rows), at }; saveProgram(); closeProgram(true);
-  if (idle) goProgram(at); else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う
+  if (idle) goProgram(at);
+  else if (state.kind === 'break' || known) { const who = nameAt(program.at, state.kind); cmd({ action: 'info', speaker: who.name, title: who.title }); }
+  else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う
 };
 
 // ---- スリープ防止・音声解錠・全画面 ----

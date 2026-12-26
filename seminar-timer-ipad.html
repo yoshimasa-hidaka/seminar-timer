@@ -541,6 +541,9 @@
         state.fracMs = 0;
         state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
         break;
+      case 'info': // 名前だけを直す（時計と種別はそのまま）
+        setInfo(state, { kind: state.kind, speaker: cmd.speaker, title: cmd.title });
+        break;
       case 'load': // プログラムの1件＝時間に加えて名前と種別も入れ替える
       case 'set': {
         if (state.phase !== 'idle') break; // 進行中の講演を消さない（先に「次の講演へ」かリセット）
@@ -553,6 +556,7 @@
         if (Number.isFinite(talkWarnMin) && talkWarnMin >= 0) state.talkWarnSec = clampSec(talkWarnMin * 60);
         if (Number.isFinite(talkWarn2Min) && talkWarn2Min >= 0) state.talkWarn2Sec = clampSec(talkWarn2Min * 60);
         if (cmd.action === 'load') setInfo(state, cmd);
+        else if (state.kind === 'break' && (state.qaSec || state.talkWarnSec || state.talkWarn2Sec)) setInfo(state, {}); // 休憩に講演の設定を入れた＝講演にする
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
         state.phase = 'idle';
@@ -575,7 +579,8 @@
       case 'adjust': {
         const d = Number(cmd.deltaSec);
         if (!Number.isFinite(d) || state.phase === 'idle') break;
-        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, state.remainingSec + Math.round(d)));
+        const from = state.kind === 'break' && d > 0 ? Math.max(0, state.remainingSec) : state.remainingSec; // 過ぎた休憩は 0 と表示している＝延長も 0 から
+        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, from + Math.round(d)));
         const crossed = advance(state, state.remainingSec - to); // 0 や予鈴を跨いだら、時間が経ったのと同じ扱い
         if (state.phase === 'running') bells.push(...emit(state, crossed));
         break;
@@ -787,10 +792,11 @@
     return out;
   }
   const rendered = {}; // 音色 → { key, buf }。高さの設定が変わった時だけ作り直す
+  const BELL_PITCH_MAX = 1.19; // 主な響きが 8〜11 kHz にあるので、+3 半音より上げると聞こえなくなる
   function bellBuffer(ctx, name) {
-    const key = ctx.sampleRate + '/' + pitch, old = rendered[name];
+    const rate = Math.min(pitch, BELL_PITCH_MAX), key = ctx.sampleRate + '/' + rate, old = rendered[name];
     if (old && old.key === key) return old.buf;
-    const data = renderBell(BELLS[name], ctx.sampleRate, pitch), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
+    const data = renderBell(BELLS[name], ctx.sampleRate, rate), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
     buf.getChannelData(0).set(data);
     rendered[name] = { key, buf };
     return buf;
@@ -1547,12 +1553,14 @@
 
   const MAX_ROWS = 200, MAX_MIN = 600;
   const BREAK = /^(休憩|昼休み|昼食|ランチ|コーヒー|ティー|お茶|受付|開場|写真撮影|集合写真|懇親会|(coffee|tea|lunch|short)?\s*break\b|lunch\b|coffee\b|registration\b|group photo|photo\b|banquet\b)/i;
+  // 休憩の語と、そのつなぎの語だけでできていれば確かに休憩。ほかの語が続く（"Lunch seminar by ..."）なら確認を促す
+  const BREAK_WORDS = /休憩|昼休み|昼食|ランチ|コーヒー|ティー|お茶|受付|開場|写真撮影|集合写真|懇親会|ブレイク|ブレーク|タイム|時間|開始|\b(?:coffee|tea|lunch|short|break|registration|group|photo|banquet|time|and|with)\b|\([^)]*\)|[\d\s・/&+,、と:-]/gi;
   const norm = (s) => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim();
   const DASH = '[-‐‑–—−~〜→]';
   const CLOCK = '(?:(?:午前|午後|am|pm)\\s*)?\\d{1,2}(?::\\d{2}(?::00)?|時(?:\\d{1,2}分|半)?)(?:\\s*(?:am|pm|a\\.m\\.|p\\.m\\.))?';
   const RE_CLOCK = new RegExp(`^${CLOCK}$`, 'i');
   const RE_RANGE = new RegExp(`^(${CLOCK})\\s*${DASH}\\s*(${CLOCK})?$`, 'i');
-  const RE_LEAD = new RegExp(`^(${CLOCK})(?:\\s*${DASH}\\s*(${CLOCK}))?(?=\\s|$)`, 'i');
+  const RE_LEAD = new RegExp(`^(${CLOCK})(?:\\s*${DASH}\\s*(${CLOCK}))?(?=[\\s:、,|]|$)`, 'i');
 
   function clock(text) { // '10:30' → 630。時刻でなければ null
     const s = norm(text);
@@ -1570,7 +1578,14 @@
     const m = s.match(RE_RANGE);
     if (!m) return null;
     const a = clock(m[1]), b = m[2] ? clock(m[2]) : null;
-    return a === null || (m[2] && b === null) ? null : [a, b];
+    return a === null || (m[2] && b === null) ? null : b === null ? [a, null] : span(a, b, m[1], m[2]);
+  }
+  // 開始と終了の片方にしか午前・午後がない（"1:00-1:40 PM"）、または正午をまたぐ（"11:30-1:00"）時に、もう片方を補う
+  function span(a, b, ta, tb) {
+    const mark = (s) => /午前|午後|[ap]\.?m/i.test(norm(s));
+    if (b <= a && !mark(tb) && b + 720 > a && b < 720) return [a, b + 720];
+    if (b >= 720 && mark(tb) && !mark(ta) && a + 720 < b) return [a + 720, b];
+    return [a, b];
   }
   function minutes(text) { // '30' '30分' '5分前' → 30 / 5
     const m = norm(text).match(/^(\d+(?:\.\d+)?)\s*(?:分間|分|minutes?|mins?|m|')?\.?\s*(?:前|before)?$/i);
@@ -1597,18 +1612,25 @@
     rows[rows.length - 1].push(cur);
     return rows.map((r) => r.map(norm));
   }
-  // 空白区切りの1行。先頭の時刻と、末尾の数字の並びを取り、残りはまとめて名前にする（"John Smith" を割らない）
+  // 空白区切りの1行を、先頭の時刻・名前・末尾の数字の並びに分ける（"John Smith" を割らない）
   function loose(line) {
     let s = norm(line);
-    const out = [];
     const lead = s.match(RE_LEAD);
-    if (lead) { out.push(lead[0]); s = s.slice(lead[0].length).trim(); }
+    if (lead) s = s.slice(lead[0].length).trim();
     const tail = [];
     for (let m; (m = s.match(/^(.*?)(?:^|\s)(\d+(?:\.\d+)?\s*分?\s*\+\s*\d+(?:\.\d+)?\s*分?|\d+(?:\.\d+)?\s*(?:分間|分前|分|min)?)$/i));) { tail.unshift(m[2]); s = m[1].trim(); }
     const no = tail.length && s.match(/^\d+[.)]?\s+(.*)$/); // 先頭の通し番号
     if (no) s = no[1];
-    if (s) out.push(s.replace(/^[:：|・]\s*/, ''));
-    return out.concat(tail);
+    return { lead: lead ? lead[0] : '', name: s.replace(/^[:|・、,]\s*/, ''), tail };
+  }
+  // 時間として釣り合う値か（枠が 40 分なのに 1 分や 101 分なら、番号や部屋の名前とみる）
+  const fits = (min, slot) => slot === null || (min <= slot && min * 3 >= slot);
+  // "10:00-10:40 Session 1" の 1 のように、末尾の数字が枠と釣り合わなければ名前に戻す
+  function tidy(l, slot, sure) {
+    const ok = (x) => x === undefined || !/^\d+(\.\d+)?$/.test(x) || fits(Number(x), slot) || (!sure && Number(x) >= 5);
+    let k = 0;
+    while (!ok(l.tail[k])) k++;
+    return { cells: [l.lead, [l.name, ...l.tail.slice(0, k)].join(' ').trim(), ...l.tail.slice(k)], moved: k > 0 };
   }
 
   const HEAD = [
@@ -1625,14 +1647,17 @@
     ['b2', /^(第?2鈴|第?二鈴|2ndbell|bell2)$/],
     ['b3', /^(第?3鈴|第?三鈴|3rdbell|bell3)$/],
   ];
-  function header(row) {
+  function header(row, strict) { // strict：1行を空白で割ったもの。文の中の from・to などを見出しと間違えないよう、全部が見出しの語の時だけ
     const map = {};
+    if (!strict && row.some((c) => range(c) || minutes(c) !== null)) return null; // 時刻や数字がある行は見出しではない
+    let other = 0;
     row.forEach((c, i) => {
       const k = c.toLowerCase().replace(/[(\[][^)\]]*[)\]]/g, '').replace(/[\s_.:]/g, '');
       const hit = HEAD.find(([, re]) => re.test(k));
       if (hit && map[hit[0]] === undefined) map[hit[0]] = i;
+      if (!hit && k) other++;
     });
-    return Object.keys(map).length >= 2 ? map : null;
+    return Object.keys(map).length >= 2 && !(strict && other) ? map : null;
   }
 
   function byHeader(row, map) {
@@ -1646,7 +1671,7 @@
       else if (k === 'time' && minutes(v) !== null) it.nums.talk = minutes(v);
       else if (v) bad();
     }
-    if (get('end')) { const e = clock(get('end')); if (e === null) bad(); else it.end = e; }
+    if (get('end')) { const e = clock(get('end')); if (e === null) bad(); else if (it.start === undefined) it.end = e; else [it.start, it.end] = span(it.start, e, get('start') || get('time'), get('end')); }
     for (const k of ['talk', 'qa', 'w1', 'w2', 'b1', 'b2', 'b3']) {
       const v = get(k);
       if (!v || /^[-–—ー]$/.test(v)) continue;
@@ -1667,7 +1692,8 @@
   function byGuess(row) {
     const it = { nums: {}, notes: [], name: '', title: '' };
     const list = row.filter(Boolean);
-    const nums = [], texts = [];
+    const texts = [];
+    let nums = [], pre = 0; // pre：名前より前にある数字の個数
     list.forEach((c, i) => {
       const r = range(c), p = pair(c), m = minutes(c);
       if (r && it.start === undefined) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
@@ -1676,8 +1702,9 @@
       else if (m !== null) {
         const serial = !texts.length && i === 0 && Number.isInteger(m) && list.slice(1).some((x) => minutes(x) === null && !range(x) && !pair(x));
         if (!serial) nums.push(m);
-      } else texts.push(c);
+      } else { if (!texts.length) pre = nums.length; texts.push(c); }
     });
+    if (pre === 1 && texts.length) { if (nums.length > 1) nums = nums.slice(1); else it.pre = nums[0]; } // 名前の後にも数字があれば、前の数字は通し番号
     it.name = texts[0] || ''; it.title = texts.slice(1).join(' ');
     ['talk', 'qa', 'w1', 'w2'].forEach((k, i) => { if (nums[i] !== undefined) it.nums[k] = nums[i]; });
     if (nums.length > 4) it.notes.push('cell');
@@ -1690,33 +1717,56 @@
     const lines = src.split('\n').filter((l) => l.trim());
     const most = (sep) => lines.filter((l) => l.includes(sep)).length * 2 > lines.length;
     const rows = (src.includes('\t') ? cells(src, '\t') : most(',') ? cells(src, ',') : lines.map((l) => null))
-      .map((r, i) => (r === null ? { cells: loose(lines[i]), words: norm(lines[i]).split(' '), raw: norm(lines[i]) } : { cells: r, words: r, raw: r.filter(Boolean).join(' | ') }))
+      .map((r, i) => (r === null ? { loose: loose(lines[i]), words: norm(lines[i]).split(' '), raw: norm(lines[i]) } : { cells: r, words: r, raw: r.filter(Boolean).join(' | ') }))
       .filter((r) => r.raw);
     const plain = !src.includes('\t') && !most(',');
     let map = null;
     const found = [];
+    const startOf = (r) => { const l = r && r.loose && range(r.loose.lead); return l || null; };
+    rows.forEach((r, i) => {
+      if (!r.loose) return;
+      const a = startOf(r), b = startOf(rows[i + 1]), sure = !!a && a[1] !== null;
+      let slot = !a ? null : sure ? a[1] - a[0] : b ? b[0] - a[0] : null;
+      if (slot !== null && (slot <= 0 || slot > MAX_MIN)) slot = null;
+      const x = tidy(r.loose, slot, sure);
+      r.cells = x.cells; r.moved = x.moved;
+    });
     for (const r of rows) {
-      const h = header(r.words);
+      const h = header(r.words, plain);
       if (h) { map = plain ? null : h; if (!plain || !Object.keys(h).some((k) => /^b\d|^w/.test(k))) continue; else { found.push({ r, it: { nums: {}, notes: ['cell'], name: r.raw, title: '' } }); continue; } }
-      found.push({ r, it: map ? byHeader(r.cells, map) : byGuess(r.cells) });
+      const it = map ? byHeader(r.cells, map) : byGuess(r.cells);
+      if (r.moved) it.notes.push('num');
+      found.push({ r, it });
     }
+    // 時刻の後・名前の前の数字が 1, 2, 3… と並ぶなら通し番号
+    const pre = found.filter(({ it }) => it.pre !== undefined).map(({ it }) => it);
+    const serial = pre.length > 1 && pre.every((it, i) => i === 0 || it.pre === pre[i - 1].pre + 1);
     const items = found.slice(0, MAX_ROWS).map(({ r, it }, i) => {
       const n = it.nums, notes = it.notes;
       const label = it.name || it.title;
-      const kind = BREAK.test(label) ? 'break' : 'talk';
+      let kind = 'talk';
+      if (BREAK.test(label)) {
+        const more = label.replace(BREAK_WORDS, '') !== '';
+        if (!more || /休憩|昼休み|\bbreak\b/i.test(label)) kind = 'break';
+        if (more) notes.push('kind');
+      }
       const start = it.start === undefined ? null : it.start;
       const next = found[i + 1] && found[i + 1].it.start;
       let slot = null, guessed = false; // その枠の長さ：終了時刻、なければ次の行の開始時刻から
       if (start !== null && it.end !== undefined) slot = it.end - start;
       else if (start !== null && next !== undefined) { slot = next - start; guessed = true; }
       if (slot !== null && (slot <= 0 || slot > MAX_MIN)) slot = null;
+      if (it.pre !== undefined && (serial || !fits(it.pre, slot))) delete n.talk;
       const out = { use: true, kind, start, name: it.name, title: it.title, talk: null, qa: 0, w1: 0, w2: 0, notes, raw: r.raw };
       if (kind === 'break') {
         if (!out.name) { out.name = out.title; out.title = ''; }
         out.talk = n.talk !== undefined ? n.talk + (n.qa || 0) : slot;
       } else {
         out.qa = n.qa !== undefined ? n.qa : common.qa;
-        if (n.talk !== undefined) out.talk = n.talk;
+        if (n.talk !== undefined) {
+          out.talk = n.talk;
+          if (n.qa === undefined && slot !== null) out.qa = Math.max(0, Math.min(out.qa, slot - n.talk)); // 一律の質疑は、枠に入る分だけ
+        }
         else if (slot !== null) {
           if (n.qa === undefined && slot <= out.qa) out.qa = 0;
           out.talk = slot > out.qa ? slot - out.qa : null;
@@ -1728,6 +1778,8 @@
       if (out.talk !== null && !(out.talk > 0)) out.talk = null;
       if (out.talk === null) { out.use = false; notes.push('noTime'); }
       else if (n.talk === undefined && guessed) notes.push('guess');
+      if (out.use && slot !== null && out.talk + out.qa > slot) notes.push('over');
+      if (out.use && kind === 'talk' && out.talk < 3) notes.push('short');
       if (out.use && !label) notes.push('noName');
       return out;
     });
@@ -1745,6 +1797,21 @@
         name: str(x.name), title: str(x.title), talk: num(x.talk, 0), qa: rest ? 0 : num(x.qa, 0), w1: rest ? 0 : num(x.w1, 0), w2: rest ? 0 : num(x.w2, 0) };
     });
   }
+  // 直した一覧 rows の中で、前の一覧 old の at 番目にあたる位置。別のプログラムなら null
+  function locate(old, at, rows) {
+    const talks = (l) => l.filter((x) => x.kind === 'talk' && x.name);
+    const a = talks(old), b = talks(rows), known = new Set(a.map((x) => x.name));
+    const same = b.filter((x) => known.has(x.name)).length;
+    if (!same || same * 2 < Math.min(a.length, b.length)) return null;
+    if (at < 0) return -1;
+    const cur = old[at], is = (x) => x.kind === cur.kind && x.name === cur.name;
+    if (cur) {
+      let i = rows.findIndex((x) => is(x) && x.start === cur.start);
+      if (i < 0 && rows.filter(is).length === 1) i = rows.findIndex(is);
+      if (i >= 0) return i;
+    }
+    return Math.min(at, rows.length);
+  }
   const hm = (min) => (min === null || min === undefined ? '' : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`);
 
   // CSV ファイルの文字コード：UTF-8、だめなら Windows の Excel が出す Shift_JIS。xlsx なら null
@@ -1754,7 +1821,7 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('shift_jis').decode(bytes); }
   }
 
-  return { parse, clean, clock, hm, decode, MAX_ROWS };
+  return { parse, clean, locate, clock, hm, decode, MAX_ROWS };
 });
 
 </script>
@@ -1773,7 +1840,7 @@ const I18N = {
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
     progFound: (n, bad) => (n ? `${n} 件を読み取りました。` : '読み取れる行がありませんでした。') + (bad ? `確認が必要な行が ${bad} 件あります（橙色の説明を見てください）。` : n ? '内容を確かめて「使う」を押してください。' : ''),
     progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
-    progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません' }, progRaw: '元の行：',
+    progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません', num: '末尾の数字は、枠の長さと合わないので名前の一部とみなしました', over: '講演と質疑の合計が、次の予定に食い込みます', short: '時間が短すぎないか確かめてください', kind: '講演か休憩か確かめてください' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
     roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
     roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
@@ -1804,7 +1871,7 @@ const I18N = {
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
     progFound: (n, bad) => (n ? `Found ${n}. ` : 'No readable rows. ') + (bad ? `${bad} row(s) need a look (see the notes in orange).` : n ? 'Check them, then press “Use”.' : ''),
     progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
-    progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name' }, progRaw: 'Original: ',
+    progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name', num: 'The last number does not fit the slot, so it was kept as part of the name', over: 'Talk plus Q&A runs into the next item', short: 'Very short: please check the time', kind: 'Please check whether this is a talk or a break' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
     roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
     roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
@@ -1833,6 +1900,9 @@ let blinkOn = false;
 let lastPresetsSig = null;
 let segClickAt = 0, segShown = null, phaseShown = ''; // 質疑へ／講演に戻す ボタンの連打よけ
 let program = { items: [], at: 0 }; // 取り込んだプログラムと、今の番号
+let own = {}; // プログラムを使わない時の、利用者自身の時間設定
+const OWN = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
+function keepOwn() { for (const k of OWN) own[k] = state[k]; }
 let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
@@ -1842,12 +1912,13 @@ function load() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
   TimerCore.applyConfig(state, raw);
+  keepOwn();
   if (typeof raw.soundOn === 'boolean') soundOn = raw.soundOn;
   lang = state.lang;
 }
 function save() {
   const out = { soundOn };
-  for (const k of TimerCore.CONFIG_KEYS) out[k] = state[k];
+  for (const k of TimerCore.CONFIG_KEYS) out[k] = k in own ? own[k] : state[k];
   try { localStorage.setItem(LS_KEY, JSON.stringify(out)); } catch (_) {}
 }
 
@@ -1886,6 +1957,7 @@ function cmd(obj) {
   const r = TimerCore.applyCommand(state, obj);
   if (!r.ok) return;
   for (const b of r.bells) ring(b);
+  if (obj.action === 'set' && !program.items.length) keepOwn();
   if (r.persist) save();
   saveSession();
   render();
@@ -2191,7 +2263,7 @@ function doNext() {
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
-  if (!program.items.length) { cmd({ action: 'reset' }); return; }
+  if (!program.items.length) { cmd({ action: 'reset' }); if (state.kind === 'break' || state.speaker || state.title) loadOwn(); return; }
   goProgram(program.at + 1);
 }
 $('btnNext').onclick = doNext;
@@ -2290,14 +2362,17 @@ function loadProgram() {
   program.at = raw && Number.isInteger(raw.at) ? Math.max(-1, Math.min(program.items.length, raw.at)) : 0;
   if (program.items.length && state.phase === 'idle') goProgram(program.at);
 }
+// 表示する名前：講演ならその人、休憩なら次に話す人
+function nameAt(i, kind) { return (kind === 'break' ? program.items.slice(i + 1).find((x) => x.kind === 'talk') : program.items[i]) || {}; }
+function loadOwn() { cmd({ action: 'load', kind: 'talk', talkMin: own.talkSec / 60, qaMin: own.qaSec / 60, talkWarnMin: own.talkWarnSec / 60, talkWarn2Min: own.talkWarn2Sec / 60 }); }
 // i 番目を待機状態にする（最後の次は「プログラム終了」）
 function goProgram(i) {
   program.at = Math.max(0, Math.min(program.items.length, i));
   saveProgram();
   const it = program.items[program.at];
   if (state.phase !== 'idle') cmd({ action: 'reset' });
-  if (!it) { cmd({ action: 'load', kind: 'talk' }); return; }
-  const who = it.kind === 'break' ? program.items.slice(program.at + 1).find((x) => x.kind === 'talk') || {} : it;
+  if (!it) { loadOwn(); return; }
+  const who = nameAt(program.at, it.kind);
   cmd({ action: 'load', kind: it.kind, speaker: who.name, title: who.title, talkMin: it.talk, qaMin: it.qa, talkWarnMin: it.w1, talkWarn2Min: it.w2 });
 }
 // 休憩中に、次の行の開始時刻までの残り（秒）。書かれていない・過ぎた・遠すぎる時は 0
@@ -2317,10 +2392,10 @@ function renderProgram() {
   const times = it && (it.qa ? `${it.talk}+${it.qa}` : `${it.talk}`) + d.minU;
   $('progOpen').textContent = !n ? d.progNone : program.at < 0 ? `📋 0/${n}` : !it ? `📋 ${d.progDone}` : `📋 ${program.at + 1}/${n}　${it.kind === 'break' ? it.name || d.rest : it.name || it.title || d.talk}（${times}）`;
   const left = untilNext();
-  $('progAlign').hidden = !left || Math.abs(left - state.remainingSec) < 5;
+  $('progAlign').hidden = !left || Math.abs(left - Math.max(0, state.remainingSec)) < 5;
   if (left) $('progAlign').textContent = d.progAlign(Program.hm(program.items[program.at + 1].start));
 }
-$('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - state.remainingSec }); };
+$('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - Math.max(0, state.remainingSec) }); };
 $('progPrev').onclick = () => { if (state.phase === 'idle') goProgram(program.at - 1); };
 $('progSkip').onclick = () => { if (state.phase === 'idle') goProgram(program.at + 1); };
 
@@ -2329,7 +2404,7 @@ $('progOpen').onclick = () => {
   draft = program.items.map((x, i) => ({ ...x, use: true, notes: [], raw: '', cur: i === program.at }));
   draftDirty = false;
   const m = (s) => Math.round(s / 6) / 10;
-  if ($('progQa').value === '') { $('progQa').value = m(state.qaSec); $('progW1').value = m(state.talkWarnSec); $('progW2').value = m(state.talkWarn2Sec); }
+  if ($('progQa').value === '') { $('progQa').value = m(own.qaSec); $('progW1').value = m(own.talkWarnSec); $('progW2').value = m(own.talkWarn2Sec); }
   $('progNote').textContent = '';
   $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
   $('progBox').hidden = false; modal(); renderDraft();
@@ -2394,14 +2469,20 @@ $('progAdd').onclick = () => {
 $('progClear').onclick = () => {
   if (!window.confirm(t().progClearAsk)) return;
   program = { items: [], at: 0 }; saveProgram(); closeProgram(true);
-  if (state.phase === 'idle') cmd({ action: 'load', kind: 'talk' }); else render();
+  if (state.phase === 'idle') loadOwn(); else render();
 };
 $('progUse').onclick = () => {
   const rows = usable(), idle = state.phase === 'idle';
-  let at = rows.findIndex((x) => x.cur);
-  if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
+  let at = rows.findIndex((x) => x.cur), known = at >= 0;
+  if (at < 0 && !draft.some((x) => x.cur)) { // 読み直した一覧：直しただけなら今の位置を保つ
+    const old = program.items[program.at], i = Program.locate(program.items, program.at, rows);
+    if (i !== null) { at = i; known = !!old && !!rows[i] && rows[i].kind === old.kind && rows[i].name === old.name; }
+    else at = idle ? 0 : -1;
+  } else if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
   program = { items: Program.clean(rows), at }; saveProgram(); closeProgram(true);
-  if (idle) goProgram(at); else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う
+  if (idle) goProgram(at);
+  else if (state.kind === 'break' || known) { const who = nameAt(program.at, state.kind); cmd({ action: 'info', speaker: who.name, title: who.title }); }
+  else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う
 };
 
 // ---- スリープ防止・音声解錠・全画面 ----

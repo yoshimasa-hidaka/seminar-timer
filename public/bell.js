@@ -149,10 +149,11 @@
     return out;
   }
   const rendered = {}; // 音色 → { key, buf }。高さの設定が変わった時だけ作り直す
+  const BELL_PITCH_MAX = 1.19; // 主な響きが 8〜11 kHz にあるので、+3 半音より上げると聞こえなくなる
   function bellBuffer(ctx, name) {
-    const key = ctx.sampleRate + '/' + pitch, old = rendered[name];
+    const rate = Math.min(pitch, BELL_PITCH_MAX), key = ctx.sampleRate + '/' + rate, old = rendered[name];
     if (old && old.key === key) return old.buf;
-    const data = renderBell(BELLS[name], ctx.sampleRate, pitch), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
+    const data = renderBell(BELLS[name], ctx.sampleRate, rate), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
     buf.getChannelData(0).set(data);
     rendered[name] = { key, buf };
     return buf;

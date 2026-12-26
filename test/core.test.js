@@ -281,5 +281,30 @@ test('a break ends with one bell, once', () => {
   eq(T.tick(s, T0 + 60000), ['warn']);
   eq(T.tick(s, T0 + 70000), []);
 });
+test('extending a break that has run over starts from 0', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'load', kind: 'break', talkMin: 1, qaMin: 0, talkWarnMin: 0, talkWarn2Min: 0 }, T0);
+  T.applyCommand(s, { action: 'start' }, T0);
+  T.tick(s, T0 + 360000);
+  eq(s.remainingSec, -300);
+  T.applyCommand(s, { action: 'adjust', deltaSec: 60 }, T0 + 360000);
+  T.applyCommand(s, { action: 'adjust', deltaSec: 60 }, T0 + 360000);
+  eq(s.remainingSec, 120);
+  eq(T.tick(s, T0 + 420000), []);
+  eq(T.tick(s, T0 + 480000), ['warn']);
+});
+test('a preset with Q&A or a warning turns a loaded break into a talk; its length alone does not', () => {
+  const s = T.defaultState(), set = (a, b, c) => T.applyCommand(s, { action: 'set', talkMin: a, qaMin: b, talkWarnMin: c, talkWarn2Min: 0 }, T0);
+  T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10, qaMin: 0, talkWarnMin: 0, talkWarn2Min: 0 }, T0);
+  set(11, 0, 0); eq([s.kind, s.speaker], ['break', '鈴木']);
+  set(15, 5, 3); eq([s.kind, s.speaker], ['talk', '']);
+});
+test('info: names can be corrected while the clock runs', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10 }, T0);
+  T.applyCommand(s, { action: 'start' }, T0);
+  T.applyCommand(s, { action: 'info', speaker: '佐藤', title: 'x' }, T0 + 5000);
+  eq([s.kind, s.speaker, s.title, s.remainingSec, s.phase], ['break', '佐藤', 'x', 595, 'running']);
+});
 console.log(failed ? `${failed} failed` : 'core OK');
 process.exit(failed ? 1 : 0);
