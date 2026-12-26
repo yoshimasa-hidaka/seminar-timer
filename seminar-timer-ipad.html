@@ -32,10 +32,15 @@
   }
   body.msg #segment, body.msg #endtime { display: none; }
   #display.warn { --bg: #c79100; }
+  #display.rest { --bg: #1d4f80; }
   #display.over { --bg: #b3151f; }
   #display.over.blink { --bg: #6e0d14; }
   #segment { text-align: center; font-size: 4.5vh; font-weight: 800; letter-spacing: .04em; }
   #segment .badge { display: inline-block; padding: .15em .8em; border-radius: 999px; background: rgba(255,255,255,.18); }
+  #who { text-align: center; padding: .5vh 2vw 0; line-height: 1.3; }
+  #who:empty, body.msg #who { display: none; }
+  #who b, #who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #who b { font-size: max(16px, 3.6vh); font-weight: 700; } #who span { font-size: max(12px, 2.4vh); opacity: .85; }
   #clock {
     flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer;
     font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -.02em;
@@ -43,7 +48,7 @@
   }
   #clock.long { font-size: min(30vh, 20vw, var(--fit, 100vh)); } /* 100分以上 */
   #clock .sign { font-size: .58em; vertical-align: middle; margin-right: .05em; }
-  #total { text-align: center; font-size: 4.4vh; font-weight: 700; opacity: .92; font-variant-numeric: tabular-nums; min-height: 5vh; }
+  #total { text-align: center; font-size: min(4.4vh, 4.9vw); white-space: nowrap; font-weight: 700; opacity: .92; font-variant-numeric: tabular-nums; min-height: 5vh; }
   #status { text-align: center; font-size: 3.2vh; opacity: .85; min-height: 3.6vh; }
   #endtime { text-align: center; font-size: 2.8vh; opacity: .7; font-variant-numeric: tabular-nums; min-height: 3.2vh; }
 
@@ -52,6 +57,8 @@
      （iOS でスクロールするとフルスクリーンが解除される問題の対策） */
   #panel { background: #1b1d21; color: #eee; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 52vh; }
   .phead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .lb { margin-left: 5px; }
+  @media (max-width: 860px) { .lb { display: none; } }
   .phead .row { display: flex; gap: 6px; }
   .toggle button { padding: 7px 12px; font-size: 13px; background: #2e3238; border-radius: 8px 0 0 8px; }
   .toggle button + button { border-radius: 0 8px 8px 0; }
@@ -83,6 +90,7 @@
   .quick button { background: #353a44; font-size: 14px; padding: 11px 6px; }
   .adjust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .adjust button { padding: 12px 4px; font-size: 14px; }
+  #quickMsgs button.active { background: #ffd21e; color: #111; font-weight: 700; }
   .msgActive { text-align: center; font-size: 13px; min-height: 18px; margin-top: 8px; color: #e0b34a; }
   details { margin-top: 12px; border-top: 1px solid #2e3238; padding-top: 4px; }
   summary { cursor: pointer; color: #9aa; font-size: 14px; font-weight: 600; padding: 8px 0; }
@@ -138,6 +146,25 @@
   #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
   #overlay #roleSolo { background: #2e3238; font-size: 18px; padding: 16px 24px; }
   @media (max-height: 420px) { #overlay { gap: 10px; } #overlay h1 { font-size: 24px; } #overlay .roles button { padding: 12px; font-size: 18px; } #overlay #roleSolo { padding: 10px 20px; font-size: 16px; } }
+  #progBar { display: flex; gap: 6px; margin: 8px 0 0; }
+  #progBar button { padding: 11px 14px; font-size: 14px; } #progOpen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #progAlign { width: 100%; margin-top: 6px; padding: 11px; font-size: 14px; }
+  #progBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
+  #progBox[hidden], #progAlign[hidden] { display: none; }
+  #progBox > div { background: #1b1d21; color: #eee; border-radius: 14px; padding: 16px; width: min(96vw, 980px); max-height: 94vh; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; }
+  #progBox input, #progBox textarea, #progBox select { background: #fff; color: #111; border: 0; border-radius: 6px; padding: 8px 6px; font: 16px inherit; font-family: inherit; user-select: text; -webkit-user-select: text; }
+  #progBox .row button { flex: 1; padding: 12px 10px; font-size: 15px; } #progBox .primary { background: #2e7d32; font-weight: 700; }
+  .pbHead { display: flex; justify-content: space-between; align-items: center; } .pbHead h1 { font-size: 19px; } .pbHead button { padding: 9px 16px; }
+  .pbHow { font-size: 13px; line-height: 1.6; color: #b9c0c8; margin: 6px 0; }
+  #progText { width: 100%; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 14px; white-space: pre; }
+  .pbCommon { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0; font-size: 13px; color: #b9c0c8; } .pbCommon input { width: 4em; margin-left: 6px; text-align: center; }
+  #progNote { font-size: 14px; margin: 10px 0 6px; } #progNote.bad { color: #ffb74d; }
+  #progTable { overflow-x: auto; } #progTable table { border-collapse: collapse; width: 100%; } #progTable th { font-size: 11px; color: #9aa; font-weight: 600; padding: 2px 4px; text-align: left; white-space: nowrap; }
+  #progTable td { padding: 2px; vertical-align: top; } #progTable input[type=number] { width: 4em; text-align: center; } #progTable .st { width: 5em; } #progTable .nm { width: 100%; min-width: 9em; }
+  #progTable input[type=checkbox] { width: 22px; height: 22px; margin: 7px 4px; } #progTable td button { padding: 9px 11px; }
+  #progTable tr.off input:not([type=checkbox]), #progTable tr.off select { opacity: .45; } #progTable tr.cur td:first-child { box-shadow: inset 4px 0 #2e7d32; }
+  #progTable .why { font-size: 12px; color: #ffb74d; padding: 0 4px 6px; }
+  .pbFoot { position: sticky; bottom: -16px; background: #1b1d21; padding: 10px 0 14px; margin-bottom: -14px; }
   #linkBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
   #linkBox[hidden] { display: none; }
   #linkBox > div { background: #1b1d21; color: #eee; border-radius: 14px; padding: 20px; width: min(92vw, 460px); max-height: 94vh; overflow-y: auto; text-align: center; }
@@ -155,6 +182,7 @@
 <body>
   <div id="display">
     <div id="segment"><span class="badge"></span></div>
+    <div id="who"></div>
     <div id="clock">--:--</div>
     <div id="total"></div>
     <div id="status"></div>
@@ -168,8 +196,8 @@
         <button class="bellbtn" data-bell="warn" title="予鈴（1鈴）">🔔1</button>
         <button class="bellbtn" data-bell="talkEnd" title="講演終了（2鈴）">🔔2</button>
         <button class="bellbtn" data-bell="final" title="全体終了（3鈴）">🔔3</button>
-        <button id="btnFs">⛶</button>
-        <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥</button>
+        <button id="btnFs">⛶<span class="lb" data-i18n="lbFs"></span></button>
+        <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥<span class="lb" data-i18n="lbWin"></span></button>
         <button id="btnLink" title="別の端末に表示">📡</button>
       </div>
       <div class="toggle row">
@@ -184,6 +212,13 @@
       <button class="primary" id="btnToQa"></button>
       <button class="muted" id="btnNext"></button>
     </div>
+
+    <div id="progBar">
+      <button id="progPrev" class="muted">◀</button>
+      <button id="progOpen" class="muted"></button>
+      <button id="progSkip" class="muted">▶</button>
+    </div>
+    <button id="progAlign" class="muted" hidden></button>
 
     <div id="editArea">
       <div class="setSummary">
@@ -242,6 +277,30 @@
     <button id="roleSolo" hidden data-i18n="roleSolo"></button>
   </div>
 
+  <div id="progBox" hidden><div>
+    <div class="pbHead"><h1 data-i18n="progH"></h1><button id="progClose" class="muted" data-i18n="linkClose"></button></div>
+    <p class="pbHow" data-i18n="progHow"></p>
+    <textarea id="progText" rows="5" spellcheck="false"></textarea>
+    <div class="pbCommon">
+      <span data-i18n="progCommon"></span>
+      <label><span data-i18n="sumQa"></span><input type="number" min="0" max="600" id="progQa"></label>
+      <label><span data-i18n="sumTalkWarn"></span><input type="number" min="0" max="600" id="progW1"></label>
+      <label><span data-i18n="sumTalkWarn2"></span><input type="number" min="0" max="600" id="progW2"></label>
+    </div>
+    <div class="row">
+      <button id="progRead" class="primary" data-i18n="progRead"></button>
+      <button id="progFile" class="muted" data-i18n="progFile"></button>
+      <input type="file" id="progFileIn" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+    </div>
+    <div id="progNote"></div>
+    <div id="progTable"></div>
+    <div class="row pbFoot">
+      <button id="progAdd" class="muted" data-i18n="progAdd"></button>
+      <button id="progClear" class="muted" data-i18n="progClear"></button>
+      <button id="progUse" class="primary"></button>
+    </div>
+  </div></div>
+
   <div id="linkBox" hidden><div>
     <div data-i18n="linkHow"></div>
     <div id="linkCode"></div>
@@ -274,11 +333,13 @@
 
   // 既定状態（server.js / solo.html 共通の素の状態。bellEvent/lanIp/port 等の環境固有は呼び出し側が付ける）
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
-  const SOUNDS = ['deskbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
   function defaultState() {
     return {
       phase: 'idle',        // idle | running | paused
+      kind: 'talk',         // 'talk' | 'break'（休憩＝次の講演までのカウントダウン）
+      speaker: '',          // 講演者（休憩中は次の講演者）
       title: '',
       talkSec: 20 * 60,     // 講演の持ち時間
       qaSec: 10 * 60,       // 質疑応答の持ち時間（0 なら質疑なし）
@@ -349,7 +410,7 @@
   function emit(state, bells) {
     if (bells.some((b) => b !== 'warn')) state.talkEndRung = true;
     if (bells.includes('final')) state.finalRung = true;
-    return bells;
+    return state.kind === 'break' ? bells.map((b) => (b === 'final' ? 'warn' : b)) : bells; // 休憩の終わりは1鈴
   }
   function totalLeft(state) { return state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec); }
   // 時間を過ぎているのに、まだ鳴らしていないベル（一時停止中の時間調整などで静かに跨いだ分）
@@ -393,7 +454,7 @@
   const DURATIONS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
   function saveSession(state, now = Date.now()) {
     const out = { savedAt: now };
-    for (const k of ['phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
+    for (const k of ['kind', 'speaker', 'title', 'phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
     return out;
   }
   function restoreSession(state, s, now = Date.now()) {
@@ -409,12 +470,19 @@
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
     state.message = cleanMessage(s.message);
+    setInfo(state, s);
     return true;
   }
 
+  function setInfo(state, c) {
+    state.kind = c.kind === 'break' ? 'break' : 'talk';
+    state.speaker = cleanMessage(c.speaker, 120);
+    state.title = cleanMessage(c.title, 120);
+  }
+
   // 空白だけなら空に。200字の上限で絵文字などを途中で割らない
-  function cleanMessage(text) {
-    return typeof text === 'string' && text.trim() ? Array.from(text).slice(0, 200).join('') : '';
+  function cleanMessage(text, max = 200) {
+    return typeof text === 'string' && text.trim() ? Array.from(text).slice(0, max).join('') : '';
   }
 
   // 保存した設定の読み込み（手編集や破損もありうるので、型と範囲が合う項目だけを使い、ほかは既定のまま）
@@ -473,6 +541,10 @@
         state.fracMs = 0;
         state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
         break;
+      case 'info': // 名前だけを直す（時計と種別はそのまま）
+        setInfo(state, { kind: state.kind, speaker: cmd.speaker, title: cmd.title });
+        break;
+      case 'load': // プログラムの1件＝時間に加えて名前と種別も入れ替える
       case 'set': {
         if (state.phase !== 'idle') break; // 進行中の講演を消さない（先に「次の講演へ」かリセット）
         const talkMin = Number(cmd.talkMin);
@@ -483,7 +555,8 @@
         if (Number.isFinite(qaMin) && qaMin >= 0) state.qaSec = clampSec(qaMin * 60);
         if (Number.isFinite(talkWarnMin) && talkWarnMin >= 0) state.talkWarnSec = clampSec(talkWarnMin * 60);
         if (Number.isFinite(talkWarn2Min) && talkWarn2Min >= 0) state.talkWarn2Sec = clampSec(talkWarn2Min * 60);
-        if (typeof cmd.title === 'string') state.title = cmd.title.slice(0, 120);
+        if (cmd.action === 'load') setInfo(state, cmd);
+        else if (state.kind === 'break' && (state.qaSec || state.talkWarnSec || state.talkWarn2Sec)) setInfo(state, {}); // 休憩に講演の設定を入れた＝講演にする
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
         state.phase = 'idle';
@@ -506,7 +579,8 @@
       case 'adjust': {
         const d = Number(cmd.deltaSec);
         if (!Number.isFinite(d) || state.phase === 'idle') break;
-        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, state.remainingSec + Math.round(d)));
+        const from = state.kind === 'break' && d > 0 ? Math.max(0, state.remainingSec) : state.remainingSec; // 過ぎた休憩は 0 と表示している＝延長も 0 から
+        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, from + Math.round(d)));
         const crossed = advance(state, state.remainingSec - to); // 0 や予鈴を跨いだら、時間が経ったのと同じ扱い
         if (state.phase === 'running') bells.push(...emit(state, crossed));
         break;
@@ -578,7 +652,7 @@
   // 各音色は関数 voice(ctx, out, f, t)。省略可能な属性：
   //   voice.step = 音と音の間隔（秒。無ければ STEP）
   //   voice.seq  = { warn, talkEnd, final } 独自のメロディ（周波数の配列。0 は休符。無ければ SEQ）
-  // 「f を無視して一定の高さ」で鳴る音色（タイマー・目覚まし・ゴング・ブザー）も pitch 倍率だけは反映する。
+  // 「f を無視して一定の高さ」で鳴る音色（卓上ベル・タイマー・目覚まし・ゴング・ブザー）も pitch 倍率だけは反映する。
 
   // ピッ ピッ … の連打を 1 本のオシレータで作る共通部品（圧電ブザー系）。freqs は交互に使う周波数。
   function pulses(ctx, out, t, freqs, on, off, n, lvl, type) {
@@ -596,28 +670,148 @@
     o.connect(g).connect(out); o.start(t); o.stop(t + n * (on + off) + 0.05);
   }
 
-  // 1 音を倍音の足し算で作る共通部品。parts = [[倍率, 相対音量, 減衰秒], ...]。attack は立ち上がり秒。
-  function partials(ctx, out, f, t, parts, level, attack) {
-    for (const [r, a, dec] of parts) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = f * r;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(level * a, t + attack);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
-      o.connect(g).connect(out); o.start(t); o.stop(t + dec + 0.05);
+  // 打楽器の1打を作る共通部品。実物らしく聞こえる要素を重ねる：
+  //   ・モード（固有振動）ごとに高さ・強さ・減衰が違う。倍音はきれいな整数倍にならず、高いものほど早く消える
+  //   ・鐘は真円でないので、1つのモードが僅かにずれた2音に割れ、ゆっくりうなる（split＝ずれの割合）
+  //   ・叩いた瞬間だけ、短い打撃音（帯域を絞ったノイズ）が混じる
+  //   ・打つたびに強さと音色がごく僅かに違う
+  // modes = [[倍率, 強さ, 減衰秒, split, 立ち上がり秒], ...]  hit = { f, level, dur }
+  function strike(ctx, out, f, t, modes, level, hit) {
+    const top = (ctx.sampleRate || 44100) * 0.45;
+    const vary = (w) => 1 + (Math.random() * 2 - 1) * w;
+    const hard = vary(0.06);
+    for (const [ratio, amp, dec, split, attack] of modes) {
+      const hz = f * ratio;
+      if (hz > top) continue; // 出せない高さは折り返して濁る
+      const a = attack || 0.0015, lv = level * amp * hard * vary(0.08);
+      const pair = split ? [[1 - split / 2, 0.64], [1 + split / 2, 0.36]] : [[1, 1]];
+      for (const [k, w] of pair) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = hz * k;
+        g.gain.setValueAtTime(0.00001, t);
+        g.gain.exponentialRampToValueAtTime(lv * w, t + a);
+        g.gain.exponentialRampToValueAtTime(lv * w * 0.001, t + a + dec); // dec 秒で 60 dB 下がる
+        g.gain.linearRampToValueAtTime(0, t + a + dec + 0.02);
+        o.connect(g).connect(out); o.start(t); o.stop(t + a + dec + 0.03);
+      }
+    }
+    for (const h of ctx.createBufferSource && hit ? [].concat(hit) : []) {
+      const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = noise(ctx);
+      b.type = 'bandpass'; b.frequency.value = Math.min(h.f, top); b.Q.value = h.q || 0.8;
+      g.gain.setValueAtTime(h.level * hard, t);
+      g.gain.exponentialRampToValueAtTime(h.level * 0.001, t + h.dur);
+      n.connect(b).connect(g).connect(out); n.start(t, Math.random() * 0.4); n.stop(t + h.dur + 0.01);
     }
   }
-
-  // 卓上ベル：研究会のタイムキーパーが鳴らす呼び鈴「チーン」。高い基音（約 2.8 kHz）に、わずかにずれた
-  // 倍音と打撃の短い金属音を重ね、鋭く立ち上がって 1.5 秒ほどで消える。高さは一定（打つたび同じ音）。
-  // 基音を 2 本わずかにずらして重ねると本物のベルのうなりが出る。ずれは 0.07%（約 2 Hz）に抑える＝
-  // 大きくすると（0.4% で約 11 Hz）1 打が「チリリリ」と連打に聞こえ、2鈴・3鈴の回数が分からなくなる。
-  function voiceDeskBell(ctx, out, f, t) {
-    const base = 2800 * pitch;
-    partials(ctx, out, base, t, [[1, 1.0, 1.6], [1.0007, 0.7, 1.4], [1.48, 0.35, 1.0], [2.09, 0.22, 0.6], [2.76, 0.14, 0.35]], 0.4, 0.002);
-    partials(ctx, out, base, t, [[1.9, 0.5, 0.04], [3.3, 0.3, 0.03]], 0.5, 0.001); // 打撃音（ごく短い）
+  let noiseBuf = null, roomBuf = null, bufCtx = null;
+  function buffers(ctx) { if (bufCtx !== ctx) { bufCtx = ctx; noiseBuf = roomBuf = null; } }
+  function noise(ctx) {
+    buffers(ctx);
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.6), ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
   }
-  voiceDeskBell.step = 0.55;
+  // 部屋の響き（約1秒）。左右で違うノイズを減衰させ、後ろほどこもらせる＝小さめの講義室のつもり
+  function room(ctx) {
+    buffers(ctx);
+    if (!roomBuf) {
+      const sr = ctx.sampleRate, len = Math.round(sr * 1.0);
+      roomBuf = ctx.createBuffer(2, len, sr);
+      for (let c = 0; c < 2; c++) {
+        const d = roomBuf.getChannelData(c);
+        let low = 0;
+        for (let i = 0; i < len; i++) {
+          const x = i / sr;
+          if (x < 0.008) continue; // 直接音のすぐ後は空ける
+          const k = 0.75 * Math.exp(-x * 3) + 0.08;
+          low += k * (Math.random() * 2 - 1 - low);
+          d[i] = low * Math.exp(-x * 6.9);
+        }
+      }
+    }
+    return roomBuf;
+  }
+
+  // 卓上ベル：研究会のタイムキーパーが鳴らす呼び鈴「チーン」。高さは一定（打つたび同じ音）。
+  // 録音は入っていない。本物の卓上ベルの録音（CC0）を分析して得た数値から、その場で計算して作る：
+  //   modes = 固有振動の並び（高さ Hz, 減衰 1/秒, cos の強さ, sin の強さ）を足し合わせる
+  //   noise = 叩いた瞬間の雑音。帯域（NOISE_HZ の間）ごとの、時刻（NOISE_AT 秒）での強さ
+  // 分析元：1 = freesound.org/s/685111（tonmayster）, 2 = /s/513941（Paleblood）, 3 = /s/398281（FlashTrauma）
+  const NOISE_HZ = [150, 400, 800, 1500, 2500, 4000, 6000, 8500, 11500, 15000];
+  const NOISE_AT = [0.001, 0.0035, 0.0075, 0.015, 0.03, 0.06];
+  const BELLS = {
+  deskbell: {
+    modes: [11174.81,18.49,0.0554,0.8702,7834.58,8.038,0.3936,-0.0863,11177.71,29.71,-0.4809,-0.1371,11171.41,27.96,0.2474,-0.2699,7824.04,17.54,0.1135,0.0922,11166.49,33.28,-0.1282,-0.0396,2722.33,1.151,-0.0255,-0.0113,7833.06,9.267,-0.0554,-0.0525,7845.65,30.52,-0.1234,-0.0368,7814.38,21,-0.0412,0.0794,7913.11,87.86,-0.1441,-0.0539,11190.72,38.69,0.0768,0.0238,8398.54,82.08,0.0613,-0.0145,14965.32,50.68,-0.0210,-0.0965,8242.83,207,-0.1158,-0.0313,8389.50,54.93,-0.0265,0.0359,5003.78,6.517,-0.0007,-0.0295,7865.12,40.82,-0.0267,0.0632,8369.46,59.14,-0.0089,0.0405,11161.80,17.49,0.0230,-0.0311,7818.86,15.1,0.0140,0.0307,5004.46,1.992,0.0061,0.0106,11548.32,153.9,0.0801,-0.0998,11295.64,143.1,-0.1014,-0.0192,1034.58,1.278,0.0063,0.0057,7850.32,17.42,0.0157,0.0311,7732.56,48.29,0.0372,0.0131,14946.93,63.68,0.0219,0.0818,7807.22,17.16,-0.0235,-0.0075,5013.58,2.402,0.0078,0.0050,14981.20,54.56,-0.0256,-0.0480,11146.65,29.69,0.0317,0.0171,11185.07,10.06,0.0172,-0.0053,10344.06,130.5,-0.0457,-0.0164,10888.63,107.8,0.0422,-0.0407,7982.68,166.4,-0.0259,-0.0171,7829.78,1.757,-0.0073,-0.0004,8322.64,63.93,-0.0268,-0.0172,8083.21,27.85,-0.0068,-0.0211,11156.76,6.742,-0.0085,0.0064,7716.58,32.65,0.0122,0.0197,11027.43,33.11,0.0279,0.0055,11047.25,46.75,0.0336,-0.0045,11006.48,28.76,0.0248,0.0020,11563.67,74.26,-0.0461,0.0071,8302.22,66.73,-0.0232,0.0084,1476.33,64.44,0.0011,0.0010,8977.84,101,-0.0144,-0.0375,7606.70,127,0.0445,-0.0307,10281.06,112.8,-0.0095,-0.0468,1504.27,79.75,0.0055,0.0070,2723.07,14.67,-0.0110,0.0028,7812.72,6.495,-0.0039,-0.0081,1438.34,56.12,-0.0058,0.0076,8098.69,50.75,-0.0107,-0.0190,11525.46,49.81,0.0167,0.0261,8080.19,18.79,0.0131,0.0029,12238.98,86.86,0.0127,0.0177,12275.01,199.5,0.0391,-0.0239,14953.83,27.51,-0.0028,0.0064,14519.80,62.24,0.0036,0.0118,11133.59,17.86,0.0107,-0.0150,8827.51,84.32,-0.0017,-0.0153,14845.33,95.57,0.0171,-0.0116],
+    noise: [[0.0062,0.0064,0.0103,0.005,0.0014,0.0007],[0.003,0.0021,0.0013,0.001,0.0005,0.0003],[0.0093,0.0074,0.0041,0.0044,0.0033,0.0033],[0.0071,0.0046,0.006,0.0045,0.0032,0.0027],[0.0219,0.0159,0.0139,0.009,0.0028,0.0022],[0.0199,0.0183,0.0138,0.0062,0.0042,0.0025],[0.0212,0.0165,0.0262,0.0279,0.0154,0.0038],[0.0689,0.0323,0.035,0.0221,0.0091,0.007],[0.0467,0.0216,0.0185,0.0153,0.0058,0.0024]] },
+  deskbell2: {
+    modes: [8784.63,77.56,0.4289,2.6535,5744.41,5.375,-0.4496,-0.4775,8797.34,22.38,0.1508,-0.5484,8761.63,77.56,-0.7329,-0.7576,8105.48,50.74,-0.6468,-0.0233,8776.53,26.22,-0.2192,-0.4607,8801.25,19.42,-0.2317,-0.1222,5743.09,20.73,0.2495,-0.1004,8794.59,9.795,0.1600,-0.0664,3100.02,2.601,-0.0165,0.0833,8757.47,11.68,0.1504,0.0925,8120.55,45.87,0.2962,-0.0128,8115.40,19.9,0.0074,0.1811,5741.31,9.861,0.0172,0.1136,8815.22,67.47,0.0122,-0.2253,8717.53,11.54,-0.0555,0.1005,8748.92,116.5,-0.5213,-0.2180,8093.67,58.79,0.1999,-0.1630,8704.14,62.58,0.1911,0.0945,8724.54,32.57,0.2396,-0.0284,8736.38,23.05,0.1012,-0.1058,5578.75,128.1,0.3001,0.2488,5730.94,4.988,-0.0457,-0.0462,8715.28,7.788,0.0347,-0.0576,3109.38,2.13,-0.0290,-0.0152,1177.41,2.777,0.0079,0.0272,5869.31,89.88,0.0591,0.0599,5851.28,118,-0.0774,0.0887,8107.16,9.112,-0.0530,-0.0342,5758.85,48.02,-0.0461,0.0552,8695.05,51.56,0.0042,-0.0211,5735.65,27.15,0.0373,0.0417,5749.87,13.02,0.0738,0.0178,8990.14,34.7,0.0153,-0.0645,8751.09,4.484,-0.0026,0.0331,12574.62,14.81,-0.0585,-0.0096,9221.32,126.9,0.1600,-0.0593,5918.22,89.16,0.0185,0.0494,9180.91,106,0.2155,-0.0123,7953.67,149,0.0861,-0.0042,5562.31,51.57,-0.0653,0.0245,8657.94,65.44,-0.0264,-0.0301,8739.92,12.53,-0.0453,-0.0292,15687.17,51.86,-0.0614,0.0063,3102.42,7.294,-0.0106,-0.0310,8699.91,9.911,-0.0322,0.0025,8759.04,2.575,-0.0186,-0.0029,8730.84,21.99,0.0196,-0.0790,1137.44,1.148,-0.0050,0.0139,1142.84,39.58,-0.0197,-0.0133,3101.15,0.8755,0.0044,-0.0091,8743.62,7.401,-0.0144,-0.0283,7965.16,55.64,-0.0358,-0.0341,8852.79,85.84,0.0139,0.1500,5589.82,67.92,-0.0254,-0.1526,1592.39,155.4,0.0661,0.0156,10680.17,48.19,-0.0135,0.0349,3112.53,22.06,0.0148,-0.0152,5813.29,83.34,-0.0903,0.0407,6527.79,123.1,0.0078,-0.0403,3110.08,1.325,0.0068,-0.0088,1178.13,1.188,-0.0104,0.0104,8764.17,3.378,0.0119,0.0111,12576.79,12.19,0.0280,-0.0314],
+    noise: [[0.0071,0.0049,0.0026,0.0019,0.0018,0.0006],[0.0122,0.0064,0.0059,0.0061,0.002,0.0019],[0.0128,0.0113,0.0163,0.0088,0.0087,0.0095],[0.0314,0.0151,0.0155,0.012,0.008,0.0069],[0.0467,0.0276,0.0173,0.0165,0.0109,0.0073],[0.1697,0.0666,0.0351,0.0321,0.0249,0.0125],[0.1114,0.0632,0.0387,0.046,0.0226,0.0189],[0.08,0.0668,0.049,0.0389,0.024,0.0188],[0.0802,0.0651,0.0458,0.022,0.0157,0.0064]] },
+  deskbell3: {
+    modes: [8088.25,20.31,-0.4866,0.4468,11507.30,19.99,-0.2688,-0.1619,2852.47,1.414,0.0544,-0.0381,8115.30,6.575,0.0964,-0.1028,8092.36,20.13,0.0796,-0.1557,11501.83,19.5,-0.0142,0.1910,11512.18,16.49,0.0983,0.1124,11479.97,52.98,0.2175,-0.1973,8078.85,21.8,0.1334,-0.0290,11472.02,8.323,-0.0540,-0.0742,11462.45,17.62,-0.1191,0.0311,8082.51,12.25,0.0529,-0.0757,11464.80,11.71,-0.0039,0.0932,2877.67,1.716,-0.0059,-0.0290,11515.79,17.84,0.0936,-0.0214,15377.27,37.91,-0.0834,0.1274,5235.63,2.477,0.0155,-0.0099,11467.75,5.97,-0.0126,0.0285,8107.53,12.19,-0.0280,-0.0019,8061.08,92.33,0.0509,-0.1769,7564.39,89.37,-0.1619,0.0372,15346.58,68.98,0.0308,0.2304,11665.21,77.6,0.0268,-0.0483,8124.36,10.55,0.0060,0.0370,8117.85,5.125,0.0019,-0.0299,15366.94,77.83,-0.0592,-0.1282,15288.41,36.59,-0.0151,-0.0650,6886.57,120.5,0.0232,0.0626,1109.53,1.666,0.0139,-0.0018,15354.47,59.59,0.1573,-0.1214,15372.27,31.96,-0.0731,-0.0562,8086.38,5.2,0.0134,0.0185,5218.93,35.55,-0.0409,0.0230,7079.68,65.29,0.0788,0.0042,8049.35,39.71,0.0587,0.0208,8362.28,65,0.0507,-0.0604,8150.32,35.29,0.0654,-0.0360,5234.66,3.08,-0.0150,-0.0167,7057.45,69.84,0.0669,-0.0420,15233.69,63.4,0.0328,-0.0173,5190.14,1.324,0.0103,-0.0091,15322.03,25.23,0.0333,-0.0098,7866.14,54.04,-0.0390,-0.0497,7574.05,53.14,0.0671,0.0569,1784.82,31.17,0.0142,0.0045,15274.41,62.15,-0.0128,-0.0179,6965.88,44.87,0.0685,-0.0117,4672.93,96.6,-0.0064,-0.0392,8209.94,72.83,0.0885,0.0200,11477.66,8.057,0.0256,-0.0041,11486.39,25.08,-0.0542,-0.0343,11440.73,33.39,0.0374,0.0217,8112.11,9.932,0.0232,0.0140,4734.86,52.82,-0.0403,0.0057,3801.67,127.4,-0.0125,0.0268,7505.53,94.34,0.0620,-0.0126,15297.54,39.66,-0.0396,0.0108,1567.30,135.5,-0.0342,0.0649,5187.72,8.124,0.0156,-0.0153,11526.57,9.286,-0.0154,0.0254,15207.20,56.13,0.0322,0.0155,8138.29,12.73,0.0238,-0.0116,5698.86,93.47,-0.0204,-0.0252,15261.67,23.06,-0.0399,0.0065],
+    noise: [[0.0013,0.0029,0.0043,0.005,0.0052,0.0015],[0.0038,0.0088,0.0061,0.0117,0.0043,0.0017],[0.0055,0.0479,0.0342,0.0307,0.0102,0.0097],[0.0399,0.0514,0.0445,0.0152,0.0116,0.0031],[0.0607,0.0599,0.0553,0.0302,0.0169,0.0056],[0.0893,0.0567,0.0435,0.0399,0.0291,0.0066],[0.0919,0.0975,0.0658,0.0542,0.0311,0.0142],[0.0713,0.0893,0.0796,0.0368,0.0256,0.0085],[0.0634,0.0528,0.0509,0.0253,0.0184,0.0054]] },
+  };
+  const BELL_SEC = 3.2;
+  function renderBell(data, sr, rate) {
+    const n = Math.round(sr * BELL_SEC), out = new Float32Array(n), m = data.modes;
+    for (let k = 0; k < m.length; k += 4) {
+      const w = 2 * Math.PI * m[k] * rate / sr;
+      if (w > Math.PI * 0.92) continue; // 出せない高さ
+      const r = Math.exp(-m[k + 1] / sr), c1 = 2 * r * Math.cos(w), c2 = r * r;
+      let y0 = m[k + 2], y1 = r * (m[k + 2] * Math.cos(w) + m[k + 3] * Math.sin(w)); // 減衰する正弦波を漸化式で
+      const len = Math.min(n, Math.ceil(sr * 9 / m[k + 1]));
+      for (let i = 0; i < len; i++) { out[i] += y0; const y2 = c1 * y1 - c2 * y0; y0 = y1; y1 = y2; }
+    }
+    const nn = Math.round(sr * 0.1);
+    data.noise.forEach((env, b) => {
+      const lo = NOISE_HZ[b] * rate, hi = NOISE_HZ[b + 1] * rate, f0 = Math.sqrt(lo * hi);
+      if (hi > sr * 0.46) return;
+      const w = 2 * Math.PI * f0 / sr, al = Math.sin(w) * (hi - lo) / f0 / 2, a0 = 1 + al, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0, g = al / a0;
+      const y = new Float32Array(nn);
+      let x1 = 0, x2 = 0, p1 = 0, p2 = 0, sum = 0;
+      for (let i = -1000; i < nn; i++) {
+        const x = Math.random() * 2 - 1, v = g * (x - x2) - a1 * p1 - a2 * p2;
+        x2 = x1; x1 = x; p2 = p1; p1 = v;
+        if (i >= 0) { y[i] = v; sum += v * v; }
+      }
+      const norm = 1 / Math.sqrt(sum / nn || 1);
+      for (let i = 0, j = 0; i < nn; i++) {
+        const t = i / sr;
+        while (j < 4 && t > NOISE_AT[j + 1]) j++;
+        const u = Math.max(0, Math.min(1, (t - NOISE_AT[j]) / (NOISE_AT[j + 1] - NOISE_AT[j])));
+        out[i] += y[i] * norm * (env[j] * (1 - u) + env[j + 1] * u) * (t > 0.06 ? 1 - (t - 0.06) / 0.04 : 1);
+      }
+    });
+    let peak = 0;
+    for (const v of out) peak = Math.max(peak, Math.abs(v));
+    const fade = Math.round(sr * 0.5);
+    for (let i = 0; i < n; i++) out[i] *= (0.94 / (peak || 1)) * (i > n - fade ? (n - i) / fade : 1);
+    return out;
+  }
+  const rendered = {}; // 音色 → { key, buf }。高さの設定が変わった時だけ作り直す
+  const BELL_PITCH_MAX = 1.19; // 主な響きが 8〜11 kHz にあるので、+3 半音より上げると聞こえなくなる
+  function bellBuffer(ctx, name) {
+    const rate = Math.min(pitch, BELL_PITCH_MAX), key = ctx.sampleRate + '/' + rate, old = rendered[name];
+    if (old && old.key === key) return old.buf;
+    const data = renderBell(BELLS[name], ctx.sampleRate, rate), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
+    buf.getChannelData(0).set(data);
+    rendered[name] = { key, buf };
+    return buf;
+  }
+  function deskBell(name) {
+    const voice = (ctx, out, f, t) => {
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = bellBuffer(ctx, name);
+      g.gain.setValueAtTime(0.94 + Math.random() * 0.06, t); // 打つ強さの僅かな違い
+      s.connect(g).connect(out); s.start(t); s.stop(t + BELL_SEC);
+    };
+    voice.prepare = (ctx) => bellBuffer(ctx, name); // 計算に少しかかるので、鳴らす時刻を決める前に済ませる
+    voice.step = 0.42; voice.tail = BELL_SEC;
+    return voice;
+  }
 
   // タイマー：キッチンタイマーのアラーム「ピピピピ」（2.2 kHz 矩形波・4 連）。1鈴＝1 回、2鈴＝2 回、3鈴＝3 回。
   function voiceTimer(ctx, out, f, t) { pulses(ctx, out, t, [2200 * pitch], 0.06, 0.06, 4, 0.22, 'square'); }
@@ -637,17 +831,20 @@
     o.connect(g).connect(out); o.start(t); o.stop(t + 0.5);
   }
 
-  // チャイム：グロッケン/鉄琴風の倍音加算（高次倍音ほど速く減衰＝自然な金属打）。sustain で余韻の長さを変える。
-  const CHIME_PARTS = [[1, 1.0, 1.6], [2.01, 0.5, 0.8], [3.0, 0.3, 0.45], [4.2, 0.16, 0.25]];
-  function voiceChime(ctx, out, f, t, sustain) {
-    const k = sustain || 1;
-    partials(ctx, out, f, t, CHIME_PARTS.map(([r, a, d]) => [r, a, d * k]), 0.42, 0.004);
+  // チャイム：鉄琴。両端が自由な金属の棒の固有振動（1 : 2.76 : 5.40）で鳴らす。
+  function voiceChime(ctx, out, f, t) {
+    strike(ctx, out, f, t, [[1, 1.0, 2.4, 0.0008], [2.756, 0.30, 1.1], [5.404, 0.12, 0.45], [8.93, 0.04, 0.2]], 0.42, { f: 5000, level: 0.12, dur: 0.012 });
   }
+  voiceChime.step = 0.42;
+  voiceChime.room = 0.5; voiceChime.tail = 2.5;
 
   // 学校チャイム：ウェストミンスターの鐘「キーンコーンカーンコーン」。1鈴＝1 節（4 音）、2鈴＝2 節、3鈴＝3 節。
-  // 1 音はチャイムの余韻を長くしたもの。節の終わりに休符（0）を 1 つ置く。
-  function voiceSchool(ctx, out, f, t) { voiceChime(ctx, out, f, t, 2.0); }
-  voiceSchool.step = 0.62;
+  // のど自慢の鐘のような金属の管。節の終わりに休符（0）を 1 つ置く。
+  function voiceSchool(ctx, out, f, t) {
+    strike(ctx, out, f, t, [[1, 0.8, 3.4, 0.0012], [2, 0.55, 2.6, 0.0009], [3.0, 0.30, 1.8], [4.16, 0.16, 1.1], [5.43, 0.08, 0.7]], 0.36, { f: 2600, level: 0.10, dur: 0.02 });
+  }
+  voiceSchool.step = 0.68;
+  voiceSchool.room = 0.8; voiceSchool.tail = 3.5;
 
   // ピンポーン：玄関チャイム／正解音。ミ→ド の 2 音を伸ばす（基音＋オクターブ上を少し）。
   function voiceDoorbell(ctx, out, f, t) {
@@ -663,34 +860,32 @@
   }
   voiceDoorbell.step = 0.42;
 
-  // ベル：FM 合成の金属ベル（チューブラーベル風・長い減衰）
+  // ベル：手で振る鐘・教会の鐘。鐘に特有の並び（1オクターブ下のうなり音、短3度、5度、オクターブ）で鳴らす。
   function voiceBell(ctx, out, f, t) {
-    const dur = 1.8, ratio = 1.41;
-    const car = ctx.createOscillator(); car.type = 'sine'; car.frequency.value = f;
-    const mod = ctx.createOscillator(); mod.type = 'sine'; mod.frequency.value = f * ratio;
-    const mg = ctx.createGain();
-    mg.gain.setValueAtTime(f * 2.2, t);
-    mg.gain.exponentialRampToValueAtTime(f * 0.12, t + dur);
-    mod.connect(mg); mg.connect(car.frequency);
-    const amp = ctx.createGain();
-    amp.gain.setValueAtTime(0.0001, t);
-    amp.gain.exponentialRampToValueAtTime(0.34, t + 0.005);
-    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    car.connect(amp).connect(out);
-    car.start(t); car.stop(t + dur); mod.start(t); mod.stop(t + dur);
+    strike(ctx, out, f, t, [
+      [0.5, 0.30, 4.2, 0.0015], [1, 0.9, 3.2, 0.0010], [1.19, 0.28, 2.4, 0.0010], [1.5, 0.14, 1.6], [2, 0.62, 2.0, 0.0006],
+      [2.51, 0.16, 1.1], [3.01, 0.18, 0.9], [4.17, 0.10, 0.5], [5.43, 0.05, 0.3],
+    ], 0.32, { f: 3800, level: 0.12, dur: 0.02 });
   }
+  voiceBell.step = 0.62;
+  voiceBell.room = 0.7; voiceBell.tail = 4.3;
 
-  // ゴング：低く長く響く銅鑼（非整数倍音・ゆっくり立ち上がる）。高さは一定（G3 基準）。
+  // ゴング：低く長く響く銅鑼。低い音が先に立ち、高い響きが少し遅れて広がる。高さは一定（G3 基準）。
   function voiceGong(ctx, out, f, t) {
-    partials(ctx, out, 196 * pitch, t, [[1, 1.0, 3.5], [1.5, 0.6, 2.8], [2.3, 0.45, 2.2], [3.1, 0.3, 1.6], [4.7, 0.18, 1.0]], 0.5, 0.03);
+    strike(ctx, out, 196 * pitch, t, [
+      [0.5, 0.35, 5.5, 0.004, 0.01], [1, 1.0, 5.0, 0.003, 0.012], [1.47, 0.55, 4.0, 0.003, 0.03], [2.09, 0.42, 3.4, 0.002, 0.06], [2.56, 0.34, 3.0, 0.002, 0.09],
+      [3.39, 0.28, 2.4, 0.002, 0.13], [4.08, 0.20, 2.0, 0, 0.16], [5.27, 0.14, 1.6, 0, 0.20], [6.65, 0.10, 1.2, 0, 0.22], [8.4, 0.06, 0.9, 0, 0.24],
+    ], 0.34, { f: 420, level: 0.5, dur: 0.07 });
   }
-  voiceGong.step = 1.3;
+  voiceGong.step = 1.5;
+  voiceGong.room = 0.8; voiceGong.tail = 5.6;
 
-  // 木琴：乾いた短い木の音（基音＋4 倍音、速い減衰）。
+  // 木琴：乾いた短い木の音。板の裏を削って倍音を3倍に合わせてあり、すぐに消える。
   function voiceMarimba(ctx, out, f, t) {
-    partials(ctx, out, f, t, [[1, 1.0, 0.5], [4, 0.35, 0.12], [9.2, 0.12, 0.06]], 0.5, 0.003);
+    strike(ctx, out, f, t, [[1, 1.0, 0.75], [3.0, 0.28, 0.24], [6.1, 0.10, 0.10], [9.8, 0.04, 0.05]], 0.5, { f: 1500, level: 0.35, dur: 0.02 });
   }
-  voiceMarimba.step = 0.28;
+  voiceMarimba.step = 0.3;
+  voiceMarimba.room = 0.4; voiceMarimba.tail = 0.9;
 
   // ブザー：クイズの不正解音風「ブー」（低いのこぎり波）。1鈴＝ブー、2鈴＝ブーブー、3鈴＝ブーブーブー。
   function voiceBuzzer(ctx, out, f, t) {
@@ -706,12 +901,14 @@
   voiceBuzzer.step = 0.6;
 
   const VOICES = {
-    deskbell: voiceDeskBell, timer: voiceTimer, alarm: voiceAlarm, school: voiceSchool, doorbell: voiceDoorbell, chime: voiceChime,
+    deskbell: deskBell('deskbell'), deskbell2: deskBell('deskbell2'), deskbell3: deskBell('deskbell3'), timer: voiceTimer, alarm: voiceAlarm, school: voiceSchool, doorbell: voiceDoorbell, chime: voiceChime,
     bell: voiceBell, gong: voiceGong, marimba: voiceMarimba, beep: voiceBeep, buzzer: voiceBuzzer,
   };
-  const ORDER = ['deskbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const ORDER = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
   const LABELS = {
-    deskbell: { ja: '卓上ベル', en: 'Desk bell' },
+    deskbell: { ja: '卓上ベル1', en: 'Desk bell 1' },
+    deskbell2: { ja: '卓上ベル2', en: 'Desk bell 2' },
+    deskbell3: { ja: '卓上ベル3', en: 'Desk bell 3' },
     timer:    { ja: 'タイマー', en: 'Timer' },
     alarm:    { ja: '目覚まし', en: 'Alarm' },
     school:   { ja: '学校チャイム', en: 'School bell' },
@@ -786,15 +983,23 @@
     const voice = VOICES[soundName] || VOICES[DEFAULT];
     const seq = (voice.seq && voice.seq[bellType]) || SEQ[bellType]; // 音色独自のメロディがあればそれを使う
     if (!seq) return;
+    if (voice.prepare) voice.prepare(c);
+    const nodes = [];
     const master = c.createGain();
     master.gain.value = volume;
     master.connect(c.destination);
+    if (voice.room && c.createConvolver) { // 部屋の響きを薄く足す
+      const wet = c.createGain(), conv = c.createConvolver();
+      wet.gain.value = voice.room; conv.buffer = room(c);
+      master.connect(conv).connect(wet).connect(c.destination);
+      nodes.push(wet, conv);
+    }
     const step = (voice.step || STEP) * gap; // 音色ごとの基準間隔 × 利用者の倍率
     let t = c.currentTime + 0.02;
     for (const f of seq) { if (f) voice(c, master, f * pitch, t); t += step; } // 0 は休符。ピッチ倍率を適用
     // 後始末（master ノードのリーク防止）
-    const ms = (seq.length * step + 2.5) * 1000;
-    try { setTimeout(() => { try { master.disconnect(); } catch (_) {} }, ms); } catch (_) {}
+    const ms = (seq.length * step + (voice.tail || 1) + 1.5) * 1000;
+    try { setTimeout(() => { try { [master, ...nodes].forEach((n) => n.disconnect()); } catch (_) {} }, ms); } catch (_) {}
   }
 
   // ベルを鳴らす。suspended なら resume の完了を待ってから鳴らす（iOS 対策の肝）。
@@ -811,7 +1016,7 @@
     } catch (_) { go(); }
   }
 
-  const api = { VOICES, ORDER, LABELS, SEQ, DEFAULT, unlock, ring, running, setVolume, setPitch, setGap, interval };
+  const api = { playInto, VOICES, ORDER, LABELS, SEQ, DEFAULT, unlock, ring, running, setVolume, setPitch, setGap, interval };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.Bell = api;
 })(typeof window !== 'undefined' ? window : null);
@@ -1336,12 +1541,306 @@
 
 </script>
 <script>
+/* ==== inlined: program.js ==== */
+// プログラム（講演者と時間の一覧）の読み取り。貼り付けた表・CSV・「10:00-10:40 山田太郎」のような文を行の配列にする。
+// 画面にも保存にも触れない純粋な処理だけ。推測した所・読めなかった所は notes に残し、黙って捨てない。
+//   行 = { use, kind: 'talk'|'break', start: 0時からの分|null, name, title, talk, qa, w1, w2（分）, notes: [], raw }
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Program = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const MAX_ROWS = 200, MAX_MIN = 600;
+  const BREAK = /^(休憩|昼休み|昼食|ランチ|コーヒー|ティー|お茶|受付|開場|写真撮影|集合写真|懇親会|(coffee|tea|lunch|short)?\s*break\b|lunch\b|coffee\b|registration\b|group photo|photo\b|banquet\b)/i;
+  // 休憩の語と、そのつなぎの語だけでできていれば確かに休憩。ほかの語が続く（"Lunch seminar by ..."）なら確認を促す
+  const BREAK_WORDS = /休憩|昼休み|昼食|ランチ|コーヒー|ティー|お茶|受付|開場|写真撮影|集合写真|懇親会|ブレイク|ブレーク|タイム|時間|開始|\b(?:coffee|tea|lunch|short|break|registration|group|photo|banquet|time|and|with)\b|\([^)]*\)|[\d\s・/&+,、と:-]/gi;
+  const norm = (s) => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const DASH = '[-‐‑–—−~〜→]';
+  const CLOCK = '(?:(?:午前|午後|am|pm)\\s*)?\\d{1,2}(?::\\d{2}(?::00)?|時(?:\\d{1,2}分|半)?)(?:\\s*(?:am|pm|a\\.m\\.|p\\.m\\.))?';
+  const RE_CLOCK = new RegExp(`^${CLOCK}$`, 'i');
+  const RE_RANGE = new RegExp(`^(${CLOCK})\\s*${DASH}\\s*(${CLOCK})?$`, 'i');
+  const RE_LEAD = new RegExp(`^(${CLOCK})(?:\\s*${DASH}\\s*(${CLOCK}))?(?=[\\s:、,|]|$)`, 'i');
+
+  function clock(text) { // '10:30' → 630。時刻でなければ null
+    const s = norm(text);
+    if (!RE_CLOCK.test(s)) return null;
+    const m = s.match(/(\d{1,2})(?::(\d{2})|時(?:(\d{1,2})分|(半))?)/);
+    let h = Number(m[1]);
+    const min = Number(m[2] || m[3] || (m[4] ? 30 : 0));
+    if (/午後|p\.?m/i.test(s) && h < 12) h += 12;
+    if (/午前|a\.?m/i.test(s) && h === 12) h = 0;
+    return h > 24 || min > 59 ? null : h * 60 + min;
+  }
+  function range(text) { // '10:00-10:40' / '10:00' → [開始, 終了|null]
+    const s = norm(text), one = clock(s);
+    if (one !== null) return [one, null];
+    const m = s.match(RE_RANGE);
+    if (!m) return null;
+    const a = clock(m[1]), b = m[2] ? clock(m[2]) : null;
+    return a === null || (m[2] && b === null) ? null : b === null ? [a, null] : span(a, b, m[1], m[2]);
+  }
+  // 開始と終了の片方にしか午前・午後がない（"1:00-1:40 PM"）、または正午をまたぐ（"11:30-1:00"）時に、もう片方を補う
+  function span(a, b, ta, tb) {
+    const mark = (s) => /午前|午後|[ap]\.?m/i.test(norm(s));
+    if (b <= a && !mark(tb) && b + 720 > a && b < 720) return [a, b + 720];
+    if (b >= 720 && mark(tb) && !mark(ta) && a + 720 < b) return [a + 720, b];
+    return [a, b];
+  }
+  function minutes(text) { // '30' '30分' '5分前' → 30 / 5
+    const m = norm(text).match(/^(\d+(?:\.\d+)?)\s*(?:分間|分|minutes?|mins?|m|')?\.?\s*(?:前|before)?$/i);
+    return m && Number(m[1]) <= MAX_MIN ? Number(m[1]) : null;
+  }
+  function pair(text) { // '30+10' → [30, 10]
+    const m = norm(text).match(/^(\d+(?:\.\d+)?)\s*分?\s*\+\s*(\d+(?:\.\d+)?)\s*分?$/);
+    return m && Number(m[1]) <= MAX_MIN && Number(m[2]) <= MAX_MIN ? [Number(m[1]), Number(m[2])] : null;
+  }
+
+  // 区切り付きの表を読む（"..." の中の区切りと改行にも対応）
+  function cells(text, sep) {
+    const rows = [[]];
+    let cur = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') quoted = false; else cur += c;
+      } else if (c === '"' && cur === '') quoted = true;
+      else if (c === sep) { rows[rows.length - 1].push(cur); cur = ''; }
+      else if (c === '\n') { rows[rows.length - 1].push(cur); cur = ''; rows.push([]); }
+      else cur += c;
+    }
+    rows[rows.length - 1].push(cur);
+    return rows.map((r) => r.map(norm));
+  }
+  // 空白区切りの1行を、先頭の時刻・名前・末尾の数字の並びに分ける（"John Smith" を割らない）
+  function loose(line) {
+    let s = norm(line);
+    const lead = s.match(RE_LEAD);
+    if (lead) s = s.slice(lead[0].length).trim();
+    const tail = [];
+    for (let m; (m = s.match(/^(.*?)(?:^|\s)(\d+(?:\.\d+)?\s*分?\s*\+\s*\d+(?:\.\d+)?\s*分?|\d+(?:\.\d+)?\s*(?:分間|分前|分|min)?)$/i));) { tail.unshift(m[2]); s = m[1].trim(); }
+    const no = tail.length && s.match(/^\d+[.)]?\s+(.*)$/); // 先頭の通し番号
+    if (no) s = no[1];
+    return { lead: lead ? lead[0] : '', name: s.replace(/^[:|・、,]\s*/, ''), tail };
+  }
+  // 時間として釣り合う値か（枠が 40 分なのに 1 分や 101 分なら、番号や部屋の名前とみる）
+  const fits = (min, slot) => slot === null || (min <= slot && min * 3 >= slot);
+  // "10:00-10:40 Session 1" の 1 のように、末尾の数字が枠と釣り合わなければ名前に戻す
+  function tidy(l, slot, sure) {
+    const ok = (x) => x === undefined || !/^\d+(\.\d+)?$/.test(x) || fits(Number(x), slot) || (!sure && Number(x) >= 5);
+    let k = 0;
+    while (!ok(l.tail[k])) k++;
+    return { cells: [l.lead, [l.name, ...l.tail.slice(0, k)].join(' ').trim(), ...l.tail.slice(k)], moved: k > 0 };
+  }
+
+  const HEAD = [
+    ['start', /^(開始|開始時刻|開始時間|時刻|start|starttime|from|begin)$/],
+    ['end', /^(終了|終了時刻|終了時間|end|endtime|to|until)$/],
+    ['time', /^(時間|日時|time|schedule)$/],
+    ['name', /^(講演者|講演者名|発表者|発表者名|登壇者|氏名|名前|お名前|speaker|speakers|name|presenter)$/],
+    ['title', /^(題目|講演題目|タイトル|講演タイトル|演題|内容|title|talktitle)$/],
+    ['talk', /^(講演|発表|講演時間|発表時間|持ち時間|所要時間|分|talk|talktime|duration|minutes|min|length)$/],
+    ['qa', /^(質疑|質疑応答|質疑時間|質問|討論|q&a|qa|questions|discussion)$/],
+    ['w1', /^(予鈴|予鈴1|ベル|warn|warn1|warning|warning1)$/],
+    ['w2', /^(予鈴2|warn2|warning2)$/],
+    ['b1', /^(第?1鈴|第?一鈴|1stbell|bell1)$/], // 1〜3鈴は「開始から何分」。2鈴＝講演終了、3鈴＝質疑終了
+    ['b2', /^(第?2鈴|第?二鈴|2ndbell|bell2)$/],
+    ['b3', /^(第?3鈴|第?三鈴|3rdbell|bell3)$/],
+  ];
+  function header(row, strict) { // strict：1行を空白で割ったもの。文の中の from・to などを見出しと間違えないよう、全部が見出しの語の時だけ
+    const map = {};
+    if (!strict && row.some((c) => range(c) || minutes(c) !== null)) return null; // 時刻や数字がある行は見出しではない
+    let other = 0;
+    row.forEach((c, i) => {
+      const k = c.toLowerCase().replace(/[(\[][^)\]]*[)\]]/g, '').replace(/[\s_.:]/g, '');
+      const hit = HEAD.find(([, re]) => re.test(k));
+      if (hit && map[hit[0]] === undefined) map[hit[0]] = i;
+      if (!hit && k) other++;
+    });
+    return Object.keys(map).length >= 2 && !(strict && other) ? map : null;
+  }
+
+  function byHeader(row, map) {
+    const it = { nums: {}, notes: [] };
+    const get = (k) => (map[k] === undefined ? '' : row[map[k]] || '');
+    const bad = () => { if (!it.notes.includes('cell')) it.notes.push('cell'); };
+    it.name = get('name'); it.title = get('title');
+    for (const k of ['time', 'start']) {
+      const v = get(k), r = v && range(v);
+      if (r) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
+      else if (k === 'time' && minutes(v) !== null) it.nums.talk = minutes(v);
+      else if (v) bad();
+    }
+    if (get('end')) { const e = clock(get('end')); if (e === null) bad(); else if (it.start === undefined) it.end = e; else [it.start, it.end] = span(it.start, e, get('start') || get('time'), get('end')); }
+    for (const k of ['talk', 'qa', 'w1', 'w2', 'b1', 'b2', 'b3']) {
+      const v = get(k);
+      if (!v || /^[-–—ー]$/.test(v)) continue;
+      const p = k === 'talk' && pair(v), two = k === 'w1' && v.split(/[,、\/・]/).map(minutes);
+      if (p) { it.nums.talk = p[0]; it.nums.qa = p[1]; }
+      else if (two && two.length === 2 && !two.includes(null)) { it.nums.w1 = two[0]; it.nums.w2 = two[1]; }
+      else if (minutes(v) !== null) it.nums[k] = minutes(v);
+      else bad();
+    }
+    const n = it.nums;
+    if (n.b2 !== undefined) {
+      if (n.talk === undefined) n.talk = n.b2;
+      if (n.b3 !== undefined && n.qa === undefined) { if (n.b3 >= n.b2) n.qa = n.b3 - n.b2; else bad(); }
+    }
+    if (n.b1 !== undefined && n.w1 === undefined) { if (n.talk !== undefined && n.b1 <= n.talk) n.w1 = n.talk - n.b1; else bad(); }
+    return it;
+  }
+  function byGuess(row) {
+    const it = { nums: {}, notes: [], name: '', title: '' };
+    const list = row.filter(Boolean);
+    const texts = [];
+    let nums = [], pre = 0; // pre：名前より前にある数字の個数
+    list.forEach((c, i) => {
+      const r = range(c), p = pair(c), m = minutes(c);
+      if (r && it.start === undefined) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
+      else if (r && r[1] === null && it.end === undefined) it.end = r[0];
+      else if (p) nums.push(...p);
+      else if (m !== null) {
+        const serial = !texts.length && i === 0 && Number.isInteger(m) && list.slice(1).some((x) => minutes(x) === null && !range(x) && !pair(x));
+        if (!serial) nums.push(m);
+      } else { if (!texts.length) pre = nums.length; texts.push(c); }
+    });
+    if (pre === 1 && texts.length) { if (nums.length > 1) nums = nums.slice(1); else it.pre = nums[0]; } // 名前の後にも数字があれば、前の数字は通し番号
+    it.name = texts[0] || ''; it.title = texts.slice(1).join(' ');
+    ['talk', 'qa', 'w1', 'w2'].forEach((k, i) => { if (nums[i] !== undefined) it.nums[k] = nums[i]; });
+    if (nums.length > 4) it.notes.push('cell');
+    return it;
+  }
+
+  // common = { qa, w1, w2 }：書かれていない時に使う値（分）
+  function parse(text, common) {
+    const src = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const lines = src.split('\n').filter((l) => l.trim());
+    const most = (sep) => lines.filter((l) => l.includes(sep)).length * 2 > lines.length;
+    const rows = (src.includes('\t') ? cells(src, '\t') : most(',') ? cells(src, ',') : lines.map((l) => null))
+      .map((r, i) => (r === null ? { loose: loose(lines[i]), words: norm(lines[i]).split(' '), raw: norm(lines[i]) } : { cells: r, words: r, raw: r.filter(Boolean).join(' | ') }))
+      .filter((r) => r.raw);
+    const plain = !src.includes('\t') && !most(',');
+    let map = null;
+    const found = [];
+    const startOf = (r) => { const l = r && r.loose && range(r.loose.lead); return l || null; };
+    rows.forEach((r, i) => {
+      if (!r.loose) return;
+      const a = startOf(r), b = startOf(rows[i + 1]), sure = !!a && a[1] !== null;
+      let slot = !a ? null : sure ? a[1] - a[0] : b ? b[0] - a[0] : null;
+      if (slot !== null && (slot <= 0 || slot > MAX_MIN)) slot = null;
+      const x = tidy(r.loose, slot, sure);
+      r.cells = x.cells; r.moved = x.moved;
+    });
+    for (const r of rows) {
+      const h = header(r.words, plain);
+      if (h) { map = plain ? null : h; if (!plain || !Object.keys(h).some((k) => /^b\d|^w/.test(k))) continue; else { found.push({ r, it: { nums: {}, notes: ['cell'], name: r.raw, title: '' } }); continue; } }
+      const it = map ? byHeader(r.cells, map) : byGuess(r.cells);
+      if (r.moved) it.notes.push('num');
+      found.push({ r, it });
+    }
+    // 時刻の後・名前の前の数字が 1, 2, 3… と並ぶなら通し番号
+    const pre = found.filter(({ it }) => it.pre !== undefined).map(({ it }) => it);
+    const serial = pre.length > 1 && pre.every((it, i) => i === 0 || it.pre === pre[i - 1].pre + 1);
+    const items = found.slice(0, MAX_ROWS).map(({ r, it }, i) => {
+      const n = it.nums, notes = it.notes;
+      const label = it.name || it.title;
+      let kind = 'talk';
+      if (BREAK.test(label)) {
+        const more = label.replace(BREAK_WORDS, '') !== '';
+        if (!more || /休憩|昼休み|\bbreak\b/i.test(label)) kind = 'break';
+        if (more) notes.push('kind');
+      }
+      const start = it.start === undefined ? null : it.start;
+      const next = found[i + 1] && found[i + 1].it.start;
+      let slot = null, guessed = false; // その枠の長さ：終了時刻、なければ次の行の開始時刻から
+      if (start !== null && it.end !== undefined) slot = it.end - start;
+      else if (start !== null && next !== undefined) { slot = next - start; guessed = true; }
+      if (slot !== null && (slot <= 0 || slot > MAX_MIN)) slot = null;
+      if (it.pre !== undefined && (serial || !fits(it.pre, slot))) delete n.talk;
+      const out = { use: true, kind, start, name: it.name, title: it.title, talk: null, qa: 0, w1: 0, w2: 0, notes, raw: r.raw };
+      if (kind === 'break') {
+        if (!out.name) { out.name = out.title; out.title = ''; }
+        out.talk = n.talk !== undefined ? n.talk + (n.qa || 0) : slot;
+      } else {
+        out.qa = n.qa !== undefined ? n.qa : common.qa;
+        if (n.talk !== undefined) {
+          out.talk = n.talk;
+          if (n.qa === undefined && slot !== null) out.qa = Math.max(0, Math.min(out.qa, slot - n.talk)); // 一律の質疑は、枠に入る分だけ
+        }
+        else if (slot !== null) {
+          if (n.qa === undefined && slot <= out.qa) out.qa = 0;
+          out.talk = slot > out.qa ? slot - out.qa : null;
+        }
+        out.w1 = n.w1 !== undefined ? n.w1 : common.w1;
+        out.w2 = n.w2 !== undefined ? n.w2 : common.w2;
+        if ((n.w1 !== undefined && out.talk && n.w1 >= out.talk) || (n.w2 !== undefined && out.talk && n.w2 >= out.talk)) notes.push('warn');
+      }
+      if (out.talk !== null && !(out.talk > 0)) out.talk = null;
+      if (out.talk === null) { out.use = false; notes.push('noTime'); }
+      else if (n.talk === undefined && guessed) notes.push('guess');
+      if (out.use && slot !== null && out.talk + out.qa > slot) notes.push('over');
+      if (out.use && kind === 'talk' && out.talk < 3) notes.push('short');
+      if (out.use && !label) notes.push('noName');
+      return out;
+    });
+    return { items, dropped: Math.max(0, found.length - MAX_ROWS) };
+  }
+
+  // 保存・編集された行を、使える値だけにそろえる
+  function clean(list) {
+    if (!Array.isArray(list)) return [];
+    const num = (v, lo) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(MAX_MIN, v)) : 0);
+    const str = (v) => (typeof v === 'string' ? Array.from(v.trim()).slice(0, 120).join('') : '');
+    return list.filter((x) => x && typeof x === 'object' && num(x.talk, 0) > 0).slice(0, MAX_ROWS).map((x) => {
+      const rest = x.kind === 'break';
+      return { kind: rest ? 'break' : 'talk', start: Number.isInteger(x.start) && x.start >= 0 && x.start <= 1500 ? x.start : null,
+        name: str(x.name), title: str(x.title), talk: num(x.talk, 0), qa: rest ? 0 : num(x.qa, 0), w1: rest ? 0 : num(x.w1, 0), w2: rest ? 0 : num(x.w2, 0) };
+    });
+  }
+  // 直した一覧 rows の中で、前の一覧 old の at 番目にあたる位置。別のプログラムなら null
+  function locate(old, at, rows) {
+    const talks = (l) => l.filter((x) => x.kind === 'talk' && x.name);
+    const a = talks(old), b = talks(rows), known = new Set(a.map((x) => x.name));
+    const same = b.filter((x) => known.has(x.name)).length;
+    if (!same || same * 2 < Math.min(a.length, b.length)) return null;
+    if (at < 0) return -1;
+    const cur = old[at], is = (x) => x.kind === cur.kind && x.name === cur.name;
+    if (cur) {
+      let i = rows.findIndex((x) => is(x) && x.start === cur.start);
+      if (i < 0 && rows.filter(is).length === 1) i = rows.findIndex(is);
+      if (i >= 0) return i;
+    }
+    return Math.min(at, rows.length);
+  }
+  const hm = (min) => (min === null || min === undefined ? '' : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`);
+
+  // CSV ファイルの文字コード：UTF-8、だめなら Windows の Excel が出す Shift_JIS。xlsx なら null
+  function decode(bytes) {
+    if (bytes[0] === 0x50 && bytes[1] === 0x4B) return null;
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('shift_jis').decode(bytes); }
+  }
+
+  return { parse, clean, locate, clock, hm, decode, MAX_ROWS };
+});
+
+</script>
+<script>
 const I18N = {
   ja: {
-    start: '開始 / 再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
+    start: '開始', resume: '再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
+    lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示',
+    rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
+    progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
+    progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
+    progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
+    progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
+    progFound: (n, bad) => (n ? `${n} 件を読み取りました。` : '読み取れる行がありませんでした。') + (bad ? `確認が必要な行が ${bad} 件あります（橙色の説明を見てください）。` : n ? '内容を確かめて「使う」を押してください。' : ''),
+    progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
+    progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません', num: '末尾の数字は、枠の長さと合わないので名前の一部とみなしました', over: '講演と質疑の合計が、次の予定に食い込みます', short: '時間が短すぎないか確かめてください', kind: '講演か休憩か確かめてください' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
     roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
     roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
@@ -1360,10 +1859,19 @@ const I18N = {
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
   en: {
-    start: 'Start / Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
+    start: 'Start', resume: 'Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
+    lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device',
+    rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
+    progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
+    progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
+    progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
+    progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
+    progFound: (n, bad) => (n ? `Found ${n}. ` : 'No readable rows. ') + (bad ? `${bad} row(s) need a look (see the notes in orange).` : n ? 'Check them, then press “Use”.' : ''),
+    progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
+    progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name', num: 'The last number does not fit the slot, so it was kept as part of the name', over: 'Talk plus Q&A runs into the next item', short: 'Very short: please check the time', kind: 'Please check whether this is a talk or a break' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
     roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
     roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
@@ -1391,6 +1899,10 @@ let lang = 'ja';
 let blinkOn = false;
 let lastPresetsSig = null;
 let segClickAt = 0, segShown = null, phaseShown = ''; // 質疑へ／講演に戻す ボタンの連打よけ
+let program = { items: [], at: 0 }; // 取り込んだプログラムと、今の番号
+let own = {}; // プログラムを使わない時の、利用者自身の時間設定
+const OWN = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
+function keepOwn() { for (const k of OWN) own[k] = state[k]; }
 let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
@@ -1400,12 +1912,13 @@ function load() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
   TimerCore.applyConfig(state, raw);
+  keepOwn();
   if (typeof raw.soundOn === 'boolean') soundOn = raw.soundOn;
   lang = state.lang;
 }
 function save() {
   const out = { soundOn };
-  for (const k of TimerCore.CONFIG_KEYS) out[k] = state[k];
+  for (const k of TimerCore.CONFIG_KEYS) out[k] = k in own ? own[k] : state[k];
   try { localStorage.setItem(LS_KEY, JSON.stringify(out)); } catch (_) {}
 }
 
@@ -1420,6 +1933,7 @@ function ring(type) { bellEvent = { id: bellEvent.id + 1, type, at: Date.now() }
 // サーバ不要＝Pages／オフラインでも動く。単一ファイル版（file://）では display.html が無いのでボタンを隠す。
 const displayBc = ('BroadcastChannel' in window && location.protocol !== 'file:') ? new BroadcastChannel('seminar-timer-local') : null;
 const tabId = Math.random();
+let displayWin = null; // 🖥 で開いた表示ウィンドウ
 let entered = false; // 最初の画面で役割を選んだか
 let bellEvent = { id: Date.now(), type: null, at: 0 }; // 別の端末の表示画面が、id の変化で1回だけ鳴らす
 function snapshot() { return { ...state, bellEvent, serverTime: Date.now() }; }
@@ -1433,7 +1947,7 @@ if (displayBc) {
     if (m.type === 'hello') publishState();
     else if (m.type === 'cmd' && m.cmd && typeof m.cmd === 'object') cmd(m.cmd);
   };
-  $('btnDisplayWin').onclick = () => { window.open('display.html?local', 'seminar-timer-display'); };
+  $('btnDisplayWin').onclick = () => { displayWin = window.open('display.html?local', 'seminar-timer-display'); renderLink(); };
 } else {
   $('btnDisplayWin').style.display = 'none';
 }
@@ -1443,6 +1957,7 @@ function cmd(obj) {
   const r = TimerCore.applyCommand(state, obj);
   if (!r.ok) return;
   for (const b of r.bells) ring(b);
+  if (obj.action === 'set' && !program.items.length) keepOwn();
   if (r.persist) save();
   saveSession();
   render();
@@ -1510,8 +2025,9 @@ function renderLink() {
   s.className = ok ? 'linkok' : 'linkng';
   const b = $('btnLink');
   b.textContent = !link ? '📡' : ok ? '📡 ' + n : '📡 ⚠';
+  b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: d.lbLink }));
   b.classList.toggle('on', ok);
-  document.body.classList.toggle('linked', !!link);
+  document.body.classList.toggle('linked', !!link || !!(displayWin && !displayWin.closed)); // 時計は別の画面に出ている＝手元は操作を広く
   $('linkBell').textContent = state.ipadBell ? d.linkBellOn : d.linkBellOff;
 }
 Link.every(3000, () => { sendLink(); renderLink(); if (state.phase !== 'idle') saveSession(); });
@@ -1538,6 +2054,15 @@ function fmt(sec) {
 }
 
 // メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
+// プログラムから：講演者と題目（休憩中は次の講演者）
+function showWho(st, en) {
+  const el = $('who'), key = JSON.stringify([st.kind, st.speaker, st.title, en]);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key; el.textContent = '';
+  const next = st.kind === 'break' ? (en ? 'Next: ' : '次：') : '';
+  if (st.speaker || st.title) { const b = document.createElement('b'); b.textContent = next + (st.speaker || st.title); el.append(b); }
+  if (st.speaker && st.title) { const s = document.createElement('span'); s.textContent = st.title; el.append(s); }
+}
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
@@ -1557,7 +2082,8 @@ function render() {
   if (window.Bell) { Bell.setVolume(st.volume); Bell.setPitch(st.pitch); Bell.setGap(st.bellGap); }
   const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
   const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
-  const bigSec = scopeTotal ? totalRem : st.remainingSec;
+  const rest = st.kind === 'break'; // 休憩：次の講演までのカウントダウン。0 で止め、赤くしない
+  const bigSec = rest ? Math.max(0, st.remainingSec) : scopeTotal ? totalRem : st.remainingSec;
   const { over, body } = fmt(bigSec);
   $('clock').innerHTML = (over ? '<span class="sign">+</span>' : '') + body;
   $('clock').classList.toggle('long', body.length > 5);
@@ -1565,12 +2091,14 @@ function render() {
   // 色：緑→黄（予鈴以下・講演のみ）→赤（超過）
   const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60; // 質疑は残り60秒で黄
   const disp = $('display'); disp.classList.remove('warn', 'over');
-  if (scopeTotal && st.segment === 'talk') { if (st.remainingSec <= 0) disp.classList.add('over'); }
+  disp.classList.toggle('rest', rest);
+  if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') { if (st.remainingSec <= 0) disp.classList.add('over'); }
   else if (st.remainingSec <= 0) disp.classList.add('over');
   else if (warnSec > 0 && st.remainingSec <= warnSec) disp.classList.add('warn');
 
   const hasQa = st.qaSec > 0;
-  document.querySelector('#segment .badge').textContent = st.segment === 'qa' ? d.qa : d.talk;
+  document.querySelector('#segment .badge').textContent = rest ? d.rest : st.segment === 'qa' ? d.qa : d.talk;
+  showWho(st, en);
 
   const totalEl = $('total');
   if (hasQa && st.segment === 'talk') {
@@ -1579,12 +2107,12 @@ function render() {
     totalEl.style.visibility = 'visible';
   } else totalEl.style.visibility = 'hidden';
 
-  $('status').textContent = st.phase === 'running' ? (st.remainingSec < 0 ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
+  $('status').textContent = st.phase === 'running' && rest ? (st.remainingSec <= 0 ? d.restOver : '') : st.phase === 'running' ? (st.remainingSec < 0 ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
 
   const endEl = $('endtime');
-  if (st.phase === 'running') {
+  if (st.phase === 'running' && !(rest && st.remainingSec <= 0)) {
     const end = new Date(Date.now() + totalRem * 1000);
-    endEl.textContent = (en ? 'Ends ~ ' : '終了予定 ') + String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
+    endEl.textContent = (rest ? (en ? 'Resumes ~ ' : '再開予定 ') : en ? 'Ends ~ ' : '終了予定 ') + String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
     endEl.style.visibility = 'visible';
   } else endEl.style.visibility = 'hidden';
 
@@ -1594,12 +2122,13 @@ function render() {
     msg.classList.add('show');
   } else msg.classList.remove('show');
   if (msgFit !== st.message + st.phase) { msgFit = st.message + st.phase; fitMessage(); }
+  document.querySelectorAll('#quickMsgs button').forEach((b) => b.classList.toggle('active', b.textContent === st.message)); // もう一度押すと消える
   $('msgActive').textContent = st.message ? (en ? 'Showing: ' : '表示中: ') + st.message : '';
 
   // 操作部の状態
   const running = st.phase === 'running';
   const pp = $('btnPlayPause');
-  pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + d.start);
+  pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + (st.phase === 'paused' ? d.resume : d.start));
   pp.classList.toggle('primary', !running); pp.classList.toggle('muted', running);
   $('btnReset').disabled = running;            // 進行中はリセット不可
   const inQa = st.segment === 'qa';
@@ -1612,7 +2141,9 @@ function render() {
   tq.classList.toggle('primary', !inQa); tq.classList.toggle('muted', inQa);
   tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
   const nx = $('btnNext'), armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
-  nx.textContent = armed ? d.nextSure : d.next;
+  const after = program.items[program.at + 1];
+  nx.textContent = armed ? d.nextSure : !program.items.length ? d.next : !after ? d.nextEnd : after.kind === 'break' ? d.nextBreak : d.next;
+  renderProgram();
   nx.classList.toggle('confirm', armed);
   nx.disabled = st.phase === 'idle';
   $('btnAutoQa').textContent = st.autoQa ? d.autoQaOn : d.autoQaOff;
@@ -1644,6 +2175,7 @@ function render() {
 
 // ---- i18n 適用（言語非依存テキストの差し込み＋言語依存ボタン）----
 function applyLang() {
+  if (!$('progBox').hidden) setTimeout(renderDraft, 0);
   const d = t();
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
@@ -1658,7 +2190,7 @@ function applyLang() {
 }
 function buildQuick() {
   const wrap = $('quickMsgs'); wrap.innerHTML = '';
-  t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd({ action: 'message', text }); wrap.appendChild(b); });
+  t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd(state.message === text ? { action: 'clearMessage' } : { action: 'message', text }); wrap.appendChild(b); });
 }
 function buildBellSounds() {
   const wrap = $('bellSounds'); if (!wrap || !window.Bell) return;
@@ -1731,7 +2263,8 @@ function doNext() {
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
-  cmd({ action: 'reset' });
+  if (!program.items.length) { cmd({ action: 'reset' }); if (state.kind === 'break' || state.speaker || state.title) loadOwn(); return; }
+  goProgram(program.at + 1);
 }
 $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
@@ -1797,6 +2330,7 @@ $('langEn').onclick = () => setLang('en');
 document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
 document.addEventListener('keydown', (e) => {
   if (!$('overlay').classList.contains('hidden')) { if (resumed && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
+  if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
   if (e.repeat && /^(Space|Key[RQTN])$/.test(e.code) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return; } // 押しっぱなしで開始と停止を繰り返さない
@@ -1817,6 +2351,139 @@ document.addEventListener('keydown', (e) => {
   }
   if (handled) e.preventDefault();
 });
+
+// ---- プログラム（program.js が読み取る）。一覧はこの端末にだけ保存し、表示側には今の1件の名前だけを送る ----
+const LS_PROG = 'seminar-timer-program';
+function saveProgram() { try { localStorage.setItem(LS_PROG, JSON.stringify(program)); } catch (_) {} }
+function loadProgram() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(LS_PROG)); } catch (_) {}
+  program.items = Program.clean(raw && raw.items);
+  program.at = raw && Number.isInteger(raw.at) ? Math.max(-1, Math.min(program.items.length, raw.at)) : 0;
+  if (program.items.length && state.phase === 'idle') goProgram(program.at);
+}
+// 表示する名前：講演ならその人、休憩なら次に話す人
+function nameAt(i, kind) { return (kind === 'break' ? program.items.slice(i + 1).find((x) => x.kind === 'talk') : program.items[i]) || {}; }
+function loadOwn() { cmd({ action: 'load', kind: 'talk', talkMin: own.talkSec / 60, qaMin: own.qaSec / 60, talkWarnMin: own.talkWarnSec / 60, talkWarn2Min: own.talkWarn2Sec / 60 }); }
+// i 番目を待機状態にする（最後の次は「プログラム終了」）
+function goProgram(i) {
+  program.at = Math.max(0, Math.min(program.items.length, i));
+  saveProgram();
+  const it = program.items[program.at];
+  if (state.phase !== 'idle') cmd({ action: 'reset' });
+  if (!it) { loadOwn(); return; }
+  const who = nameAt(program.at, it.kind);
+  cmd({ action: 'load', kind: it.kind, speaker: who.name, title: who.title, talkMin: it.talk, qaMin: it.qa, talkWarnMin: it.w1, talkWarn2Min: it.w2 });
+}
+// 休憩中に、次の行の開始時刻までの残り（秒）。書かれていない・過ぎた・遠すぎる時は 0
+function untilNext() {
+  const next = program.items[program.at + 1];
+  if (state.kind !== 'break' || state.phase === 'idle' || !next || next.start === null) return 0;
+  const at = new Date(); at.setHours(0, next.start, 0, 0);
+  const sec = Math.round((at - Date.now()) / 1000);
+  return sec > 0 && sec <= 3 * 3600 ? sec : 0;
+}
+function renderProgram() {
+  const d = t(), n = program.items.length, it = program.items[program.at], idle = state.phase === 'idle';
+  $('progPrev').hidden = $('progSkip').hidden = !n;
+  $('progPrev').style.display = $('progSkip').style.display = n ? '' : 'none';
+  $('progPrev').disabled = !idle || program.at <= 0;
+  $('progSkip').disabled = !idle || program.at >= n;
+  const times = it && (it.qa ? `${it.talk}+${it.qa}` : `${it.talk}`) + d.minU;
+  $('progOpen').textContent = !n ? d.progNone : program.at < 0 ? `📋 0/${n}` : !it ? `📋 ${d.progDone}` : `📋 ${program.at + 1}/${n}　${it.kind === 'break' ? it.name || d.rest : it.name || it.title || d.talk}（${times}）`;
+  const left = untilNext();
+  $('progAlign').hidden = !left || Math.abs(left - Math.max(0, state.remainingSec)) < 5;
+  if (left) $('progAlign').textContent = d.progAlign(Program.hm(program.items[program.at + 1].start));
+}
+$('progAlign').onclick = () => { const left = untilNext(); if (left) cmd({ action: 'adjust', deltaSec: left - Math.max(0, state.remainingSec) }); };
+$('progPrev').onclick = () => { if (state.phase === 'idle') goProgram(program.at - 1); };
+$('progSkip').onclick = () => { if (state.phase === 'idle') goProgram(program.at + 1); };
+
+let draft = [], draftDirty = false;
+$('progOpen').onclick = () => {
+  draft = program.items.map((x, i) => ({ ...x, use: true, notes: [], raw: '', cur: i === program.at }));
+  draftDirty = false;
+  const m = (s) => Math.round(s / 6) / 10;
+  if ($('progQa').value === '') { $('progQa').value = m(own.qaSec); $('progW1').value = m(own.talkWarnSec); $('progW2').value = m(own.talkWarn2Sec); }
+  $('progNote').textContent = '';
+  $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
+  $('progBox').hidden = false; modal(); renderDraft();
+};
+function closeProgram(force) {
+  if (!force && draftDirty && !window.confirm(t().progLost())) return;
+  $('progBox').hidden = true; modal();
+}
+$('progClose').onclick = () => closeProgram();
+function readProgram(text) {
+  const v = (id) => Math.max(0, Math.min(600, Number($(id).value) || 0)), d = t();
+  const r = Program.parse(text, { qa: v('progQa'), w1: v('progW1'), w2: v('progW2') });
+  const bad = r.items.filter((x) => x.notes.length).length;
+  note(d.progFound(r.items.filter((x) => x.use).length, bad) + (r.dropped ? ' ' + d.progDropped(r.dropped) : ''), bad || r.dropped || !r.items.length);
+  if (!r.items.length) return; // 今ある一覧は残す
+  draft = r.items; draftDirty = true; renderDraft();
+}
+function note(text, bad) { $('progNote').textContent = text; $('progNote').className = bad ? 'bad' : ''; }
+$('progRead').onclick = () => readProgram($('progText').value);
+$('progFile').onclick = () => $('progFileIn').click();
+$('progFileIn').onchange = async () => {
+  const f = $('progFileIn').files[0]; $('progFileIn').value = '';
+  if (!f) return;
+  const text = f.size > 2e6 ? null : Program.decode(new Uint8Array(await f.arrayBuffer()));
+  if (text === null) { note(t().progXlsx, true); return; }
+  $('progText').value = text; readProgram(text);
+};
+const usable = () => draft.filter((x) => x.use && x.talk > 0);
+function countDraft() { const n = usable().length; $('progUse').textContent = t().progUse(n); $('progUse').disabled = !n; $('progClear').disabled = !program.items.length; }
+function renderDraft() {
+  const d = t(), wrap = $('progTable'); wrap.textContent = '';
+  countDraft();
+  if (!draft.length) return;
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const body = el('tbody');
+  const changed = (tr, x) => { draftDirty = true; tr.className = (x.use ? '' : 'off') + (x.cur ? ' cur' : ''); countDraft(); };
+  draft.forEach((x, i) => {
+    const tr = el('tr', { className: (x.use ? '' : 'off') + (x.cur ? ' cur' : '') });
+    const use = el('input', { type: 'checkbox', checked: x.use, onchange: () => { x.use = use.checked; changed(tr, x); } });
+    const kind = el('select', { onchange: () => { x.kind = kind.value; draftDirty = true; renderDraft(); } }, el('option', { value: 'talk', textContent: d.progTalk }), el('option', { value: 'break', textContent: d.rest }));
+    kind.value = x.kind;
+    const start = el('input', { className: 'st', value: Program.hm(x.start), placeholder: '–', onchange: () => { x.start = Program.clock(start.value); start.value = Program.hm(x.start); changed(tr, x); } });
+    const name = el('input', { className: 'nm', value: x.name, maxLength: 120, placeholder: x.kind === 'break' ? d.rest : d.progName, oninput: () => { x.name = name.value; changed(tr, x); } });
+    const title = el('input', { className: 'nm', value: x.title, maxLength: 120, placeholder: d.progTitle, style: 'margin-top:3px;font-size:13px', oninput: () => { x.title = title.value; changed(tr, x); } });
+    const num = (k) => {
+      const e = el('input', { type: 'number', min: 0, max: 600, inputMode: 'decimal', value: x[k] === null || (x.kind === 'break' && k !== 'talk') ? '' : x[k], disabled: x.kind === 'break' && k !== 'talk' });
+      e.oninput = () => { x[k] = Math.max(0, Math.min(600, Number(e.value) || 0)); if (k === 'talk' && x[k] > 0 && !x.use) { x.use = use.checked = true; } changed(tr, x); };
+      return el('td', {}, e);
+    };
+    const up = el('button', { className: 'muted', textContent: '↑', disabled: i === 0, onclick: () => { [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; draftDirty = true; renderDraft(); } });
+    tr.append(el('td', {}, use), el('td', {}, kind), el('td', {}, start), el('td', {}, name, ...(x.kind === 'break' ? [] : [title])), num('talk'), num('qa'), num('w1'), num('w2'), el('td', {}, up));
+    body.append(tr);
+    if (x.notes.length) body.append(el('tr', {}, el('td', {}), el('td', { className: 'why', colSpan: 8, textContent: '⚠ ' + x.notes.map((k) => d.progWhy[k]).join(' / ') + (x.raw ? `（${d.progRaw}${x.raw}）` : '') })));
+  });
+  wrap.append(el('table', {}, el('thead', {}, el('tr', {}, ...d.progCols.map((c) => el('th', { textContent: c })))), body));
+}
+$('progAdd').onclick = () => {
+  const v = (id) => Math.max(0, Number($(id).value) || 0);
+  draft.push({ use: true, kind: 'talk', start: null, name: '', title: '', talk: Math.round(state.talkSec / 6) / 10, qa: v('progQa'), w1: v('progW1'), w2: v('progW2'), notes: [], raw: '' });
+  draftDirty = true; renderDraft(); $('progTable').querySelector('tbody').lastElementChild.querySelector('.nm').focus();
+};
+$('progClear').onclick = () => {
+  if (!window.confirm(t().progClearAsk)) return;
+  program = { items: [], at: 0 }; saveProgram(); closeProgram(true);
+  if (state.phase === 'idle') loadOwn(); else render();
+};
+$('progUse').onclick = () => {
+  const rows = usable(), idle = state.phase === 'idle';
+  let at = rows.findIndex((x) => x.cur), known = at >= 0;
+  if (at < 0 && !draft.some((x) => x.cur)) { // 読み直した一覧：直しただけなら今の位置を保つ
+    const old = program.items[program.at], i = Program.locate(program.items, program.at, rows);
+    if (i !== null) { at = i; known = !!old && !!rows[i] && rows[i].kind === old.kind && rows[i].name === old.name; }
+    else at = idle ? 0 : -1;
+  } else if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
+  program = { items: Program.clean(rows), at }; saveProgram(); closeProgram(true);
+  if (idle) goProgram(at);
+  else if (state.kind === 'break' || known) { const who = nameAt(program.at, state.kind); cmd({ action: 'info', speaker: who.name, title: who.title }); }
+  else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う
+};
 
 // ---- スリープ防止・音声解錠・全画面 ----
 // ドラッグ中のスライダー（Safari はドラッグしてもフォーカスが移らないことがある）
@@ -1839,7 +2506,7 @@ function enter() {
 }
 // 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
 function modal() {
-  const box = !$('linkBox').hidden, on = box || !$('overlay').classList.contains('hidden');
+  const box = !$('linkBox').hidden || !$('progBox').hidden, on = box || !$('overlay').classList.contains('hidden');
   $('display').inert = on; $('panel').inert = on;
 }
 function showLink(on) { $('linkBox').hidden = !on; modal(); }
@@ -1863,6 +2530,7 @@ try {
 try {
   if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
 } catch (_) {}
+loadProgram();
 if (resumed && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
   $('roles').hidden = true; $('roleSolo').hidden = true; $('ovHint').hidden = false;
   $('overlay').onclick = enter;

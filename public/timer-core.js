@@ -15,11 +15,13 @@
 
   // 既定状態（server.js / solo.html 共通の素の状態。bellEvent/lanIp/port 等の環境固有は呼び出し側が付ける）
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
-  const SOUNDS = ['deskbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
   function defaultState() {
     return {
       phase: 'idle',        // idle | running | paused
+      kind: 'talk',         // 'talk' | 'break'（休憩＝次の講演までのカウントダウン）
+      speaker: '',          // 講演者（休憩中は次の講演者）
       title: '',
       talkSec: 20 * 60,     // 講演の持ち時間
       qaSec: 10 * 60,       // 質疑応答の持ち時間（0 なら質疑なし）
@@ -90,7 +92,7 @@
   function emit(state, bells) {
     if (bells.some((b) => b !== 'warn')) state.talkEndRung = true;
     if (bells.includes('final')) state.finalRung = true;
-    return bells;
+    return state.kind === 'break' ? bells.map((b) => (b === 'final' ? 'warn' : b)) : bells; // 休憩の終わりは1鈴
   }
   function totalLeft(state) { return state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec); }
   // 時間を過ぎているのに、まだ鳴らしていないベル（一時停止中の時間調整などで静かに跨いだ分）
@@ -134,7 +136,7 @@
   const DURATIONS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
   function saveSession(state, now = Date.now()) {
     const out = { savedAt: now };
-    for (const k of ['phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
+    for (const k of ['kind', 'speaker', 'title', 'phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
     return out;
   }
   function restoreSession(state, s, now = Date.now()) {
@@ -150,12 +152,19 @@
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
     state.message = cleanMessage(s.message);
+    setInfo(state, s);
     return true;
   }
 
+  function setInfo(state, c) {
+    state.kind = c.kind === 'break' ? 'break' : 'talk';
+    state.speaker = cleanMessage(c.speaker, 120);
+    state.title = cleanMessage(c.title, 120);
+  }
+
   // 空白だけなら空に。200字の上限で絵文字などを途中で割らない
-  function cleanMessage(text) {
-    return typeof text === 'string' && text.trim() ? Array.from(text).slice(0, 200).join('') : '';
+  function cleanMessage(text, max = 200) {
+    return typeof text === 'string' && text.trim() ? Array.from(text).slice(0, max).join('') : '';
   }
 
   // 保存した設定の読み込み（手編集や破損もありうるので、型と範囲が合う項目だけを使い、ほかは既定のまま）
@@ -214,6 +223,10 @@
         state.fracMs = 0;
         state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
         break;
+      case 'info': // 名前だけを直す（時計と種別はそのまま）
+        setInfo(state, { kind: state.kind, speaker: cmd.speaker, title: cmd.title });
+        break;
+      case 'load': // プログラムの1件＝時間に加えて名前と種別も入れ替える
       case 'set': {
         if (state.phase !== 'idle') break; // 進行中の講演を消さない（先に「次の講演へ」かリセット）
         const talkMin = Number(cmd.talkMin);
@@ -224,7 +237,8 @@
         if (Number.isFinite(qaMin) && qaMin >= 0) state.qaSec = clampSec(qaMin * 60);
         if (Number.isFinite(talkWarnMin) && talkWarnMin >= 0) state.talkWarnSec = clampSec(talkWarnMin * 60);
         if (Number.isFinite(talkWarn2Min) && talkWarn2Min >= 0) state.talkWarn2Sec = clampSec(talkWarn2Min * 60);
-        if (typeof cmd.title === 'string') state.title = cmd.title.slice(0, 120);
+        if (cmd.action === 'load') setInfo(state, cmd);
+        else if (state.kind === 'break' && (state.qaSec || state.talkWarnSec || state.talkWarn2Sec)) setInfo(state, {}); // 休憩に講演の設定を入れた＝講演にする
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
         state.phase = 'idle';
@@ -247,7 +261,8 @@
       case 'adjust': {
         const d = Number(cmd.deltaSec);
         if (!Number.isFinite(d) || state.phase === 'idle') break;
-        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, state.remainingSec + Math.round(d)));
+        const from = state.kind === 'break' && d > 0 ? Math.max(0, state.remainingSec) : state.remainingSec; // 過ぎた休憩は 0 と表示している＝延長も 0 から
+        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, from + Math.round(d)));
         const crossed = advance(state, state.remainingSec - to); // 0 や予鈴を跨いだら、時間が経ったのと同じ扱い
         if (state.phase === 'running') bells.push(...emit(state, crossed));
         break;

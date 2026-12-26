@@ -99,6 +99,7 @@
   #bellSounds button.active { background: #2e7d32; }
   .bellbtn { flex: none; padding: 8px 22px; font-size: 14px; }
   #adjustBlock button { padding: 10px 6px; font-size: 14px; }
+  #quickMsgs button.active { background: #ffd21e; color: #111; font-weight: 700; }
   .msgActive { text-align: center; font-size: 14px; min-height: 20px; margin-top: 10px; color: #e0b34a; }
   #schedule { -webkit-user-select: none; user-select: none; }
   .setSummary { display: flex; gap: 8px; margin: 6px 0 4px; }
@@ -261,7 +262,7 @@
 <script>
 const I18N = {
   ja: {
-    start: '開始 / 再開', pause: '一時停止', reset: 'リセット',
+    start: '開始', resume: '再開', pause: '一時停止', reset: 'リセット',
     phaseH: 'フェーズ切替', toTalk: '講演に戻す', toQa: '質疑応答へ',
     next: '次の講演へ', nextSure: 'もう一度押す',
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
@@ -299,7 +300,7 @@ const I18N = {
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
   en: {
-    start: 'Start / Resume', pause: 'Pause', reset: 'Reset',
+    start: 'Start', resume: 'Resume', pause: 'Pause', reset: 'Reset',
     phaseH: 'Switch phase', toTalk: 'Back to talk', toQa: 'Go to Q&A',
     next: 'Next talk', nextSure: 'Press again',
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
@@ -365,7 +366,10 @@ function applyLang() {
   d.quick.forEach(text => {
     const b = document.createElement('button');
     b.textContent = text;
-    b.onclick = () => { document.getElementById('msg').value = text; cmd({ action: 'message', text }); };
+    b.onclick = () => {
+      if (lastState && lastState.message === text) { document.getElementById('msg').value = ''; cmd({ action: 'clearMessage' }); return; }
+      document.getElementById('msg').value = text; cmd({ action: 'message', text });
+    };
     wrap.appendChild(b);
   });
   buildBellSounds();
@@ -782,7 +786,7 @@ function renderState(st) {
   const running = st.phase === 'running';
   // 開始/一時停止トグル：実行中は「一時停止」(グレー)、それ以外は「開始/再開」(緑)
   const pp = document.getElementById('btnPlayPause');
-  pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + d.start);
+  pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + (st.phase === 'paused' ? d.resume : d.start));
   pp.classList.toggle('primary', !running);
   pp.classList.toggle('muted', running);
   document.getElementById('btnReset').disabled = running; // 進行中はリセット不可
@@ -810,6 +814,7 @@ function renderState(st) {
   document.getElementById('setHint').textContent = st.phase !== 'idle' ? d.setHintRunning : d.setHint;
   document.getElementById('setRunNote').style.display = st.phase !== 'idle' ? '' : 'none';
   // iPad に今表示中のメッセージ（古い message の消し忘れ防止）
+  document.querySelectorAll('#quickMsgs button').forEach((b) => b.classList.toggle('active', b.textContent === st.message)); // もう一度押すと消える
   document.getElementById('msgActive').textContent = st.message ? (d.msgShowing + ': ' + st.message) : '';
   document.querySelectorAll('#bellSounds button').forEach((b) => b.classList.toggle('active', b.dataset.sound === st.bellSound));
   const ib = document.getElementById('btnIpadBell'); // iPad音トグルの表示（サーバ状態を反映）

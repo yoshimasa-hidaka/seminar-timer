@@ -262,5 +262,49 @@ test('autoQa is a saved setting, off by default', () => {
   eq(s.autoQa, true);
   assert.ok(T.CONFIG_KEYS.includes('autoQa'));
 });
+test('load: a program entry sets the times and the names, only in standby', () => {
+  const s = T.defaultState();
+  const e = { action: 'load', kind: 'talk', speaker: '山田', title: 'x'.repeat(300), talkMin: 30, qaMin: 10, talkWarnMin: 5, talkWarn2Min: 1 };
+  eq(T.applyCommand(s, e, T0).persist, false);
+  eq([s.talkSec, s.qaSec, s.talkWarnSec, s.talkWarn2Sec, s.speaker, s.title.length, s.remainingSec], [1800, 600, 300, 60, '山田', 120, 1800]);
+  T.applyCommand(s, { action: 'start' }, T0);
+  T.applyCommand(s, Object.assign({}, e, { speaker: '佐藤', talkMin: 5 }), T0 + 1000);
+  eq([s.speaker, s.talkSec, s.phase], ['山田', 1800, 'running']);
+  const r = T.defaultState();
+  assert.ok(T.restoreSession(r, JSON.parse(JSON.stringify(T.saveSession(s, T0 + 1000))), T0 + 2000));
+  eq([r.kind, r.speaker], ['talk', '山田']);
+});
+test('a break ends with one bell, once', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 1, qaMin: 0, talkWarnMin: 0, talkWarn2Min: 0 }, T0);
+  T.applyCommand(s, { action: 'start' }, T0);
+  eq(T.tick(s, T0 + 60000), ['warn']);
+  eq(T.tick(s, T0 + 70000), []);
+});
+test('extending a break that has run over starts from 0', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'load', kind: 'break', talkMin: 1, qaMin: 0, talkWarnMin: 0, talkWarn2Min: 0 }, T0);
+  T.applyCommand(s, { action: 'start' }, T0);
+  T.tick(s, T0 + 360000);
+  eq(s.remainingSec, -300);
+  T.applyCommand(s, { action: 'adjust', deltaSec: 60 }, T0 + 360000);
+  T.applyCommand(s, { action: 'adjust', deltaSec: 60 }, T0 + 360000);
+  eq(s.remainingSec, 120);
+  eq(T.tick(s, T0 + 420000), []);
+  eq(T.tick(s, T0 + 480000), ['warn']);
+});
+test('a preset with Q&A or a warning turns a loaded break into a talk; its length alone does not', () => {
+  const s = T.defaultState(), set = (a, b, c) => T.applyCommand(s, { action: 'set', talkMin: a, qaMin: b, talkWarnMin: c, talkWarn2Min: 0 }, T0);
+  T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10, qaMin: 0, talkWarnMin: 0, talkWarn2Min: 0 }, T0);
+  set(11, 0, 0); eq([s.kind, s.speaker], ['break', '鈴木']);
+  set(15, 5, 3); eq([s.kind, s.speaker], ['talk', '']);
+});
+test('info: names can be corrected while the clock runs', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10 }, T0);
+  T.applyCommand(s, { action: 'start' }, T0);
+  T.applyCommand(s, { action: 'info', speaker: '佐藤', title: 'x' }, T0 + 5000);
+  eq([s.kind, s.speaker, s.title, s.remainingSec, s.phase], ['break', '佐藤', 'x', 595, 'running']);
+});
 console.log(failed ? `${failed} failed` : 'core OK');
 process.exit(failed ? 1 : 0);
