@@ -23,7 +23,7 @@
   }
   /* 上：表示部（display.html 準拠の配色） */
   #display {
-    flex: 1; min-height: 0; background: var(--bg); transition: background-color .4s ease;
+    flex: 1; min-height: 0; background: var(--bg); color: var(--fg, #fff); transition: background-color .4s ease;
     display: flex; flex-direction: column; align-items: stretch; justify-content: center;
     position: relative; padding: calc(1vh + var(--msg, 0px)) 2vw 1vh;
   }
@@ -32,8 +32,26 @@
   #display.rest { --bg: #1d4f80; }
   #display.over { --bg: #b3151f; }
   #display.over.blink { --bg: #6e0d14; }
+  /* 配色のモード（timer-core.js の THEMES）。標準は上の色。display.html と solo.html で同じ値にする */
+  [data-theme="dark"] #display { --bg: #000; --fg: #4ade80; }
+  [data-theme="dark"] #display.warn { --bg: #000; --fg: #ffd21e; }
+  [data-theme="dark"] #display.rest { --bg: #000; --fg: #8cc4ff; }
+  [data-theme="dark"] #display.over { --bg: #000; --fg: #ff6b6b; }
+  [data-theme="dark"] #display.over.blink { --bg: #4a0508; --fg: #fff; }
+  [data-theme="light"] #display { --bg: #fff; --fg: #0a6b2b; }
+  [data-theme="light"] #display.warn { --bg: #fff; --fg: #8a5a00; }
+  [data-theme="light"] #display.rest { --bg: #fff; --fg: #1d4f80; }
+  [data-theme="light"] #display.over { --bg: #fff; --fg: #b3151f; }
+  [data-theme="light"] #display.over.blink { --bg: #ffd0d0; --fg: #b3151f; }
+  [data-theme="safe"] #display { --bg: #0b5394; --fg: #fff; }
+  [data-theme="safe"] #display.warn { --bg: #f0a30a; --fg: #111; }
+  [data-theme="safe"] #display.rest { --bg: #4b5563; --fg: #fff; }
+  [data-theme="safe"] #display.over { --bg: #111; --fg: #fff; }
+  [data-theme="safe"] #display.over.blink { --bg: #fff; --fg: #111; }
+  [data-theme="light"] { --chip: rgba(0,0,0,.1); --mbg: #111; --mfg: #fff; --mflash: #8a5a00; }
+  [data-theme="safe"] #display.warn, [data-theme="safe"] #display.over.blink { --chip: rgba(0,0,0,.14); }
   #segment { text-align: center; font-size: 4.5vh; font-weight: 800; letter-spacing: .04em; }
-  #segment .badge { display: inline-block; padding: .15em .8em; border-radius: 999px; background: rgba(255,255,255,.18); }
+  #segment .badge { display: inline-block; padding: .15em .8em; border-radius: 999px; background: var(--chip, rgba(255,255,255,.18)); }
   #who { text-align: center; padding: .5vh 2vw 0; line-height: 1.3; }
   #who:empty, body.msg #who { display: none; }
   #who b, #who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -95,6 +113,7 @@
   .field label { width: 9em; color: #9aa; font-size: 13px; }
   .field input[type=range] { flex: 1; }
   .field .val { width: 7em; font-size: 12px; color: #9aa; font-variant-numeric: tabular-nums; text-align: right; }
+  #themes button { flex: 1; padding: 10px 6px; font-size: 13px; } #themes button.active { background: #2e7d32; }
   #bellSounds button { flex: none; padding: 8px 18px; font-size: 13px; }
   #bellSounds button.active { background: #2e7d32; }
   .presetrow { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
@@ -126,12 +145,12 @@
   #btnNext.confirm { background: #c79100; }
 
   #message {
-    position: fixed; left: 0; right: 0; top: 0; background: #fff; color: #111;
+    position: fixed; left: 0; right: 0; top: 0; background: var(--mbg, #fff); color: var(--mfg, #111);
     font-size: 7vh; font-weight: 800; text-align: center; padding: 3vh 4vw;
     box-shadow: 0 1vh 3vh rgba(0,0,0,.45); transform: translateY(-110%); transition: transform .3s ease; overflow-wrap: anywhere; pointer-events: none; z-index: 9;
   }
   #message.show { transform: translateY(0); animation: msgflash .7s ease-in-out 3; }
-  @keyframes msgflash { 0%, 100% { background: #fff; } 50% { background: #ffd21e; } }
+  @keyframes msgflash { 0%, 100% { background: var(--mbg, #fff); } 50% { background: var(--mflash, #ffd21e); } }
   #overlay {
     position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center;
     flex-direction: column; gap: 4vh; cursor: pointer; z-index: 10;
@@ -249,6 +268,8 @@
 
     <details>
       <summary data-i18n="moreH"></summary>
+      <h2 data-i18n="themeH"></h2>
+      <div class="row" id="themes"></div>
       <h2 data-i18n="bellSoundH"></h2>
       <div class="row" id="bellSounds"></div>
       <div class="field"><label data-i18n="volLabel"></label><input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.9"><span class="val" id="volVal"></span></div>
@@ -276,6 +297,9 @@
 
   <div id="progBox" hidden><div>
     <div class="pbHead"><h1 data-i18n="progH"></h1><button id="progClose" class="muted" data-i18n="linkClose"></button></div>
+    <form class="row" id="indicoForm"><input id="indicoUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button class="primary" id="indicoGo" style="flex:none" data-i18n="indicoGo"></button></form>
+    <div id="indicoPick" class="pbCommon" hidden><label><span data-i18n="indicoDay"></span> <select id="indicoDay"></select></label><label id="indicoRoomBox"><span data-i18n="indicoRoom"></span> <select id="indicoRoom"></select></label></div>
+    <p class="pbHow" id="indicoHelp" hidden><span data-i18n="indicoHelp"></span> <a id="indicoLink" target="_blank" rel="noopener noreferrer" style="color:#8fd0a0" data-i18n="indicoOpen"></a></p>
     <p class="pbHow" data-i18n="progHow"></p>
     <textarea id="progText" rows="5" spellcheck="false"></textarea>
     <div class="pbCommon">
@@ -326,6 +350,8 @@ const I18N = {
     lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
+    themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
+    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
     progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
     progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
@@ -357,6 +383,8 @@ const I18N = {
     lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
+    themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
+    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
     progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
     progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
@@ -649,6 +677,8 @@ function render() {
   $('valTalkWarn').textContent = m(st.talkWarnSec); $('valTalkWarn2').textContent = m(st.talkWarn2Sec);
 
   // ベル音ボタン・スライダー
+  document.documentElement.dataset.theme = st.theme;
+  document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('active', b.dataset.theme2 === st.theme));
   document.querySelectorAll('#bellSounds button').forEach((b) => b.classList.toggle('active', b.dataset.sound === st.bellSound));
   const vs = $('volSlider'); if (document.activeElement !== vs && dragging !== vs) { vs.value = st.volume; showVol(st.volume); }
   const ps2 = $('pitchSlider'); if (document.activeElement !== ps2 && dragging !== ps2) { ps2.value = ratioToSemi(st.pitch); showPitch(ratioToSemi(st.pitch)); }
@@ -676,12 +706,21 @@ function applyLang() {
   renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
   $('langEn').classList.toggle('active', lang === 'en');
-  buildQuick(); buildBellSounds(); renderPresetList();
+  buildQuick(); buildThemes(); buildBellSounds(); renderPresetList();
+  $('indicoUrl').placeholder = d.indicoPh;
   render();
 }
 function buildQuick() {
   const wrap = $('quickMsgs'); wrap.innerHTML = '';
   t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd(state.message === text ? { action: 'clearMessage' } : { action: 'message', text }); wrap.appendChild(b); });
+}
+function buildThemes() {
+  $('themes').replaceChildren(...TimerCore.THEMES.map((name) => {
+    const b = document.createElement('button'); b.className = 'muted'; b.dataset.theme2 = name; b.textContent = t().themes[name];
+    b.classList.toggle('active', name === state.theme);
+    b.onclick = () => cmd({ action: 'setTheme', theme: name });
+    return b;
+  }));
 }
 function buildBellSounds() {
   const wrap = $('bellSounds'); if (!wrap || !window.Bell) return;
@@ -896,7 +935,7 @@ $('progOpen').onclick = () => {
   draftDirty = false;
   const m = (s) => Math.round(s / 6) / 10;
   if ($('progQa').value === '') { $('progQa').value = m(own.qaSec); $('progW1').value = m(own.talkWarnSec); $('progW2').value = m(own.talkWarn2Sec); }
-  $('progNote').textContent = '';
+  note(''); $('indicoHelp').hidden = $('indicoPick').hidden = true; indicoSeq++;
   $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
   $('progBox').hidden = false; modal(); renderDraft();
 };
@@ -905,7 +944,56 @@ function closeProgram(force) {
   $('progBox').hidden = true; modal();
 }
 $('progClose').onclick = () => closeProgram();
+// ---- Indico ----
+// Indico はほかのサイトからの fetch を許していないので、JSONP（中身は read(…) を呼ぶスクリプト）で受け取る。
+// 相手のコードをこのページで動かさないよう、保存領域にも画面にも触れない隔離した iframe の中で読み、文字列だけを受け取る。
+function fetchIndico(url) {
+  return new Promise((done) => {
+    const f = document.createElement('iframe'), tag = 'scr' + 'ipt';
+    f.setAttribute('sandbox', 'allow-scripts'); f.hidden = true;
+    f.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' ${new URL(url).origin}"><${tag}>function read(d) { parent.postMessage(JSON.stringify(d), '*'); }</${tag}><${tag} src="${url}" referrerpolicy="no-referrer" onerror="parent.postMessage('', '*')"></${tag}>`;
+    const end = (v) => { clearTimeout(timer); removeEventListener('message', on); f.remove(); done(v); };
+    const on = (e) => { if (e.source === f.contentWindow) end(typeof e.data === 'string' && e.data.length < 2e7 ? e.data : ''); };
+    const timer = setTimeout(() => end(''), 20000);
+    addEventListener('message', on); document.body.append(f);
+  });
+}
+let indicoDays = [], indicoSeq = 0;
+function showIndico(days) { // 日と会場を選ぶ欄を出し、今日（なければ初日）を読み取る
+  indicoDays = days; $('indicoHelp').hidden = true;
+  $('indicoPick').hidden = !days.length;
+  if (!days.length) { note(t().indicoEmpty, true); return; }
+  const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+  $('indicoDay').replaceChildren(...days.map((x, i) => new Option(x.date, i)));
+  $('indicoDay').value = Math.max(0, days.findIndex((x) => x.date === today));
+  pickDay();
+}
+function pickDay() {
+  const day = indicoDays[$('indicoDay').value];
+  $('indicoRoomBox').hidden = !day.rooms.length;
+  $('indicoRoom').replaceChildren(...day.rooms.map((x) => new Option(x, x)));
+  pickRoom();
+}
+function pickRoom() {
+  const text = Program.indicoTable(indicoDays[$('indicoDay').value], $('indicoRoom').value, lang === 'en');
+  $('progText').value = text; readProgram(text);
+}
+$('indicoDay').onchange = pickDay; $('indicoRoom').onchange = pickRoom;
+$('indicoForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const u = Program.indicoUrl($('indicoUrl').value), seq = ++indicoSeq;
+  if (!u) { note(t().indicoBad, true); return; }
+  $('indicoHelp').hidden = true; $('indicoGo').disabled = true; note(t().indicoWait);
+  const days = Program.indico(await fetchIndico(u.jsonp));
+  $('indicoGo').disabled = false;
+  if (seq !== indicoSeq || $('progBox').hidden) return; // 待つ間に閉じた
+  if (!days || !days.length) { note(days ? t().indicoEmpty : t().indicoFail, true); $('indicoPick').hidden = true; $('indicoLink').href = u.json; $('indicoHelp').hidden = false; return; }
+  showIndico(days);
+};
 function readProgram(text) {
+  if (Program.indicoUrl(text)) { $('indicoUrl').value = text.trim(); $('indicoForm').requestSubmit(); return; }
+  const days = Program.indico(text);
+  if (days) { showIndico(days); return; }
   const v = (id) => Math.max(0, Math.min(600, Number($(id).value) || 0)), d = t();
   const r = Program.parse(text, { qa: v('progQa'), w1: v('progW1'), w2: v('progW2') });
   const bad = r.items.filter((x) => x.notes.length).length;

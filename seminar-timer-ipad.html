@@ -26,7 +26,7 @@
   }
   /* 上：表示部（display.html 準拠の配色） */
   #display {
-    flex: 1; min-height: 0; background: var(--bg); transition: background-color .4s ease;
+    flex: 1; min-height: 0; background: var(--bg); color: var(--fg, #fff); transition: background-color .4s ease;
     display: flex; flex-direction: column; align-items: stretch; justify-content: center;
     position: relative; padding: calc(1vh + var(--msg, 0px)) 2vw 1vh;
   }
@@ -35,8 +35,26 @@
   #display.rest { --bg: #1d4f80; }
   #display.over { --bg: #b3151f; }
   #display.over.blink { --bg: #6e0d14; }
+  /* 配色のモード（timer-core.js の THEMES）。標準は上の色。display.html と solo.html で同じ値にする */
+  [data-theme="dark"] #display { --bg: #000; --fg: #4ade80; }
+  [data-theme="dark"] #display.warn { --bg: #000; --fg: #ffd21e; }
+  [data-theme="dark"] #display.rest { --bg: #000; --fg: #8cc4ff; }
+  [data-theme="dark"] #display.over { --bg: #000; --fg: #ff6b6b; }
+  [data-theme="dark"] #display.over.blink { --bg: #4a0508; --fg: #fff; }
+  [data-theme="light"] #display { --bg: #fff; --fg: #0a6b2b; }
+  [data-theme="light"] #display.warn { --bg: #fff; --fg: #8a5a00; }
+  [data-theme="light"] #display.rest { --bg: #fff; --fg: #1d4f80; }
+  [data-theme="light"] #display.over { --bg: #fff; --fg: #b3151f; }
+  [data-theme="light"] #display.over.blink { --bg: #ffd0d0; --fg: #b3151f; }
+  [data-theme="safe"] #display { --bg: #0b5394; --fg: #fff; }
+  [data-theme="safe"] #display.warn { --bg: #f0a30a; --fg: #111; }
+  [data-theme="safe"] #display.rest { --bg: #4b5563; --fg: #fff; }
+  [data-theme="safe"] #display.over { --bg: #111; --fg: #fff; }
+  [data-theme="safe"] #display.over.blink { --bg: #fff; --fg: #111; }
+  [data-theme="light"] { --chip: rgba(0,0,0,.1); --mbg: #111; --mfg: #fff; --mflash: #8a5a00; }
+  [data-theme="safe"] #display.warn, [data-theme="safe"] #display.over.blink { --chip: rgba(0,0,0,.14); }
   #segment { text-align: center; font-size: 4.5vh; font-weight: 800; letter-spacing: .04em; }
-  #segment .badge { display: inline-block; padding: .15em .8em; border-radius: 999px; background: rgba(255,255,255,.18); }
+  #segment .badge { display: inline-block; padding: .15em .8em; border-radius: 999px; background: var(--chip, rgba(255,255,255,.18)); }
   #who { text-align: center; padding: .5vh 2vw 0; line-height: 1.3; }
   #who:empty, body.msg #who { display: none; }
   #who b, #who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,6 +116,7 @@
   .field label { width: 9em; color: #9aa; font-size: 13px; }
   .field input[type=range] { flex: 1; }
   .field .val { width: 7em; font-size: 12px; color: #9aa; font-variant-numeric: tabular-nums; text-align: right; }
+  #themes button { flex: 1; padding: 10px 6px; font-size: 13px; } #themes button.active { background: #2e7d32; }
   #bellSounds button { flex: none; padding: 8px 18px; font-size: 13px; }
   #bellSounds button.active { background: #2e7d32; }
   .presetrow { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
@@ -129,12 +148,12 @@
   #btnNext.confirm { background: #c79100; }
 
   #message {
-    position: fixed; left: 0; right: 0; top: 0; background: #fff; color: #111;
+    position: fixed; left: 0; right: 0; top: 0; background: var(--mbg, #fff); color: var(--mfg, #111);
     font-size: 7vh; font-weight: 800; text-align: center; padding: 3vh 4vw;
     box-shadow: 0 1vh 3vh rgba(0,0,0,.45); transform: translateY(-110%); transition: transform .3s ease; overflow-wrap: anywhere; pointer-events: none; z-index: 9;
   }
   #message.show { transform: translateY(0); animation: msgflash .7s ease-in-out 3; }
-  @keyframes msgflash { 0%, 100% { background: #fff; } 50% { background: #ffd21e; } }
+  @keyframes msgflash { 0%, 100% { background: var(--mbg, #fff); } 50% { background: var(--mflash, #ffd21e); } }
   #overlay {
     position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center;
     flex-direction: column; gap: 4vh; cursor: pointer; z-index: 10;
@@ -252,6 +271,8 @@
 
     <details>
       <summary data-i18n="moreH"></summary>
+      <h2 data-i18n="themeH"></h2>
+      <div class="row" id="themes"></div>
       <h2 data-i18n="bellSoundH"></h2>
       <div class="row" id="bellSounds"></div>
       <div class="field"><label data-i18n="volLabel"></label><input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.9"><span class="val" id="volVal"></span></div>
@@ -279,6 +300,9 @@
 
   <div id="progBox" hidden><div>
     <div class="pbHead"><h1 data-i18n="progH"></h1><button id="progClose" class="muted" data-i18n="linkClose"></button></div>
+    <form class="row" id="indicoForm"><input id="indicoUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button class="primary" id="indicoGo" style="flex:none" data-i18n="indicoGo"></button></form>
+    <div id="indicoPick" class="pbCommon" hidden><label><span data-i18n="indicoDay"></span> <select id="indicoDay"></select></label><label id="indicoRoomBox"><span data-i18n="indicoRoom"></span> <select id="indicoRoom"></select></label></div>
+    <p class="pbHow" id="indicoHelp" hidden><span data-i18n="indicoHelp"></span> <a id="indicoLink" target="_blank" rel="noopener noreferrer" style="color:#8fd0a0" data-i18n="indicoOpen"></a></p>
     <p class="pbHow" data-i18n="progHow"></p>
     <textarea id="progText" rows="5" spellcheck="false"></textarea>
     <div class="pbCommon">
@@ -335,6 +359,8 @@
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
   const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
+  const THEMES = ['color', 'dark', 'light', 'safe']; // 画面の配色：標準・暗い・明るい・色覚に配慮
+
   function defaultState() {
     return {
       phase: 'idle',        // idle | running | paused
@@ -359,6 +385,7 @@
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
       bellSound: 'deskbell', // SOUNDS のいずれか（bell.js の ORDER と一致）
       ipadBell: true,       // iPad でベルを鳴らすか
+      theme: 'color',       // THEMES のいずれか
       volume: 0.9,          // 0–1
       pitch: 1.0,           // 周波数倍率
       bellGap: 1.0,         // 2鈴・3鈴の間隔の倍率（0.5–3）
@@ -446,8 +473,8 @@
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa'];
-  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa']);
+  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme'];
+  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme']);
 
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
   const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
@@ -493,6 +520,7 @@
     num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3);
     for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
     if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
+    if (THEMES.includes(c.theme)) state.theme = c.theme;
     if (['ja', 'en'].includes(c.lang)) state.lang = c.lang;
     if (['phase', 'total'].includes(c.clockScope)) state.clockScope = c.clockScope;
     try { state.presets = normalizePresets(c.presets) || state.presets; } catch (_) {}
@@ -600,6 +628,9 @@
       case 'setBellSound':
         if (SOUNDS.includes(cmd.sound)) state.bellSound = cmd.sound;
         break;
+      case 'setTheme':
+        if (THEMES.includes(cmd.theme)) state.theme = cmd.theme;
+        break;
       case 'setAutoQa':
         state.autoQa = !!cmd.on;
         break;
@@ -635,7 +666,7 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
+  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
 });
 
 </script>
@@ -1634,6 +1665,7 @@
   }
 
   const HEAD = [
+    ['kind', /^(種別|区分|種類|type|kind)$/],
     ['start', /^(開始|開始時刻|開始時間|時刻|start|starttime|from|begin)$/],
     ['end', /^(終了|終了時刻|終了時間|end|endtime|to|until)$/],
     ['time', /^(時間|日時|time|schedule)$/],
@@ -1665,6 +1697,8 @@
     const get = (k) => (map[k] === undefined ? '' : row[map[k]] || '');
     const bad = () => { if (!it.notes.includes('cell')) it.notes.push('cell'); };
     it.name = get('name'); it.title = get('title');
+    const kind = get('kind');
+    if (BREAK.test(kind)) it.kind = 'break'; else if (/講演|発表|招待|一般|talk|contribution|oral/i.test(kind)) it.kind = 'talk';
     for (const k of ['time', 'start']) {
       const v = get(k), r = v && range(v);
       if (r) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
@@ -1744,8 +1778,8 @@
     const items = found.slice(0, MAX_ROWS).map(({ r, it }, i) => {
       const n = it.nums, notes = it.notes;
       const label = it.name || it.title;
-      let kind = 'talk';
-      if (BREAK.test(label)) {
+      let kind = it.kind || 'talk';
+      if (!it.kind && BREAK.test(label)) {
         const more = label.replace(BREAK_WORDS, '') !== '';
         if (!more || /休憩|昼休み|\bbreak\b/i.test(label)) kind = 'break';
         if (more) notes.push('kind');
@@ -1786,6 +1820,59 @@
     return { items, dropped: Math.max(0, found.length - MAX_ROWS) };
   }
 
+  // ---- Indico（https://getindico.io）の予定表 ----
+  // イベントの URL → { id, json, jsonp, page }。Indico のイベントの URL でなければ null
+  function indicoUrl(text) {
+    const m = String(text || '').trim().match(/^https:\/\/([a-z0-9.-]+(?::\d+)?)((?:\/[\w.~-]+)*?)\/(?:event|export\/timetable)\/(\d+)(?:[\/?#.].*)?$/i);
+    if (!m) return null;
+    const base = `https://${m[1]}${m[2]}`;
+    return { id: m[3], json: `${base}/export/timetable/${m[3]}.json`, jsonp: `${base}/export/timetable/${m[3]}.jsonp`, page: `${base}/event/${m[3]}/` };
+  }
+  // 書き出された予定表（JSON か JSONP の文字列）→ [{ date, rows, rooms }]。Indico のものでなければ null
+  function indico(text) {
+    const m = String(text || '').match(/^\s*(?:\/\/[^\n]*\n\s*)?(?:read\()?(\{[\s\S]*\})\s*\)?;?\s*$/);
+    let data = null;
+    try { data = JSON.parse(m[1]); } catch (_) { return null; }
+    if (!data || typeof data.results !== 'object' || !data.results) return null;
+    const event = Object.values(data.results)[0], days = [];
+    if (!event || typeof event !== 'object') return [];
+    const list = (o) => (o && typeof o === 'object' ? Object.values(o).filter((e) => e && typeof e === 'object') : []);
+    const at = (d) => (d && /^\d{2}:\d{2}/.test(d.time) ? d.time.slice(0, 5) : '');
+    for (const day of Object.keys(event).filter((k) => /^\d{8}$/.test(k)).sort()) {
+      const rows = [];
+      const add = (e, session) => rows.push({
+        kind: e.entryType === 'Break' ? 'break' : e.entryType === 'Session' ? 'session' : 'talk', start: at(e.startDate), end: at(e.endDate), title: norm(e.title),
+        name: list(e.presenters).map((p) => norm(p.name || [p.firstName, p.familyName].filter(Boolean).join(' '))).filter(Boolean).join(', '),
+        room: norm(e.room) || norm(session && session.room), session: session ? norm(session.slotTitle || session.title) : '' });
+      for (const e of list(event[day])) {
+        const inner = e.entryType === 'Session' ? list(e.entries) : [];
+        if (inner.length) inner.forEach((x) => add(x, e)); else add(e, null); // 中身のないセッション（ポスターなど）はそれ自体を1件に
+      }
+      const ok = rows.filter((r) => r.start).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+      if (ok.length) days.push({ date: `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`, rows: ok, rooms: parallel(ok) });
+    }
+    return days;
+  }
+  const clash = (a, b) => a.kind !== 'break' && b.kind !== 'break' && a.start < b.end && b.start < a.end;
+  // 同じ時間に別の講演がある日だけ、選ぶための会場（会場名が同じか空ならセッション名）を、講演の多い順に返す
+  function parallel(rows) {
+    const pairs = [];
+    rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => { if (clash(a, b)) pairs.push([a, b]); }));
+    if (!pairs.length) return [];
+    const byRoom = pairs.every(([a, b]) => a.room && b.room && a.room !== b.room);
+    const count = new Map();
+    for (const r of rows) { r.track = r.kind === 'break' ? '' : byRoom ? r.room : r.session; if (r.track) count.set(r.track, (count.get(r.track) || 0) + 1); }
+    return [...count.keys()].sort((a, b) => count.get(b) - count.get(a));
+  }
+  // 1日分を、貼り付け欄に入れる表にする。room を選べば、その会場の講演と休憩だけ
+  function indicoTable(day, room, en) {
+    const q = (s) => (/["\t\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+    const rows = day.rows.filter((r) => !room || !r.track || r.track === room);
+    return [en ? ['Type', 'Start', 'End', 'Speaker', 'Title', 'Q&A'] : ['種別', '開始', '終了', '講演者', '題目', '質疑']]
+      .concat(rows.map((r) => [r.kind === 'break' ? (en ? 'Break' : '休憩') : en ? 'Talk' : '講演', r.start, r.end, q(r.name), q(r.title), r.kind === 'session' ? '0' : '']))
+      .map((r) => r.join('\t')).join('\n');
+  }
+
   // 保存・編集された行を、使える値だけにそろえる
   function clean(list) {
     if (!Array.isArray(list)) return [];
@@ -1821,7 +1908,7 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('shift_jis').decode(bytes); }
   }
 
-  return { parse, clean, locate, clock, hm, decode, MAX_ROWS };
+  return { parse, clean, locate, indicoUrl, indico, indicoTable, clock, hm, decode, MAX_ROWS };
 });
 
 </script>
@@ -1835,6 +1922,8 @@ const I18N = {
     lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
+    themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
+    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
     progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
     progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
@@ -1866,6 +1955,8 @@ const I18N = {
     lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
+    themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
+    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
     progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
     progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
@@ -2158,6 +2249,8 @@ function render() {
   $('valTalkWarn').textContent = m(st.talkWarnSec); $('valTalkWarn2').textContent = m(st.talkWarn2Sec);
 
   // ベル音ボタン・スライダー
+  document.documentElement.dataset.theme = st.theme;
+  document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('active', b.dataset.theme2 === st.theme));
   document.querySelectorAll('#bellSounds button').forEach((b) => b.classList.toggle('active', b.dataset.sound === st.bellSound));
   const vs = $('volSlider'); if (document.activeElement !== vs && dragging !== vs) { vs.value = st.volume; showVol(st.volume); }
   const ps2 = $('pitchSlider'); if (document.activeElement !== ps2 && dragging !== ps2) { ps2.value = ratioToSemi(st.pitch); showPitch(ratioToSemi(st.pitch)); }
@@ -2185,12 +2278,21 @@ function applyLang() {
   renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
   $('langEn').classList.toggle('active', lang === 'en');
-  buildQuick(); buildBellSounds(); renderPresetList();
+  buildQuick(); buildThemes(); buildBellSounds(); renderPresetList();
+  $('indicoUrl').placeholder = d.indicoPh;
   render();
 }
 function buildQuick() {
   const wrap = $('quickMsgs'); wrap.innerHTML = '';
   t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd(state.message === text ? { action: 'clearMessage' } : { action: 'message', text }); wrap.appendChild(b); });
+}
+function buildThemes() {
+  $('themes').replaceChildren(...TimerCore.THEMES.map((name) => {
+    const b = document.createElement('button'); b.className = 'muted'; b.dataset.theme2 = name; b.textContent = t().themes[name];
+    b.classList.toggle('active', name === state.theme);
+    b.onclick = () => cmd({ action: 'setTheme', theme: name });
+    return b;
+  }));
 }
 function buildBellSounds() {
   const wrap = $('bellSounds'); if (!wrap || !window.Bell) return;
@@ -2405,7 +2507,7 @@ $('progOpen').onclick = () => {
   draftDirty = false;
   const m = (s) => Math.round(s / 6) / 10;
   if ($('progQa').value === '') { $('progQa').value = m(own.qaSec); $('progW1').value = m(own.talkWarnSec); $('progW2').value = m(own.talkWarn2Sec); }
-  $('progNote').textContent = '';
+  note(''); $('indicoHelp').hidden = $('indicoPick').hidden = true; indicoSeq++;
   $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
   $('progBox').hidden = false; modal(); renderDraft();
 };
@@ -2414,7 +2516,56 @@ function closeProgram(force) {
   $('progBox').hidden = true; modal();
 }
 $('progClose').onclick = () => closeProgram();
+// ---- Indico ----
+// Indico はほかのサイトからの fetch を許していないので、JSONP（中身は read(…) を呼ぶスクリプト）で受け取る。
+// 相手のコードをこのページで動かさないよう、保存領域にも画面にも触れない隔離した iframe の中で読み、文字列だけを受け取る。
+function fetchIndico(url) {
+  return new Promise((done) => {
+    const f = document.createElement('iframe'), tag = 'scr' + 'ipt';
+    f.setAttribute('sandbox', 'allow-scripts'); f.hidden = true;
+    f.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' ${new URL(url).origin}"><${tag}>function read(d) { parent.postMessage(JSON.stringify(d), '*'); }</${tag}><${tag} src="${url}" referrerpolicy="no-referrer" onerror="parent.postMessage('', '*')"></${tag}>`;
+    const end = (v) => { clearTimeout(timer); removeEventListener('message', on); f.remove(); done(v); };
+    const on = (e) => { if (e.source === f.contentWindow) end(typeof e.data === 'string' && e.data.length < 2e7 ? e.data : ''); };
+    const timer = setTimeout(() => end(''), 20000);
+    addEventListener('message', on); document.body.append(f);
+  });
+}
+let indicoDays = [], indicoSeq = 0;
+function showIndico(days) { // 日と会場を選ぶ欄を出し、今日（なければ初日）を読み取る
+  indicoDays = days; $('indicoHelp').hidden = true;
+  $('indicoPick').hidden = !days.length;
+  if (!days.length) { note(t().indicoEmpty, true); return; }
+  const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+  $('indicoDay').replaceChildren(...days.map((x, i) => new Option(x.date, i)));
+  $('indicoDay').value = Math.max(0, days.findIndex((x) => x.date === today));
+  pickDay();
+}
+function pickDay() {
+  const day = indicoDays[$('indicoDay').value];
+  $('indicoRoomBox').hidden = !day.rooms.length;
+  $('indicoRoom').replaceChildren(...day.rooms.map((x) => new Option(x, x)));
+  pickRoom();
+}
+function pickRoom() {
+  const text = Program.indicoTable(indicoDays[$('indicoDay').value], $('indicoRoom').value, lang === 'en');
+  $('progText').value = text; readProgram(text);
+}
+$('indicoDay').onchange = pickDay; $('indicoRoom').onchange = pickRoom;
+$('indicoForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const u = Program.indicoUrl($('indicoUrl').value), seq = ++indicoSeq;
+  if (!u) { note(t().indicoBad, true); return; }
+  $('indicoHelp').hidden = true; $('indicoGo').disabled = true; note(t().indicoWait);
+  const days = Program.indico(await fetchIndico(u.jsonp));
+  $('indicoGo').disabled = false;
+  if (seq !== indicoSeq || $('progBox').hidden) return; // 待つ間に閉じた
+  if (!days || !days.length) { note(days ? t().indicoEmpty : t().indicoFail, true); $('indicoPick').hidden = true; $('indicoLink').href = u.json; $('indicoHelp').hidden = false; return; }
+  showIndico(days);
+};
 function readProgram(text) {
+  if (Program.indicoUrl(text)) { $('indicoUrl').value = text.trim(); $('indicoForm').requestSubmit(); return; }
+  const days = Program.indico(text);
+  if (days) { showIndico(days); return; }
   const v = (id) => Math.max(0, Math.min(600, Number($(id).value) || 0)), d = t();
   const r = Program.parse(text, { qa: v('progQa'), w1: v('progW1'), w2: v('progW2') });
   const bad = r.items.filter((x) => x.notes.length).length;

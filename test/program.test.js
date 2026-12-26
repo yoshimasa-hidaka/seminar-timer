@@ -98,6 +98,29 @@ test('locate: the place in a corrected program', () => {
   eq([P.locate(old, 5, L('a b 休憩 c d e')), P.locate(old, -1, L('a b')), P.locate(old, 3, L('p q r')), P.locate([], 0, L('a'))], [5, -1, null, null]);
 });
 test('punctuation after the time', () => eq(full('10:00–10:45: Jane Doe\n10:45–11:15、休憩\n11:15: Bob 30').map((x) => x.slice(0, 5)), [[1, 'talk', '10:00', 'Jane Doe', 35], [1, 'break', '10:45', '休憩', 30], [1, 'talk', '11:15', 'Bob', 30]]));
+const E = (entryType, a, b, title, x = {}) => ({ entryType, title, startDate: { date: '2026-05-26', time: a + ':00' }, endDate: { date: '2026-05-26', time: b + ':00' }, room: 'Hall', presenters: [], ...x });
+const by = (name) => ({ presenters: [{ name }] });
+const wrap = (days) => '// fetched from Indico\nread(' + JSON.stringify({ count: 1, results: { 77: days } }) + ');';
+test('Indico: event URLs', () => {
+  eq(P.indicoUrl('https://indico.example.org/event/77/').jsonp, 'https://indico.example.org/export/timetable/77.jsonp');
+  eq(P.indicoUrl(' https://example.org/indico/event/12/timetable/?view=standard ').json, 'https://example.org/indico/export/timetable/12.json');
+  for (const u of ['https://example.org/', 'http://a.org/event/1/', 'https://a.org/event/x', 'javascript:alert(1)//event/1', 'https://a.org"><b>/event/1/', '']) eq(P.indicoUrl(u), null, u);
+});
+test('Indico: a day becomes a table; kinds come from Indico, not from the wording', () => {
+  const days = P.indico(wrap({ 20260526: { b: E('Break', '10:50', '11:10', 'Berak'), a: E('Contribution', '10:05', '10:50', 'Coffee\tand "QCD"', by('Jane Doe')), p: E('Session', '11:10', '12:00', 'Poster', { entries: {} }) }, 20260527: {} }));
+  eq(days.map((d) => [d.date, d.rows.length, d.rooms]), [['2026-05-26', 3, []]]);
+  for (const en of [false, true]) eq(P.parse(P.indicoTable(days[0], '', en), common).items.map((x) => [x.kind, P.hm(x.start), x.name, x.title, x.talk, x.qa, x.notes.join()]),
+    [['talk', '10:05', 'Jane Doe', 'Coffee and "QCD"', 35, 10, ''], ['break', '10:50', 'Berak', '', 20, 0, ''], ['talk', '11:10', '', 'Poster', 50, 0, '']]);
+});
+test('Indico: parallel sessions are chosen by room, or by session when the rooms do not tell them apart', () => {
+  const s = (room, slotTitle, who) => E('Session', '14:00', '14:40', 'Parallel', { room, slotTitle, entries: { x: E('Contribution', '14:00', '14:20', 'A', { room, ...by(who) }), y: E('Contribution', '14:20', '14:40', 'B', { room, ...by(who) }) } });
+  const day = (r1, r2) => P.indico(JSON.stringify({ results: { 1: { 20260526: { p: E('Contribution', '13:00', '14:00', 'Plenary', { room: r1, ...by('P') }), a: s(r1, 'IA', 'a'), b: s(r2, 'IB', 'b'), c: E('Break', '14:40', '15:00', 'Coffee') } } } }))[0];
+  const names = (d, r) => P.parse(P.indicoTable(d, r), common).items.map((x) => x.name);
+  const d = day('Hall', 'Room 1');
+  eq([d.rooms, names(d, 'Hall'), names(d, 'Room 1')], [['Hall', 'Room 1'], ['P', 'a', 'a', 'Coffee'], ['b', 'b', 'Coffee']]);
+  eq([day('', '').rooms, names(day('', ''), 'IB')], [['IA', 'IB'], ['P', 'b', 'b', 'Coffee']]);
+});
+test('Indico: other text is not mistaken for it', () => eq([P.indico('10:00 山田'), P.indico('{"a":1}'), P.indico(''), P.indico(wrap({}))], [null, null, null, []]));
 test('empty input', () => eq(P.parse('  \n', common), { items: [], dropped: 0 }));
 console.log(failed ? `${failed} failed` : 'program OK');
 process.exit(failed ? 1 : 0);

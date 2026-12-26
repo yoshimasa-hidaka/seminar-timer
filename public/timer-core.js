@@ -17,6 +17,8 @@
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
   const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
+  const THEMES = ['color', 'dark', 'light', 'safe']; // 画面の配色：標準・暗い・明るい・色覚に配慮
+
   function defaultState() {
     return {
       phase: 'idle',        // idle | running | paused
@@ -41,6 +43,7 @@
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
       bellSound: 'deskbell', // SOUNDS のいずれか（bell.js の ORDER と一致）
       ipadBell: true,       // iPad でベルを鳴らすか
+      theme: 'color',       // THEMES のいずれか
       volume: 0.9,          // 0–1
       pitch: 1.0,           // 周波数倍率
       bellGap: 1.0,         // 2鈴・3鈴の間隔の倍率（0.5–3）
@@ -128,8 +131,8 @@
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa'];
-  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa']);
+  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme'];
+  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme']);
 
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
   const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
@@ -175,6 +178,7 @@
     num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3);
     for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
     if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
+    if (THEMES.includes(c.theme)) state.theme = c.theme;
     if (['ja', 'en'].includes(c.lang)) state.lang = c.lang;
     if (['phase', 'total'].includes(c.clockScope)) state.clockScope = c.clockScope;
     try { state.presets = normalizePresets(c.presets) || state.presets; } catch (_) {}
@@ -282,6 +286,9 @@
       case 'setBellSound':
         if (SOUNDS.includes(cmd.sound)) state.bellSound = cmd.sound;
         break;
+      case 'setTheme':
+        if (THEMES.includes(cmd.theme)) state.theme = cmd.theme;
+        break;
       case 'setAutoQa':
         state.autoQa = !!cmd.on;
         break;
@@ -317,5 +324,5 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
+  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
 });

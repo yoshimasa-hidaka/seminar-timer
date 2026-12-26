@@ -96,7 +96,8 @@
   #connAlt button { flex: none; padding: 5px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
   #connAlt button.active { background: #2e7d32; }
   #btnMacBell.on { background: #2e7d32; }
-  #bellSounds button.active { background: #2e7d32; }
+  #themes button { flex: 1; padding: 10px 6px; font-size: 13px; }
+  #themes button.active, #bellSounds button.active { background: #2e7d32; }
   .bellbtn { flex: none; padding: 8px 22px; font-size: 14px; }
   #adjustBlock button { padding: 10px 6px; font-size: 14px; }
   #quickMsgs button.active { background: #ffd21e; color: #111; font-weight: 700; }
@@ -228,6 +229,8 @@
       <div class="field"><label data-i18n="lblTalkWarn"></label><input id="setTalkWarn" type="number" inputmode="decimal" value="5"></div>
       <div class="field"><label data-i18n="lblTalkWarn2"></label><input id="setTalkWarn2" type="number" inputmode="decimal" value="0"></div>
     </div>
+    <h2 data-i18n="themeH"></h2>
+    <div class="row" id="themes"></div>
     <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa"></button></div>
     <div id="setRunNote" class="setSummaryHint" data-i18n="setHintRunning" style="display:none"></div>
 
@@ -265,6 +268,7 @@ const I18N = {
     start: '開始', resume: '再開', pause: '一時停止', reset: 'リセット',
     phaseH: 'フェーズ切替', toTalk: '講演に戻す', toQa: '質疑応答へ',
     next: '次の講演へ', nextSure: 'もう一度押す',
+    themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     netLost: '⚠ サーバとの接続が切れています。起動したウィンドウを確認してください（再接続中…）',
     dispNone: '⚠ 表示画面（iPad）がつながっていません', dispN: (n) => `✓ 表示画面 ${n} 台 接続中`,
@@ -303,6 +307,7 @@ const I18N = {
     start: 'Start', resume: 'Resume', pause: 'Pause', reset: 'Reset',
     phaseH: 'Switch phase', toTalk: 'Back to talk', toQa: 'Go to Q&A',
     next: 'Next talk', nextSure: 'Press again',
+    themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     netLost: '⚠ Lost the server. Check the window you started it in (reconnecting…)',
     dispNone: '⚠ No display (iPad) connected', dispN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`,
@@ -372,12 +377,22 @@ function applyLang() {
     };
     wrap.appendChild(b);
   });
+  buildThemes();
   buildBellSounds();
   renderPresetList();
   if (lastState) renderState(lastState);
 }
 
 // ベル音の選択ボタン（ビープ/チャイム/ベル）。クリックで設定＋試聴。
+function buildThemes() {
+  const names = t().themes;
+  document.getElementById('themes').replaceChildren(...Object.keys(names).map((name) => {
+    const b = document.createElement('button'); b.className = 'muted'; b.dataset.theme = name; b.textContent = names[name];
+    b.classList.toggle('active', !!lastState && lastState.theme === name);
+    b.onclick = () => cmd({ action: 'setTheme', theme: name });
+    return b;
+  }));
+}
 function buildBellSounds() {
   const wrap = document.getElementById('bellSounds');
   if (!wrap || !window.Bell) return;
@@ -816,6 +831,7 @@ function renderState(st) {
   // iPad に今表示中のメッセージ（古い message の消し忘れ防止）
   document.querySelectorAll('#quickMsgs button').forEach((b) => b.classList.toggle('active', b.textContent === st.message)); // もう一度押すと消える
   document.getElementById('msgActive').textContent = st.message ? (d.msgShowing + ': ' + st.message) : '';
+  document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('active', b.dataset.theme === st.theme));
   document.querySelectorAll('#bellSounds button').forEach((b) => b.classList.toggle('active', b.dataset.sound === st.bellSound));
   const ib = document.getElementById('btnIpadBell'); // iPad音トグルの表示（サーバ状態を反映）
   const ipadOn = st.ipadBell !== false;

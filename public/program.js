@@ -90,6 +90,7 @@
   }
 
   const HEAD = [
+    ['kind', /^(種別|区分|種類|type|kind)$/],
     ['start', /^(開始|開始時刻|開始時間|時刻|start|starttime|from|begin)$/],
     ['end', /^(終了|終了時刻|終了時間|end|endtime|to|until)$/],
     ['time', /^(時間|日時|time|schedule)$/],
@@ -121,6 +122,8 @@
     const get = (k) => (map[k] === undefined ? '' : row[map[k]] || '');
     const bad = () => { if (!it.notes.includes('cell')) it.notes.push('cell'); };
     it.name = get('name'); it.title = get('title');
+    const kind = get('kind');
+    if (BREAK.test(kind)) it.kind = 'break'; else if (/講演|発表|招待|一般|talk|contribution|oral/i.test(kind)) it.kind = 'talk';
     for (const k of ['time', 'start']) {
       const v = get(k), r = v && range(v);
       if (r) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
@@ -200,8 +203,8 @@
     const items = found.slice(0, MAX_ROWS).map(({ r, it }, i) => {
       const n = it.nums, notes = it.notes;
       const label = it.name || it.title;
-      let kind = 'talk';
-      if (BREAK.test(label)) {
+      let kind = it.kind || 'talk';
+      if (!it.kind && BREAK.test(label)) {
         const more = label.replace(BREAK_WORDS, '') !== '';
         if (!more || /休憩|昼休み|\bbreak\b/i.test(label)) kind = 'break';
         if (more) notes.push('kind');
@@ -242,6 +245,59 @@
     return { items, dropped: Math.max(0, found.length - MAX_ROWS) };
   }
 
+  // ---- Indico（https://getindico.io）の予定表 ----
+  // イベントの URL → { id, json, jsonp, page }。Indico のイベントの URL でなければ null
+  function indicoUrl(text) {
+    const m = String(text || '').trim().match(/^https:\/\/([a-z0-9.-]+(?::\d+)?)((?:\/[\w.~-]+)*?)\/(?:event|export\/timetable)\/(\d+)(?:[\/?#.].*)?$/i);
+    if (!m) return null;
+    const base = `https://${m[1]}${m[2]}`;
+    return { id: m[3], json: `${base}/export/timetable/${m[3]}.json`, jsonp: `${base}/export/timetable/${m[3]}.jsonp`, page: `${base}/event/${m[3]}/` };
+  }
+  // 書き出された予定表（JSON か JSONP の文字列）→ [{ date, rows, rooms }]。Indico のものでなければ null
+  function indico(text) {
+    const m = String(text || '').match(/^\s*(?:\/\/[^\n]*\n\s*)?(?:read\()?(\{[\s\S]*\})\s*\)?;?\s*$/);
+    let data = null;
+    try { data = JSON.parse(m[1]); } catch (_) { return null; }
+    if (!data || typeof data.results !== 'object' || !data.results) return null;
+    const event = Object.values(data.results)[0], days = [];
+    if (!event || typeof event !== 'object') return [];
+    const list = (o) => (o && typeof o === 'object' ? Object.values(o).filter((e) => e && typeof e === 'object') : []);
+    const at = (d) => (d && /^\d{2}:\d{2}/.test(d.time) ? d.time.slice(0, 5) : '');
+    for (const day of Object.keys(event).filter((k) => /^\d{8}$/.test(k)).sort()) {
+      const rows = [];
+      const add = (e, session) => rows.push({
+        kind: e.entryType === 'Break' ? 'break' : e.entryType === 'Session' ? 'session' : 'talk', start: at(e.startDate), end: at(e.endDate), title: norm(e.title),
+        name: list(e.presenters).map((p) => norm(p.name || [p.firstName, p.familyName].filter(Boolean).join(' '))).filter(Boolean).join(', '),
+        room: norm(e.room) || norm(session && session.room), session: session ? norm(session.slotTitle || session.title) : '' });
+      for (const e of list(event[day])) {
+        const inner = e.entryType === 'Session' ? list(e.entries) : [];
+        if (inner.length) inner.forEach((x) => add(x, e)); else add(e, null); // 中身のないセッション（ポスターなど）はそれ自体を1件に
+      }
+      const ok = rows.filter((r) => r.start).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+      if (ok.length) days.push({ date: `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`, rows: ok, rooms: parallel(ok) });
+    }
+    return days;
+  }
+  const clash = (a, b) => a.kind !== 'break' && b.kind !== 'break' && a.start < b.end && b.start < a.end;
+  // 同じ時間に別の講演がある日だけ、選ぶための会場（会場名が同じか空ならセッション名）を、講演の多い順に返す
+  function parallel(rows) {
+    const pairs = [];
+    rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => { if (clash(a, b)) pairs.push([a, b]); }));
+    if (!pairs.length) return [];
+    const byRoom = pairs.every(([a, b]) => a.room && b.room && a.room !== b.room);
+    const count = new Map();
+    for (const r of rows) { r.track = r.kind === 'break' ? '' : byRoom ? r.room : r.session; if (r.track) count.set(r.track, (count.get(r.track) || 0) + 1); }
+    return [...count.keys()].sort((a, b) => count.get(b) - count.get(a));
+  }
+  // 1日分を、貼り付け欄に入れる表にする。room を選べば、その会場の講演と休憩だけ
+  function indicoTable(day, room, en) {
+    const q = (s) => (/["\t\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+    const rows = day.rows.filter((r) => !room || !r.track || r.track === room);
+    return [en ? ['Type', 'Start', 'End', 'Speaker', 'Title', 'Q&A'] : ['種別', '開始', '終了', '講演者', '題目', '質疑']]
+      .concat(rows.map((r) => [r.kind === 'break' ? (en ? 'Break' : '休憩') : en ? 'Talk' : '講演', r.start, r.end, q(r.name), q(r.title), r.kind === 'session' ? '0' : '']))
+      .map((r) => r.join('\t')).join('\n');
+  }
+
   // 保存・編集された行を、使える値だけにそろえる
   function clean(list) {
     if (!Array.isArray(list)) return [];
@@ -277,5 +333,5 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('shift_jis').decode(bytes); }
   }
 
-  return { parse, clean, locate, clock, hm, decode, MAX_ROWS };
+  return { parse, clean, locate, indicoUrl, indico, indicoTable, clock, hm, decode, MAX_ROWS };
 });

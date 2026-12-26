@@ -299,6 +299,13 @@ test('a preset with Q&A or a warning turns a loaded break into a talk; its lengt
   set(11, 0, 0); eq([s.kind, s.speaker], ['break', '鈴木']);
   set(15, 5, 3); eq([s.kind, s.speaker], ['talk', '']);
 });
+test('color theme: saved, and unknown names are refused', () => {
+  const s = T.defaultState();
+  eq([s.theme, T.applyCommand(s, { action: 'setTheme', theme: 'dark' }, T0).persist, s.theme], ['color', true, 'dark']);
+  T.applyCommand(s, { action: 'setTheme', theme: 'x' }, T0); eq(s.theme, 'dark');
+  const r = T.defaultState(); T.applyConfig(r, { theme: 'light' }); eq(r.theme, 'light'); T.applyConfig(r, { theme: 5 }); eq(r.theme, 'light');
+  assert.ok(T.CONFIG_KEYS.includes('theme'));
+});
 test('info: names can be corrected while the clock runs', () => {
   const s = T.defaultState();
   T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10 }, T0);

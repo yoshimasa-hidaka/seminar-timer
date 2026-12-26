@@ -83,6 +83,7 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 - The projected end time is shown while running (e.g. "Ends ~ 14:35").
 
 ### Importing a program (② and ③)
+- **Indico**: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
 - Open "📋 Import a program" and paste a table copied from Excel or Google Sheets. CSV files work too (UTF-8 and Shift_JIS), and so do lines such as `10:00-10:40 Jane Doe`.
 - Headers: Start, End, Speaker, Title, Talk, Q&A, Warning 1, Warning 2, in any order; any of them may be missing. Blank Q&A and warnings use the common values.
 - Bell times can be written two ways: "Warning 1 / Warning 2" are minutes before the end of the talk; "Bell 1 / Bell 2 / Bell 3" are minutes from the start (bell 2 = end of the talk, bell 3 = end of Q&A).
