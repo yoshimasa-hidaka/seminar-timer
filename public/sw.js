@@ -3,10 +3,10 @@
 // → HTTPS 配信（GitHub Pages 等）で 1 回 Safari で開いて追加すれば、以降は機内/会場でもネット不要で起動できる。
 // ※ Service Worker は HTTPS（または localhost）でのみ動く。平文 HTTP の LAN IP（Mac サーバ）では登録されない。
 // パスは相対（先頭スラッシュなし）＝サブパス配信（/<repo>/）でも root 配信でも sw.js 基準で正しく解決する。
-const CACHE = 'seminar-timer-v18'; // 中身を変えたら上げる（上げないと端末に古い版が残る）
+const CACHE = 'seminar-timer-v20'; // 中身を変えたら上げる（上げないと端末に古い版が残る）
 const ASSETS = [
   'index.html', 'solo.html', 'display.html',
-  'timer-core.js', 'bell.js', 'qr.js', 'link.js', 'program.js',
+  'timer-core.js', 'bell.js', 'qr.js', 'link.js', 'program.js', 'practice.js',
   'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
 ];
@@ -21,9 +21,12 @@ self.addEventListener('activate', (e) => {
       await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
       await self.clients.claim();
       // 2台接続を知らない古い版（v2）が QR のページを開いてしまっていたら、新しい版で開き直す
-      if (!keys.includes('seminar-timer-v2')) return;
+      // 時間設定のリンク（#talk=）を知らない版（v18 まで）が開いてしまった時も同じ（# だけの違いでは開き直されないので ?v を付ける）
+      const old = Math.min(...keys.map((k) => Number((k.match(/^seminar-timer-v(\d+)$/) || [])[1]) || Infinity));
       for (const c of await self.clients.matchAll({ type: 'window' })) {
-        if (/\/display\.html\?r/.test(c.url)) c.navigate(c.url).catch(() => {});
+        const u = new URL(c.url);
+        if (old === 2 && /\/display\.html\?r/.test(c.url)) c.navigate(c.url).catch(() => {});
+        else if (old <= 18 && /[#&]talk=/.test(u.hash) && !/\/display/.test(u.pathname)) { u.search = '?v'; c.navigate(u.href).catch(() => {}); }
       }
     })
   );
