@@ -333,7 +333,7 @@
 
   // 既定状態（server.js / solo.html 共通の素の状態。bellEvent/lanIp/port 等の環境固有は呼び出し側が付ける）
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
-  const SOUNDS = ['deskbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const SOUNDS = ['deskbell', 'deskbell_soft', 'deskbell_low', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
   function defaultState() {
     return {
@@ -690,13 +690,13 @@
         o.connect(g).connect(out); o.start(t); o.stop(t + a + dec + 0.03);
       }
     }
-    if (hit && ctx.createBufferSource) {
+    for (const h of ctx.createBufferSource && hit ? [].concat(hit) : []) {
       const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
       n.buffer = noise(ctx);
-      b.type = 'bandpass'; b.frequency.value = Math.min(hit.f, top); b.Q.value = 0.8;
-      g.gain.setValueAtTime(hit.level * hard, t);
-      g.gain.exponentialRampToValueAtTime(hit.level * 0.001, t + hit.dur);
-      n.connect(b).connect(g).connect(out); n.start(t, Math.random() * 0.4); n.stop(t + hit.dur + 0.01);
+      b.type = 'bandpass'; b.frequency.value = Math.min(h.f, top); b.Q.value = h.q || 0.8;
+      g.gain.setValueAtTime(h.level * hard, t);
+      g.gain.exponentialRampToValueAtTime(h.level * 0.001, t + h.dur);
+      n.connect(b).connect(g).connect(out); n.start(t, Math.random() * 0.4); n.stop(t + h.dur + 0.01);
     }
   }
   let noiseBuf = null, roomBuf = null, bufCtx = null;
@@ -732,14 +732,31 @@
   }
 
   // 卓上ベル：研究会のタイムキーパーが鳴らす呼び鈴「チーン」。高さは一定（打つたび同じ音）。
-  // うなりは毎秒2回前後に抑える。速いと 1 打が「チリリリ」と連打に聞こえ、2鈴・3鈴の回数が分からなくなる。
-  function voiceDeskBell(ctx, out, f, t) {
-    strike(ctx, out, 2350 * pitch, t, [
-      [1, 1.0, 2.6, 0.0007], [2.31, 0.42, 1.5, 0.0004], [3.87, 0.20, 0.8], [5.62, 0.09, 0.4], [0.47, 0.10, 0.12],
-    ], 0.5, { f: 6000 * pitch, level: 0.35, dur: 0.018 });
+  // 本物の卓上ベルの録音を数種類測り、共通する特徴を写した（録音は使っていない）：
+  //   ・固有振動は 1 : 1.83 : 2.87 : 4.1 : 5.5 に近い並びと、その下の弱く長い1本
+  //   ・叩いた瞬間の主役は 8〜11 kHz の高い響きで、0.5秒ほどで消える。2.8 kHz 付近は弱いが 4 秒以上残る
+  // tone = [低域, 中高域, 高域] の強さ。強く叩くほど高域が増える
+  function callBell(ctx, out, t, base, tone, level) {
+    const [low, mid, high] = tone;
+    strike(ctx, out, base * pitch, t, [
+      [0.39, 0.022, 5.0], [1, 0.10 * low, 4.2, 0.0020], [1.83, 0.10 * low, 2.3, 0.0018],
+      [2.87, 0.50 * mid, 1.0, 0.0008], [2.885, 0.10 * mid, 1.5], [4.08, 0.62 * high, 0.45, 0.0010], [5.46, 0.10 * high, 0.24, 0.0016],
+      [0.51, 0.02, 0.3], [2.41, 0.03 * mid, 0.4], [3.12, 0.04 * mid, 0.3],
+    ], level, [
+      { f: 9000 * pitch, level: 0.30 * level * high, dur: 0.022, q: 0.6 }, // 金属に当たる音
+      { f: 3200, level: 0.20 * level, dur: 0.016, q: 0.7 },
+      { f: 900, level: 0.22 * level, dur: 0.06, q: 0.9 },                  // 台とボタンの音
+    ]);
   }
+  function voiceDeskBell(ctx, out, f, t) { callBell(ctx, out, t, 2800, [1.3, 1.15, 0.9], 0.66); }
   voiceDeskBell.step = 0.6;
-  voiceDeskBell.room = 0.5; voiceDeskBell.tail = 2.7;
+  voiceDeskBell.room = 0.25; voiceDeskBell.tail = 5.1;
+  function voiceDeskBellSoft(ctx, out, f, t) { callBell(ctx, out, t, 2650, [2, 1.1, 0.3], 0.8); }
+  voiceDeskBellSoft.step = 0.6;
+  voiceDeskBellSoft.room = 0.3; voiceDeskBellSoft.tail = 5.1;
+  function voiceDeskBellLow(ctx, out, f, t) { callBell(ctx, out, t, 2256, [2.2, 0.8, 0.7], 0.68); }
+  voiceDeskBellLow.step = 0.65;
+  voiceDeskBellLow.room = 0.3; voiceDeskBellLow.tail = 5.1;
 
   // タイマー：キッチンタイマーのアラーム「ピピピピ」（2.2 kHz 矩形波・4 連）。1鈴＝1 回、2鈴＝2 回、3鈴＝3 回。
   function voiceTimer(ctx, out, f, t) { pulses(ctx, out, t, [2200 * pitch], 0.06, 0.06, 4, 0.22, 'square'); }
@@ -829,12 +846,14 @@
   voiceBuzzer.step = 0.6;
 
   const VOICES = {
-    deskbell: voiceDeskBell, timer: voiceTimer, alarm: voiceAlarm, school: voiceSchool, doorbell: voiceDoorbell, chime: voiceChime,
+    deskbell: voiceDeskBell, deskbell_soft: voiceDeskBellSoft, deskbell_low: voiceDeskBellLow, timer: voiceTimer, alarm: voiceAlarm, school: voiceSchool, doorbell: voiceDoorbell, chime: voiceChime,
     bell: voiceBell, gong: voiceGong, marimba: voiceMarimba, beep: voiceBeep, buzzer: voiceBuzzer,
   };
-  const ORDER = ['deskbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const ORDER = ['deskbell', 'deskbell_soft', 'deskbell_low', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
   const LABELS = {
     deskbell: { ja: '卓上ベル', en: 'Desk bell' },
+    deskbell_soft: { ja: '卓上ベル（やわらかめ）', en: 'Desk bell (soft)' },
+    deskbell_low:  { ja: '卓上ベル（低め）', en: 'Desk bell (low)' },
     timer:    { ja: 'タイマー', en: 'Timer' },
     alarm:    { ja: '目覚まし', en: 'Alarm' },
     school:   { ja: '学校チャイム', en: 'School bell' },
