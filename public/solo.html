@@ -278,6 +278,10 @@
       <div class="field"><label data-i18n="pitchLabel"></label><input type="range" id="pitchSlider" min="-12" max="12" step="1" value="0"><span class="val" id="pitchVal"></span></div>
       <div class="field"><label data-i18n="gapLabel"></label><input type="range" id="gapSlider" min="0.5" max="3" step="0.1" value="1"><span class="val" id="gapVal"></span></div>
       <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa" style="flex:1;padding:11px"></button></div>
+      <h2 data-i18n="quickH"></h2>
+      <textarea id="quickEdit" rows="4" spellcheck="false" style="width:100%;padding:10px;font:inherit;font-size:16px;line-height:1.5;resize:vertical;border:0;border-radius:8px;background:#fff;color:#111;user-select:text;-webkit-user-select:text"></textarea>
+      <button class="muted" id="quickReset" style="width:100%;padding:11px;margin-top:6px" data-i18n="quickReset"></button>
+      <div class="field"><label data-i18n="msgSecLabel"></label><select id="msgSec" style="flex:1;padding:10px;font:inherit;font-size:15px;border:0;border-radius:8px;background:#353a44;color:#eee"></select></div>
       <h2 data-i18n="presetEditH"></h2>
       <div id="presetList"></div>
       <button class="muted" id="btnSavePreset" style="width:100%;padding:11px" data-i18n="savePreset"></button>
@@ -300,7 +304,7 @@
   <div id="progBox" hidden><div>
     <div class="pbHead"><h1 data-i18n="progH"></h1><button id="progClose" class="muted" data-i18n="linkClose"></button></div>
     <form class="row" id="indicoForm"><input id="indicoUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button class="primary" id="indicoGo" style="flex:none" data-i18n="indicoGo"></button></form>
-    <div id="indicoPick" class="pbCommon" hidden><label><span data-i18n="indicoDay"></span> <select id="indicoDay"></select></label><label id="indicoRoomBox"><span data-i18n="indicoRoom"></span> <select id="indicoRoom"></select></label></div>
+    <div id="indicoPick" class="pbCommon" hidden><label><span data-i18n="indicoDay"></span> <select id="indicoDay"></select></label><label id="indicoRoomBox"><span data-i18n="indicoRoom"></span> <select id="indicoRoom"></select></label><button type="button" id="indicoShare" class="muted" style="padding:9px 12px;font-size:13px" data-i18n="indicoShare"></button></div>
     <p class="pbHow" id="indicoHelp" hidden><span data-i18n="indicoHelp"></span> <a id="indicoLink" target="_blank" rel="noopener noreferrer" style="color:#8fd0a0" data-i18n="indicoOpen"></a></p>
     <p class="pbHow" data-i18n="progHow"></p>
     <textarea id="progText" rows="5" spellcheck="false"></textarea>
@@ -352,8 +356,9 @@ const I18N = {
     lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
+    quickH: '定型メッセージ（1行に1つ・12個まで）', quickReset: '既定に戻す', msgSecLabel: 'メッセージを消すまで', msgSecs: { 0: '消さない', 15: '15秒', 30: '30秒', 60: '1分', 120: '2分' }, acked: '　✓ 了解されました',
     themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
-    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
+    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoShare: '🔗 設定済みのリンクをコピー', indicoCopied: 'リンクをコピーしました。開くと、このイベントの当日のプログラムが入ります（会期外なら、いま選んでいる日）。', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
     progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
     progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
@@ -385,8 +390,9 @@ const I18N = {
     lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
+    quickH: 'Quick messages (one per line, up to 12)', quickReset: 'Restore the defaults', msgSecLabel: 'Clear messages after', msgSecs: { 0: 'Never', 15: '15 s', 30: '30 s', 60: '1 min', 120: '2 min' }, acked: '  ✓ Seen by the speaker',
     themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
-    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
+    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoShare: '🔗 Copy a ready-made link', indicoCopied: 'Link copied. It opens with the program of the current day of the event (outside the event, the day chosen now).', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
     progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
     progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
@@ -520,7 +526,8 @@ async function startLink() {
       if (!m) return;
       if (m.type === 'hello') sendLink();
       if (m.type === 'hello' || m.type === 'here') viewers.set(String(m.id || from).slice(0, 40), Date.now());
-      else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'setClockScope') cmd({ action: 'setClockScope', scope: m.cmd.scope }); // 表示側に許す操作はこれだけ
+      else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'setClockScope') cmd({ action: 'setClockScope', scope: m.cmd.scope });
+      else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'ack') cmd({ action: 'ack', id: m.cmd.id }); // 表示側に許す操作は、この2つだけ
       renderLink();
     },
   });
@@ -556,11 +563,11 @@ Link.every(3000, () => { sendLink(); renderLink(); if (state.phase !== 'idle') s
 // ---- tick（コア）。実時刻で進むので、iPad がスリープしていた間も遅れない ----
 let lastRender = 0;
 Link.every(200, () => {
-  const before = state.tickAt;
+  const before = state.tickAt, msg = state.message;
   const bells = TimerCore.tick(state);
   for (const b of bells) ring(b);
-  if (bells.length) { saveSession(); sendLink(); }
-  if (state.tickAt !== before || Date.now() - lastRender >= 1000) render(); // 待機中も毎秒、表示ウィンドウへ送る
+  if (bells.length || state.message !== msg) { saveSession(); sendLink(); }
+  if (state.tickAt !== before || state.message !== msg || Date.now() - lastRender >= 1000) render(); // 待機中も毎秒、表示ウィンドウへ送る
 });
 // 超過点滅
 setInterval(() => {
@@ -643,8 +650,10 @@ function render() {
     msg.classList.add('show');
   } else msg.classList.remove('show');
   if (msgFit !== st.message + st.phase) { msgFit = st.message + st.phase; fitMessage(); }
+  syncMessageSettings(st);
   document.querySelectorAll('#quickMsgs button').forEach((b) => b.classList.toggle('active', b.textContent === st.message)); // もう一度押すと消える
-  $('msgActive').textContent = st.message ? (en ? 'Showing: ' : '表示中: ') + st.message : '';
+  $('msgActive').textContent = st.message ? (en ? 'Showing: ' : '表示中: ') + st.message + (st.msgAck ? d.acked : '') : '';
+  $('msgActive').style.color = st.msgAck ? '#8fd0a0' : '';
 
   // 操作部の状態
   const running = st.phase === 'running';
@@ -708,14 +717,27 @@ function applyLang() {
   renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
   $('langEn').classList.toggle('active', lang === 'en');
-  buildQuick(); buildThemes(); buildBellSounds(); renderPresetList();
+  buildThemes(); buildBellSounds(); renderPresetList();
   $('indicoUrl').placeholder = d.indicoPh;
   render();
 }
-function buildQuick() {
+function buildQuick(list) {
   const wrap = $('quickMsgs'); wrap.innerHTML = '';
-  t().quick.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd(state.message === text ? { action: 'clearMessage' } : { action: 'message', text }); wrap.appendChild(b); });
+  list.forEach((text) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => cmd(state.message === text ? { action: 'clearMessage' } : { action: 'message', text }); wrap.appendChild(b); });
 }
+// 定型メッセージの編集と、自動で消すまでの時間
+function syncMessageSettings(st) {
+  const d = t(), list = st.quick || d.quick, sig = JSON.stringify([lang, list]);
+  if (sig !== quickSig) { quickSig = sig; buildQuick(list); }
+  const box = document.getElementById('quickEdit'), sec = document.getElementById('msgSec');
+  if (document.activeElement !== box) box.value = list.join('\n');
+  if (sec.dataset.lang !== lang) { sec.dataset.lang = lang; sec.replaceChildren(...Object.keys(d.msgSecs).map((k) => new Option(d.msgSecs[k], k))); }
+  if (document.activeElement !== sec) sec.value = st.msgSec || 0;
+}
+let quickSig = '';
+document.getElementById('quickEdit').onchange = (e) => { quickSig = ''; cmd({ action: 'setQuick', list: e.target.value.split('\n') }); };
+document.getElementById('quickReset').onclick = () => { quickSig = ''; cmd({ action: 'setQuick', list: null }); };
+document.getElementById('msgSec').onchange = (e) => { cmd({ action: 'setMsgSec', value: e.target.value }); e.target.blur(); };
 function buildThemes() {
   $('themes').replaceChildren(...TimerCore.THEMES.map((name) => {
     const b = document.createElement('button'); b.className = 'muted'; b.dataset.theme2 = name; b.textContent = t().themes[name];
@@ -967,28 +989,31 @@ let draftSrc = '', draftText = null; // 一覧のもとになった Indico の�
 function stopIndico() { if (indicoWait) { indicoWait = false; $('indicoGo').disabled = false; note(''); } }
 $('progText').addEventListener('input', stopIndico);
 ['input', 'click'].forEach((k) => $('progTable').addEventListener(k, stopIndico));
-function showIndico(days) { // 日と会場を選ぶ欄を出し、今日（なければ初日）を読み取る
+function showIndico(days, want) { // 日と会場を選ぶ欄を出し、今日（なければ初日）を読み取る
   indicoDays = days; $('indicoHelp').hidden = true;
   $('indicoPick').hidden = !days.length;
   if (!days.length) { note(t().indicoEmpty, true); return; }
   const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
   $('indicoDay').replaceChildren(...days.map((x, i) => new Option(x.date, i)));
-  $('indicoDay').value = Math.max(0, days.findIndex((x) => x.date === today));
-  pickDay();
+  const find = (d) => days.findIndex((x) => x.date === d), i = find(today);
+  $('indicoDay').value = i >= 0 ? i : Math.max(0, find(want && want.day));
+  $('indicoShare').hidden = !/^https:/.test(indicoId);
+  pickDay(want);
 }
-function pickDay() {
+function pickDay(want) {
   const day = indicoDays[$('indicoDay').value];
   $('indicoRoomBox').hidden = !day.rooms.length;
   $('indicoRoom').replaceChildren(...day.rooms.map((x) => new Option(x, x)), ...(day.rooms.length ? [new Option(t().indicoAll, '')] : []));
+  if (want && day.rooms.includes(want.room)) $('indicoRoom').value = want.room;
   pickRoom();
 }
 function pickRoom() {
   const day = indicoDays[$('indicoDay').value], text = Program.indicoTable(day, $('indicoRoom').value, lang === 'en');
   $('progText').value = text; readProgram(text, `${indicoId} ${day.date}`);
 }
-$('indicoDay').onchange = pickDay; $('indicoRoom').onchange = pickRoom;
+$('indicoDay').onchange = () => pickDay(); $('indicoRoom').onchange = pickRoom;
 $('indicoForm').onsubmit = (e) => { e.preventDefault(); loadIndico(); };
-async function loadIndico() {
+async function loadIndico(want) {
   const u = Program.indicoUrl($('indicoUrl').value), ticket = {};
   if (!u) { note(t().indicoBad, true); return; }
   $('indicoHelp').hidden = $('indicoPick').hidden = true; $('indicoGo').disabled = true; note(t().indicoWait); indicoWait = ticket;
@@ -997,7 +1022,37 @@ async function loadIndico() {
   stopIndico();
   if ($('progBox').hidden) return;
   if (!days || !days.length) { note(days ? t().indicoEmpty : t().indicoFail, true); $('indicoPick').hidden = true; $('indicoLink').href = u.json; $('indicoHelp').hidden = false; return; }
-  indicoId = u.page; showIndico(days);
+  indicoId = u.page; showIndico(days, want);
+  return true;
+}
+// 設定済みのリンク：solo.html#indico=…&day=…&room=…&qa=…&w1=…&w2=…
+const COMMON = { qa: 'progQa', w1: 'progW1', w2: 'progW2' };
+$('indicoShare').onclick = async () => {
+  const base = /^https:$/.test(location.protocol) ? location.href.split(/[?#]/)[0] : PUBLIC_PAGE + 'solo.html';
+  const q = new URLSearchParams({ indico: indicoId, day: indicoDays[$('indicoDay').value].date });
+  if ($('indicoRoom').value) q.set('room', $('indicoRoom').value);
+  for (const k in COMMON) q.set(k, Number($(COMMON[k]).value) || 0);
+  const url = `${base}#${q}`;
+  try { await navigator.clipboard.writeText(url); note(t().indicoCopied); } catch (_) { window.prompt(t().indicoShare, url); }
+};
+function readLink() {
+  const q = new URLSearchParams(location.hash.slice(1)), u = Program.indicoUrl(q.get('indico'));
+  return u && { url: u.page, day: q.get('day'), room: q.get('room'), q };
+}
+let wanted = readLink();
+window.addEventListener('hashchange', () => { wanted = readLink() || wanted; runLink(); });
+// リンクのプログラムを読み込む。迷う所がなく、別のプログラムを消さない時だけ、確認なしで使う
+async function runLink() {
+  const w = wanted;
+  if (!w || !entered || !$('linkBox').hidden || !$('progBox').hidden) return;
+  wanted = null;
+  if (state.phase !== 'idle') return; // 進行中の講演を邪魔しない
+  $('progOpen').onclick();
+  for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }
+  $('indicoUrl').value = w.url;
+  if (!(await loadIndico(w))) return;
+  if (!draft.length || draft.some((x) => x.notes.length)) return;
+  if (!program.items.length || (program.src || '').split(' ')[0] === indicoId) $('progUse').onclick();
 }
 function readProgram(text, src) {
   stopIndico();
@@ -1096,13 +1151,14 @@ function enter() {
   if (window.Bell) Bell.unlock(); // 解錠のみ（確認音は鳴らさない＝接続時に鳴ってうるさいため）
   $('overlay').classList.add('hidden'); acquireWakeLock();
   modal();
+  setTimeout(runLink, 0); // 番号の画面が出ている間は、閉じてから
 }
 // 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
 function modal() {
   const box = !$('linkBox').hidden || !$('progBox').hidden, on = box || !$('overlay').classList.contains('hidden');
   $('display').inert = on; $('panel').inert = on;
 }
-function showLink(on) { $('linkBox').hidden = !on; modal(); }
+function showLink(on) { $('linkBox').hidden = !on; modal(); if (!on) runLink(); }
 if (LINKABLE) { // 最初に役割を選ぶ
   $('ovHint').hidden = true; $('roles').hidden = false; $('roleSolo').hidden = false; $('overlay').style.cursor = 'default';
   $('roleControl').onclick = () => { enter(); startLink(); showLink(true); };

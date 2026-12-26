@@ -39,6 +39,10 @@
       tickAt: 0,            // どの時刻（ms）まで時計を進めたか
       autoQa: false,        // 講演終了で自動的に質疑へ移るか（false＝超過を数えて手動で移る）
       message: '',
+      msgAt: 0,             // メッセージを出した時刻（ms）。「了解」がどのメッセージへのものかの目印も兼ねる
+      msgAck: false,        // 表示側で「了解」が押されたか
+      msgSec: 0,            // メッセージを自動で消すまでの秒数（0＝消さない）
+      quick: null,          // 定型メッセージ（null＝言語ごとの既定）
       lang: 'ja',           // 'ja' | 'en'
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
       bellSound: 'deskbell', // SOUNDS のいずれか（bell.js の ORDER と一致）
@@ -120,6 +124,8 @@
   // running の間、実時刻との差だけ進める。呼ばれる間隔が乱れても、端末のスリープで止まっていても、時計は遅れない。
   const LATE_BELL_SEC = 90; // これより長く止まっていた間のベルは、今さら鳴らさない
   function tick(state, now = Date.now()) {
+    if (state.msgAt > now) state.msgAt = now; // 端末の時計が戻された
+    if (state.message && state.msgSec > 0 && now - state.msgAt >= state.msgSec * 1000) say(state, '', now);
     if (state.phase !== 'running') return [];
     if (!(state.tickAt <= now)) state.tickAt = now; // 端末の時計が戻された
     const d = Math.floor((now - state.tickAt) / 1000);
@@ -131,8 +137,8 @@
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme'];
-  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme']);
+  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme', 'msgSec', 'quick'];
+  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme', 'setMsgSec', 'setQuick']);
 
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
   const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
@@ -154,7 +160,7 @@
     state.qaUndo = u && ok(u.qa) && ok(u.talk) ? { qa: u.qa, talk: u.talk } : null;
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
-    state.message = cleanMessage(s.message);
+    say(state, s.message, now);
     setInfo(state, s);
     return true;
   }
@@ -163,6 +169,17 @@
     state.kind = c.kind === 'break' ? 'break' : 'talk';
     state.speaker = cleanMessage(c.speaker, 120);
     state.title = cleanMessage(c.title, 120);
+  }
+
+  function say(state, text, now) {
+    state.message = cleanMessage(text);
+    state.msgAt = now;
+    state.msgAck = false;
+  }
+  // 定型メッセージの一覧（空なら null＝既定）
+  function normalizeQuick(list) {
+    const out = Array.isArray(list) ? list.map((x) => cleanMessage(x, 80).trim()).filter(Boolean).slice(0, 12) : [];
+    return out.length ? out : null;
   }
 
   // 空白だけなら空に。200字の上限で絵文字などを途中で割らない
@@ -175,7 +192,8 @@
     const c = raw && typeof raw === 'object' ? raw : {};
     const num = (k, lo, hi) => { if (typeof c[k] === 'number' && Number.isFinite(c[k])) state[k] = Math.max(lo, Math.min(hi, c[k])); };
     for (const k of DURATIONS) { num(k, k === 'talkSec' ? 1 : 0, MAX_SEC); state[k] = Math.round(state[k]); }
-    num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3);
+    num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3); num('msgSec', 0, 600);
+    if (c.quick) state.quick = normalizeQuick(c.quick);
     for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
     if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
     if (THEMES.includes(c.theme)) state.theme = c.theme;
@@ -225,7 +243,7 @@
         state.talkEndRung = false;
         state.finalRung = false;
         state.fracMs = 0;
-        state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
+        say(state, '', now); // 前の講演者へのメッセージを次へ持ち越さない
         break;
       case 'info': // 名前だけを直す（時計と種別はそのまま）
         setInfo(state, { kind: state.kind, speaker: cmd.speaker, title: cmd.title });
@@ -272,10 +290,21 @@
         break;
       }
       case 'message':
-        state.message = cleanMessage(cmd.text);
+        say(state, cmd.text, now);
         break;
       case 'clearMessage':
-        state.message = '';
+        say(state, '', now);
+        break;
+      case 'ack': // 表示側の「了解」。今出ているメッセージへのものだけ
+        if (state.message && cmd.id === state.msgAt) state.msgAck = true;
+        break;
+      case 'setMsgSec': {
+        const s = Number(cmd.value);
+        if (Number.isFinite(s)) state.msgSec = Math.max(0, Math.min(600, Math.round(s)));
+        break;
+      }
+      case 'setQuick':
+        state.quick = normalizeQuick(cmd.list);
         break;
       case 'setLang':
         state.lang = cmd.lang === 'en' ? 'en' : 'ja';

@@ -101,12 +101,12 @@ function ringBell(type) {
 // ---- tick：コアが実時刻に合わせて進め、跨いだしきい値のベル名を返す ----
 // 秒が変わったら配信。待機中も2秒ごとに送り、クライアントが切断に気づけるようにする。
 setInterval(() => {
-  const before = state.tickAt;
+  const before = state.tickAt, msg = state.message;
   const bells = TimerCore.tick(state);
   for (const b of bells) ringBell(b);
   if (bells.length) saveSession(); // 直後に落ちても、再起動で同じベルを鳴らさない
   const n = countDisplays();
-  const changed = state.tickAt !== before || n !== state.displays;
+  const changed = state.tickAt !== before || state.message !== msg || n !== state.displays;
   state.displays = n;
   if (changed || Date.now() - lastBroadcast >= 2000) broadcast();
 }, 200);

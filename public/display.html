@@ -85,6 +85,8 @@
     text-align: center; padding-bottom: 1.5vh; font-size: 3.4vh; opacity: .7;
     font-variant-numeric: tabular-nums; min-height: 4vh;
   }
+  #ack { display: none; flex: none; align-self: center; margin: .5vh 0 2vh; padding: 1.2vh 9vw; font: inherit; font-size: 4.5vh; font-weight: 700; color: inherit; background: var(--chip, rgba(255,255,255,.18)); border: .4vh solid currentColor; border-radius: 2vh; cursor: pointer; }
+  body.msg #ack.on { display: block; } #ack:disabled { border-color: transparent; opacity: .8; }
   #message {
     position: fixed; left: 0; right: 0; top: 0;
     background: var(--mbg, #fff); color: var(--mfg, #111);
@@ -131,6 +133,7 @@
   <div id="total"></div>
   <div id="status"></div>
   <div id="endtime"></div>
+  <button id="ack"></button>
   <div id="message"></div>
 
   <div id="overlay">
@@ -288,6 +291,9 @@ function render(st) {
   } else {
     msg.classList.remove('show');
   }
+  const ack = document.getElementById('ack');
+  ack.classList.toggle('on', !!st.message && !!st.msgAt && !LOCAL); // 同じ PC の表示ウィンドウ（プロジェクタ）では触れないので出さない
+  ack.disabled = !!st.msgAck; ack.textContent = st.msgAck ? (en ? '✓ Got it' : '✓ 了解') : (en ? 'Got it' : '了解');
   if (msgFit !== st.message) { msgFit = st.message; fitMessage(); }
 
   // ベル（id が進んだら1回だけ）— 1鈴=予鈴 / 2鈴=講演終了 / 3鈴=全体終了
@@ -436,6 +442,8 @@ if (LOCAL) { // ローカル表示は音を出さないので、音声の案内�
   document.getElementById('ovHint').textContent = 'このウィンドウをプロジェクタ側の画面に置いてください（音は操作側のウィンドウから鳴ります）';
 }
 
+// メッセージを見たことを操作側に伝える
+document.getElementById('ack').addEventListener('click', () => { if (lastSt && lastSt.message) postCmd({ action: 'ack', id: lastSt.msgAt }); });
 // 大きい数字をタップ → スコープ（現フェーズ ⇄ 全体）を切替
 document.getElementById('clock').addEventListener('click', () => {
   if (!lastSt || !(lastSt.qaSec > 0)) return;
