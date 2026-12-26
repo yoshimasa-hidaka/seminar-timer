@@ -783,7 +783,7 @@
     let peak = 0;
     for (const v of out) peak = Math.max(peak, Math.abs(v));
     const fade = Math.round(sr * 0.5);
-    for (let i = 0; i < n; i++) out[i] *= (0.98 / (peak || 1)) * (i > n - fade ? (n - i) / fade : 1);
+    for (let i = 0; i < n; i++) out[i] *= (0.94 / (peak || 1)) * (i > n - fade ? (n - i) / fade : 1);
     return out;
   }
   const rendered = {}; // 音色 → { key, buf }。高さの設定が変わった時だけ作り直す
@@ -803,7 +803,7 @@
       s.connect(g).connect(out); s.start(t); s.stop(t + BELL_SEC);
     };
     voice.prepare = (ctx) => bellBuffer(ctx, name); // 計算に少しかかるので、鳴らす時刻を決める前に済ませる
-    voice.step = 0.6; voice.tail = BELL_SEC;
+    voice.step = 0.42; voice.tail = BELL_SEC;
     return voice;
   }
 
