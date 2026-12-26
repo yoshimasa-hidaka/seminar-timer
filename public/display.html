@@ -116,9 +116,9 @@
   }
   #recode { padding: .3em 1em; font: inherit; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; }
   #audiowarn { max-width: 100vw;
-    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
     background: #b3151f; color: #fff; font-size: min(3.2vh, 3.4vw); font-weight: 700;
-    padding: 1.2vh 4vw; border-radius: 0 0 14px 14px; z-index: 8; cursor: pointer;
+    padding: 1.2vh 4vw; border-radius: 14px 14px 0 0; z-index: 8; cursor: pointer;
   }
 </style>
 </head>
@@ -201,8 +201,10 @@ function fitMessage() {
   document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
 }
 window.addEventListener('resize', fitMessage);
-// 通信の警告が出ている間は、その分だけ時計を上へ詰める
-new ResizeObserver(() => document.body.style.setProperty('--net', document.getElementById('netwarn').offsetHeight + 'px')).observe(document.getElementById('netwarn'));
+// 下に警告（通信・音声）が出ている間は、その分だけ時計を上へ詰める
+const bars = ['netwarn', 'audiowarn'].map((id) => document.getElementById(id));
+const barWatch = new ResizeObserver(() => document.body.style.setProperty('--net', Math.max(...bars.map((b) => b.offsetHeight)) + 'px'));
+bars.forEach((b) => barWatch.observe(b));
 // 時計の字は、割り当てられた高さにも収める
 new ResizeObserver(([e]) => document.body.style.setProperty('--fit', Math.floor(e.contentRect.height) + 'px')).observe(document.getElementById('clock'));
 function render(st) {

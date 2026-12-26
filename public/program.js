@@ -41,7 +41,7 @@
   // 開始と終了の片方にしか午前・午後がない（"1:00-1:40 PM"）、または正午をまたぐ（"11:30-1:00"）時に、もう片方を補う
   function span(a, b, ta, tb) {
     const mark = (s) => /午前|午後|[ap]\.?m/i.test(norm(s));
-    if (b <= a && !mark(tb) && b + 720 > a && b < 720) return [a, b + 720];
+    if (b <= a && (a < 780 || mark(ta)) && !mark(tb) && b + 720 > a && b + 720 - a <= 360) return [a, b + 720];
     if (b >= 720 && mark(tb) && !mark(ta) && a + 720 < b) return [a + 720, b];
     return [a, b];
   }
@@ -71,13 +71,18 @@
     rows[rows.length - 1].push(cur);
     return rows.map((r) => r.map(norm));
   }
+  // 時刻の後に文が続く1つのセル（"10:00-10:40 Doe"）か
+  const timed = (c) => { const m = norm(c).match(RE_LEAD); return !!m && /[:時]/.test(m[0]) && m[0].length < norm(c).length; };
+  const RE_AFTER = new RegExp(`^(.*?\\S)\\s+(${CLOCK}(?:\\s*${DASH}\\s*${CLOCK})?)$`, 'i'); // "Jane 10:00-10:40"
   // 空白区切りの1行を、先頭の時刻・名前・末尾の数字の並びに分ける（"John Smith" を割らない）
   function loose(line) {
     let s = norm(line).replace(RE_NO, ''); // 時刻の前の通し番号
-    const lead = s.match(RE_LEAD);
+    let lead = s.match(RE_LEAD);
     if (lead) s = s.slice(lead[0].length).trim();
     const tail = [];
     for (let m; (m = s.match(/^(.*?)(?:^|\s)(\d+(?:\.\d+)?\s*分?\s*\+\s*\d+(?:\.\d+)?\s*分?|\d+(?:\.\d+)?\s*(?:分間|分前|分|min)?)$/i));) { tail.unshift(m[2]); s = m[1].trim(); }
+    const after = !lead && s.match(RE_AFTER);
+    if (after && /[:時]/.test(after[2])) { lead = [after[2]]; s = after[1]; }
     const no = tail.length && s.match(/^\d+[.)]?\s+(.*)$/); // 先頭の通し番号
     if (no) s = no[1];
     return { lead: lead ? lead[0] : '', name: s.replace(/^[:|・、,]\s*/, ''), tail };
@@ -153,7 +158,7 @@
     if (n.b2 !== undefined && n.talk === undefined) n.talk = n.b2;
     if (n.b2 !== undefined && n.b2 !== n.talk) bad();
     if (n.b3 !== undefined && n.talk !== undefined) { const qa = n.b3 - n.talk; if (qa < 0 || (n.qa !== undefined && n.qa !== qa)) bad(); else n.qa = qa; }
-    if (n.b1 !== undefined && n.w1 === undefined) { if (n.talk !== undefined && n.b1 <= n.talk) n.w1 = n.talk - n.b1; else bad(); }
+    if (n.b1 !== undefined && n.w1 === undefined) { if (n.talk === undefined) return; if (n.b1 <= n.talk) n.w1 = n.talk - n.b1; else bad(); } // 講演時間が枠から決まる時は後で
   }
   function byGuess(row, order) { // order：空白でそろえた表の、見出しから分かる数字の順番
     const it = { nums: {}, notes: [], name: '', title: '' };
@@ -186,29 +191,32 @@
     const src = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     const lines = src.split('\n').filter((l) => l.trim());
     const most = (sep) => lines.filter((l) => l.includes(sep)).length * 2 > lines.length;
-    const rows = (src.includes('\t') ? cells(src, '\t') : most(',') ? cells(src, ',') : lines.map((l) => null))
-      .map((r, i) => (r === null ? { loose: loose(lines[i]), words: norm(lines[i]).split(' '), raw: norm(lines[i]) } : { cells: r, words: r, raw: r.filter(Boolean).join(' | ') }))
+    const comma = most(',') && lines.filter((l) => timed(l.split(',')[0])).length * 2 <= lines.length; // "10:00-10:40 Doe, Jane" は CSV ではない
+    const one = (r) => (r && r.filter(Boolean).length === 1 && timed(r.find(Boolean)) ? r.find(Boolean) : null); // 表の中の、区切りのない1行
+    const rows = (src.includes('\t') ? cells(src, '\t') : comma ? cells(src, ',') : lines.map((l) => null))
+      .map((r, i) => (one(r) ? { loose: loose(one(r)), words: one(r).split(' '), raw: one(r) } : r === null ? { loose: loose(lines[i]), words: norm(lines[i]).split(' '), raw: norm(lines[i]) } : { cells: r, words: r, raw: r.filter(Boolean).join(' | ') }))
       .filter((r) => r.raw);
-    const plain = !src.includes('\t') && !most(',');
+    const plain = !src.includes('\t') && !comma;
     let map = null, order = null;
     const found = [];
     const startOf = (r) => { const l = r && r.loose && range(r.loose.lead); return l || null; };
+    const named = plain && rows.some((r) => header(r.words, true)); // 見出しがあれば、並んだ数字の意味は決まっている
     rows.forEach((r, i) => {
       if (!r.loose) return;
       const a = startOf(r), b = startOf(rows[i + 1]), sure = !!a && a[1] !== null;
       let slot = !a ? null : sure ? a[1] - a[0] : b ? b[0] - a[0] : null;
       if (slot !== null && (slot <= 0 || slot > MAX_MIN)) slot = null;
-      const x = tidy(r.loose, slot, sure);
+      const x = named && r.loose.tail.length > 1 ? { cells: [r.loose.lead, r.loose.name, ...r.loose.tail], moved: false } : tidy(r.loose, slot, sure);
       r.cells = x.cells; r.moved = x.moved;
     });
     for (const r of rows) {
-      const h = header(r.words, plain);
+      const h = header(r.words, !!r.loose);
       if (h) {
         map = plain ? null : h;
         if (plain) order = Object.keys(h).filter((k) => /^(talk|qa|w\d|b\d)$/.test(k)).sort((x, y) => h[x] - h[y]);
         continue;
       }
-      const it = map ? byHeader(r.cells, map) : byGuess(r.cells, order);
+      const it = map && !r.loose ? byHeader(r.cells, map) : byGuess(r.cells, order);
       if (r.moved) it.notes.push('num');
       found.push({ r, it });
     }
@@ -252,6 +260,11 @@
         else if (slot !== null) {
           if (n.qa === undefined && slot <= out.qa) out.qa = 0;
           out.talk = slot > out.qa ? slot - out.qa : null;
+        }
+        if (n.talk === undefined && (n.b1 !== undefined || n.b3 !== undefined)) { // 枠から決めた時間に、1鈴・3鈴を当てはめる
+          if (n.b1 !== undefined && n.w1 === undefined && out.talk !== null && n.b1 <= out.talk) n.w1 = out.talk - n.b1;
+          else if (n.b1 !== undefined && n.w1 === undefined) notes.push('cell');
+          if (n.b3 !== undefined && n.b3 !== out.talk + out.qa && !notes.includes('cell')) notes.push('cell');
         }
         // 一律の予鈴は、講演がそれより長い時だけ
         const usual = (w) => (out.talk !== null && w >= out.talk ? 0 : w);

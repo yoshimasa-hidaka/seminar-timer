@@ -176,6 +176,15 @@ test('locate: titles only, repeated speakers, a corrected name, a removed row', 
   eq([P.locate(L('a b c d'), 1, L('a c d')), P.locate(L('a b c d'), 1, L('a c d'), true)], [0, 1]);
   eq([P.locate(L('a 休憩 c'), 1, L('a c')), P.locate(L('a b c'), 2, L('a b'))], [0, 1]);
 });
+test('an end before the start is not a talk of many hours', () => {
+  eq(full('14:00-10:00 Jane\n10:00-8:00 Bob\n11:30-1:00 Al').map((x) => [x[3], x[6]]), [['Jane', 'noTime'], ['Bob', 'noTime'], ['Al', '']]);
+});
+test('1st bell with the length from the slot', () => eq(read('Start,End,Speaker,Bell 1\n10:00,10:40,Jane,25')[0].slice(3), ['Jane', 30, 10, 5, 0]));
+test('commas in names, a stray tab, the time after the name', () => {
+  eq(full('10:00-10:40 Doe, Jane\n10:40-11:20 Smith, John').map((x) => x.slice(2, 5)), [['10:00', 'Doe, Jane', 30], ['10:40', 'Smith, John', 30]]);
+  eq(full('10:00-10:40\tJane\n10:40-11:20 John Smith').map((x) => x.slice(2, 5)), [['10:00', 'Jane', 30], ['10:40', 'John Smith', 30]]);
+  eq(full('Speaker Start Q&A Talk\nAlice 10:00 5 25\nBob 10:30-11:00 5 25').map((x) => x.slice(2, 6)), [['10:00', 'Alice', 25, 5], ['10:30', 'Bob', 25, 5]]);
+});
 test('empty input', () => eq(P.parse('  \n', common), { items: [], dropped: 0 }));
 console.log(failed ? `${failed} failed` : 'program OK');
 process.exit(failed ? 1 : 0);
