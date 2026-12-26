@@ -382,6 +382,7 @@ function join(code) {
     onmessage: (m) => {
       if (!m || m.type !== 'state' || !m.state) return;
       m.state.tickAt = Date.now() - (m.state.serverTime - m.state.tickAt) - sync.delay(m.state.serverTime); // 端末どうしの時計のずれを除く
+      m.state.msgSec = 0; // メッセージを消すのは操作側だけ（時計がずれていると、早く消えたり「了解」が届かなくなったりする）
       received(m.state);
     },
   });

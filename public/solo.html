@@ -382,7 +382,7 @@ const I18N = {
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
     quickH: '定型メッセージ（1行に1つ・12個まで）', quickReset: '既定に戻す', msgSecLabel: 'メッセージを消すまで', msgSecs: { 0: '消さない', 15: '15秒', 30: '30秒', 60: '1分', 120: '2分' }, acked: '　✓ 了解されました',
     themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
-    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoShare: '🔗 設定済みのリンクをコピー', indicoChair: '🔗 座長用のリンクをコピー', indicoCopied: 'リンクをコピーしました。開くと、このイベントの当日のプログラムが入ります（会期外なら、いま選んでいる日）。', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
+    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoShare: '🔗 設定済みのリンクをコピー', indicoChair: '🔗 座長用のリンクをコピー', indicoNoRoom: (r) => `リンクの会場「${r}」は、この日の予定にありません。会場を選んで「使う」を押してください。`, indicoDiffers: '今のプログラムと違うところがあります。置き換えるなら「使う」、今のままにするなら「閉じる」を押してください。', indicoCopied: 'リンクをコピーしました。開くと、このイベントの当日のプログラムが入ります（会期外なら、いま選んでいる日）。', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
     progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
     progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
@@ -417,7 +417,7 @@ const I18N = {
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
     quickH: 'Quick messages (one per line, up to 12)', quickReset: 'Restore the defaults', msgSecLabel: 'Clear messages after', msgSecs: { 0: 'Never', 15: '15 s', 30: '30 s', 60: '1 min', 120: '2 min' }, acked: '  ✓ Seen by the speaker',
     themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
-    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoShare: '🔗 Copy a ready-made link', indicoChair: '🔗 Copy a link for the chair', indicoCopied: 'Link copied. It opens with the program of the current day of the event (outside the event, the day chosen now).', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
+    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoShare: '🔗 Copy a ready-made link', indicoChair: '🔗 Copy a link for the chair', indicoNoRoom: (r) => `The room in the link (${r}) is not in the program of this day. Choose a room and press “Use”.`, indicoDiffers: 'This differs from the program in use. Press “Use” to replace it, or “Close” to keep yours.', indicoCopied: 'Link copied. It opens with the program of the current day of the event (outside the event, the day chosen now).', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
     progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
     progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
@@ -908,11 +908,15 @@ $('langEn').onclick = () => setLang('en');
 
 // クリック後はフォーカスを外す＝スペース等の二重発火防止
 document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+// 選択欄：マウスや指で選んだ後は、キー操作がタイマーに戻るようにする
+document.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'SELECT') delete e.target.dataset.keys; });
+document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' && !e.target.dataset.keys) e.target.blur(); });
 document.addEventListener('keydown', (e) => {
   if (!$('overlay').classList.contains('hidden')) { if (resumed && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
   if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+  if (tag === 'select') { e.target.dataset.keys = 1; return; }
   if (e.repeat && /^(Space|Key[RQTN])$/.test(e.code) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return; } // 押しっぱなしで開始と停止を繰り返さない
   if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+N・Cmd+R などブラウザの操作
   if (window.Bell) Bell.unlock(); // キー操作も音声解錠の gesture にする（デスクトップでキーボードのみ操作した時に無音になるのを防ぐ）
@@ -1019,7 +1023,7 @@ $('progOpen').onclick = () => {
 };
 function closeProgram(force) {
   if (!force && draftDirty && !window.confirm(t().progLost())) return;
-  stopIndico(); $('progBox').hidden = true; modal();
+  stopIndico(); $('progBox').hidden = true; dropLink(); modal();
 }
 $('progClose').onclick = () => closeProgram();
 // ---- Indico ----
@@ -1050,14 +1054,14 @@ function showIndico(days, want) { // 日と会場を選ぶ欄を出し、今日�
   $('indicoDay').replaceChildren(...days.map((x, i) => new Option(x.date, i)));
   const find = (d) => days.findIndex((x) => x.date === d), i = find(today);
   $('indicoDay').value = i >= 0 ? i : Math.max(0, find(want && want.day));
-  $('indicoShare').hidden = !/^https:/.test(indicoId);
+  $('indicoShare').hidden = $('indicoChair').hidden = !/^https:/.test(indicoId);
   pickDay(want);
 }
 function pickDay(want) {
   const day = indicoDays[$('indicoDay').value];
   $('indicoRoomBox').hidden = !day.rooms.length;
   $('indicoRoom').replaceChildren(...day.rooms.map((x) => new Option(x, x)), ...(day.rooms.length ? [new Option(t().indicoAll, '')] : []));
-  if (want && day.rooms.includes(want.room)) $('indicoRoom').value = want.room;
+  if (want && (want.room === '' || day.rooms.includes(want.room))) $('indicoRoom').value = want.room; // '' は「すべて」
   pickRoom();
 }
 function pickRoom() {
@@ -1083,7 +1087,7 @@ const COMMON = { qa: 'progQa', w1: 'progW1', w2: 'progW2' };
 async function shareLink(chair) {
   const base = /^https:$/.test(location.protocol) ? location.href.split(/[?#]/)[0] : PUBLIC_PAGE + 'solo.html';
   const q = new URLSearchParams({ indico: indicoId, day: indicoDays[$('indicoDay').value].date });
-  if ($('indicoRoom').value) q.set('room', $('indicoRoom').value);
+  if (indicoDays[$('indicoDay').value].rooms.length) q.set('room', $('indicoRoom').value);
   for (const k in COMMON) q.set(k, Number($(COMMON[k]).value) || 0);
   if (chair) q.set('chair', 1);
   const url = `${base}#${q}`;
@@ -1096,6 +1100,8 @@ function readLink() {
   return u && { url: u.page, day: q.get('day'), room: q.get('room'), q };
 }
 let wanted = readLink();
+// 済んだリンクは URL から外す（再読み込みで、直した一覧を上書きしないように）
+function dropLink() { wanted = null; if (readLink()) try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
 window.addEventListener('hashchange', () => { wanted = readLink() || wanted; runLink(); });
 // リンクのプログラムを読み込む。迷う所がなく、別のプログラムを消さない時だけ、確認なしで使う
 async function runLink() {
@@ -1103,13 +1109,18 @@ async function runLink() {
   if (!w || !entered || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
   if (w.q.get('chair') === '1') setSimple(true);
-  if (state.phase !== 'idle') return; // 進行中の講演を邪魔しない
+  if (state.phase !== 'idle') { dropLink(); return; } // 進行中の講演を邪魔しない
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }
   $('indicoUrl').value = w.url;
   if (!(await loadIndico(w))) return;
+  const day = indicoDays[$('indicoDay').value];
+  if (w.room && day.rooms.length && !day.rooms.includes(w.room)) { note(t().indicoNoRoom(w.room), true); return; } // 日によって会場が違う
   if (!draft.length || draft.some((x) => x.notes.length)) return;
-  if (!program.items.length || (program.src || '').split(' ')[0] === indicoId) $('progUse').onclick();
+  const same = (a) => JSON.stringify(a.map((x) => [x.kind, x.start, x.name, x.title, x.talk, x.qa, x.w1, x.w2]));
+  if (program.items.length && same(Program.clean(usable())) === same(program.items)) { closeProgram(true); return; } // もう入っている
+  if (!program.items.length || ((program.src || '').split(' ')[0] === indicoId && program.src !== draftSrc)) $('progUse').onclick(); // 同じイベントの別の日
+  else note(t().indicoDiffers, true);
 }
 function readProgram(text, src) {
   stopIndico();

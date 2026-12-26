@@ -327,6 +327,9 @@ test('back to the talk and again to an expired Q&A: the final bell is not repeat
   eq(c({ action: 'adjust', deltaSec: -60 }, T0), ['final']);
   c({ action: 'segment', to: 'talk' }, T0); eq(c({ action: 'segment', to: 'qa' }, T0 + 2000), []);
 });
+test('a message keeps its id on a display whose clock is behind', () => {
+  const s = T.defaultState(); T.applyCommand(s, { action: 'message', text: 'x' }, T0); T.tick(s, T0 - 30000); eq([s.msgAt, s.message], [T0, 'x']);
+});
 test('info: names can be corrected while the clock runs', () => {
   const s = T.defaultState();
   T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10 }, T0);

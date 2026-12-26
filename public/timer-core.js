@@ -125,8 +125,10 @@
   // running の間、実時刻との差だけ進める。呼ばれる間隔が乱れても、端末のスリープで止まっていても、時計は遅れない。
   const LATE_BELL_SEC = 90; // これより長く止まっていた間のベルは、今さら鳴らさない
   function tick(state, now = Date.now()) {
-    if (state.msgAt > now) state.msgAt = now; // 端末の時計が戻された
-    if (state.message && state.msgSec > 0 && now - state.msgAt >= state.msgSec * 1000) say(state, '', now);
+    if (state.message && state.msgSec > 0) {
+      if (state.msgAt > now) state.msgAt = now; // 端末の時計が戻された
+      if (now - state.msgAt >= state.msgSec * 1000) say(state, '', now);
+    }
     if (state.phase !== 'running') return [];
     if (!(state.tickAt <= now)) state.tickAt = now; // 端末の時計が戻された
     const d = Math.floor((now - state.tickAt) / 1000);
