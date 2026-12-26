@@ -306,11 +306,29 @@ test('color theme: saved, and unknown names are refused', () => {
   const r = T.defaultState(); T.applyConfig(r, { theme: 'light' }); eq(r.theme, 'light'); T.applyConfig(r, { theme: 5 }); eq(r.theme, 'light');
   assert.ok(T.CONFIG_KEYS.includes('theme'));
 });
+test('messages: cleared after the chosen time, also in standby; seen by the speaker', () => {
+  const s = T.defaultState(), c = (o, t) => T.applyCommand(s, o, t);
+  c({ action: 'message', text: 'a' }, T0); T.tick(s, T0 + 9e6); eq(s.message, 'a');
+  eq(c({ action: 'setMsgSec', value: 30 }, T0 + 9e6).persist, true); eq(s.message, 'a'); T.tick(s, T0 + 9e6); eq(s.message, '');
+  c({ action: 'message', text: 'b' }, T0 + 9e6); T.tick(s, T0 + 9e6 + 29000); eq(s.message, 'b');
+  c({ action: 'ack', id: 1 }, T0 + 9e6 + 29000); eq(s.msgAck, false);
+  c({ action: 'ack', id: s.msgAt }, T0 + 9e6 + 29000); eq(s.msgAck, true);
+  T.tick(s, T0 + 9e6 + 30000); eq([s.message, s.msgAck], ['', false]);
+  c({ action: 'message', text: 'c' }, T0 + 1e7); T.tick(s, T0); eq(s.message, 'c'); T.tick(s, T0 + 30000); eq(s.message, '');
+});
+test('quick messages: cleaned, limited, empty means the defaults', () => {
+  const s = T.defaultState(), q = (list) => { T.applyCommand(s, { action: 'setQuick', list }, T0); return s.quick; };
+  eq(q([' a ', '', 5, 'b'.repeat(300)]), ['a', 'b'.repeat(80)]); eq(q(Array(50).fill('x')).length, 12); eq(q(['', ' ']), null); eq(q('x'), null);
+  const r = T.defaultState(); T.applyConfig(r, { quick: ['マイク'], msgSec: 1e9 }); eq([r.quick, r.msgSec], [['マイク'], 600]);
+});
 test('back to the talk and again to an expired Q&A: the final bell is not repeated', () => {
   const s = T.defaultState(), c = (o, t) => T.applyCommand(s, o, t).bells;
   c({ action: 'set', talkMin: 5, qaMin: 1, talkWarnMin: 0 }, T0); c({ action: 'start' }, T0); c({ action: 'segment', to: 'qa' }, T0);
   eq(c({ action: 'adjust', deltaSec: -60 }, T0), ['final']);
   c({ action: 'segment', to: 'talk' }, T0); eq(c({ action: 'segment', to: 'qa' }, T0 + 2000), []);
+});
+test('a message keeps its id on a display whose clock is behind', () => {
+  const s = T.defaultState(); T.applyCommand(s, { action: 'message', text: 'x' }, T0); T.tick(s, T0 - 30000); eq([s.msgAt, s.message], [T0, 'x']);
 });
 test('info: names can be corrected while the clock runs', () => {
   const s = T.defaultState();

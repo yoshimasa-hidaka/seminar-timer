@@ -373,6 +373,16 @@
     if (b.filter((x) => x === a[at]).length === 1) return b.indexOf(a[at]); // 順番が入れ替わった
     return next - prev > 1 && !known.has(b[next - 1]) ? next - 1 : idle ? next : next - 1; // 名前を直した行か、消えた行
   }
+  // 今の行が終わる見込みは、予定より何分遅いか（早ければ負）。left＝今の行の残り（分）、now＝今の時刻（分）
+  // 予定が書かれていない時と、離れすぎている時（別の日の一覧・練習）は null
+  function late(rows, at, left, now) {
+    const it = rows[at], next = rows[at + 1];
+    if (!it) return null;
+    const end = it.start !== null ? it.start + it.talk + it.qa : next && next.start !== null ? next.start : null;
+    if (end === null) return null;
+    const d = ((((now + Math.max(0, left) - end + 720) % 1440) + 1440) % 1440) - 720; // 日付をまたいでも近い方
+    return Math.abs(d) <= 180 ? d : null;
+  }
   const hm = (min) => (min === null || min === undefined ? '' : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`);
 
   // CSV ファイルの文字コード：UTF-8、だめなら Windows の Excel が出す Shift_JIS。xlsx なら null
@@ -382,5 +392,5 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return new TextDecoder('shift_jis').decode(bytes); }
   }
 
-  return { parse, clean, locate, key, indicoUrl, indico, indicoTable, clock, hm, decode, MAX_ROWS };
+  return { parse, clean, late, locate, key, indicoUrl, indico, indicoTable, clock, hm, decode, MAX_ROWS };
 });
