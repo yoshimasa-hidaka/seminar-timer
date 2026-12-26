@@ -502,16 +502,24 @@ function save() {
 // 進行中の時計はこのタブに残す＝間違えて再読み込みしても続きから動く
 const SS_KEY = 'seminar-timer-session';
 // 発表練習の記録（practice.js）。途中のものはこのタブに、終えた1回は次に比べるため端末に残す
-const SS_RUN = 'seminar-timer-run', LS_RUN = 'seminar-timer-last-run', LS_PRACTICE = 'seminar-timer-practice';
+const SS_RUN = 'seminar-timer-run', LS_RUN = 'seminar-timer-last-run', LS_LIVE = 'seminar-timer-live-run', LS_PRACTICE = 'seminar-timer-practice';
 let run = Practice.clean(null), practice = false;
-try { practice = localStorage.getItem(LS_PRACTICE) === '1'; run = Practice.clean({ ...JSON.parse(sessionStorage.getItem(SS_RUN)), prev: JSON.parse(localStorage.getItem(LS_RUN)) }); } catch (_) {}
+try { practice = localStorage.getItem(LS_PRACTICE) === '1'; } catch (_) {}
+// 起動時：時計が続きから戻ったなら記録も続ける。戻らなければ、途中だった記録を「前回」として残す
+function loadRun(going) {
+  const get = (box, k) => { try { return JSON.parse(box.getItem(k)); } catch (_) { return null; } };
+  const mine = get(sessionStorage, SS_RUN), prev = get(localStorage, LS_RUN);
+  run = Practice.clean({ ...(going ? mine : get(localStorage, LS_LIVE) || mine), prev });
+  if (!going) { const old = run.prev; Practice.finish(run); if (run.prev !== old) try { localStorage.setItem(LS_RUN, JSON.stringify(run.prev)); } catch (_) {} saveRun(); }
+}
+function saveRun() { try { sessionStorage.setItem(SS_RUN, JSON.stringify(run)); if (practice) localStorage.setItem(LS_LIVE, JSON.stringify(run)); } catch (_) {} }
 function trackRun() {
   if (!practice || state.kind === 'break') return;
   const prev = run.prev;
   Practice.step(run, state.phase, Date.now());
   if (run.prev !== prev) try { localStorage.setItem(LS_RUN, JSON.stringify(run.prev)); } catch (_) {}
 }
-function saveSession() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(TimerCore.saveSession(state))); sessionStorage.setItem(SS_RUN, JSON.stringify(run)); } catch (_) {} }
+function saveSession() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(TimerCore.saveSession(state))); } catch (_) {} saveRun(); }
 
 function ring(type) { bellEvent = { id: bellEvent.id + 1, type, at: Date.now() }; if (soundOn && window.Bell) Bell.ring(type, state.bellSound); }
 
@@ -913,6 +921,7 @@ document.querySelectorAll('.setSummary .step').forEach((btn) => {
   const e = $(id);
   e.onkeydown = (ev) => { if (ev.key === 'Enter') e.blur(); };
   e.onchange = () => {
+    if (e.validity.badInput) { e.value = 0; return; } // 「25分」など読めない文字：予鈴は変えない（blur で元の値に戻る）
     const talk = state.talkSec / 60, at = Number(e.value);
     if (e.value === '' || at === 0) cmd({ action: 'set', [key]: 0 });
     else if (at > 0 && at < talk) cmd({ action: 'set', [key]: talk - at });
@@ -961,7 +970,7 @@ document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e
 document.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'SELECT') delete e.target.dataset.keys; });
 document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' && !e.target.dataset.keys) e.target.blur(); });
 document.addEventListener('keydown', (e) => {
-  if (!$('overlay').classList.contains('hidden')) { if (resumed && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
+  if (!$('overlay').classList.contains('hidden')) { if ((resumed || direct) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
   if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
@@ -1055,13 +1064,13 @@ function renderSimple() {
   const b = $('btnSimple'); b.textContent = '👤'; b.title = simple ? t().simpleOff : t().simpleOn;
   b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: b.title }));
 }
-function setSimple(on) { if (on && practice) setPractice(false); simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
+function setSimple(on) { if (on && practice && run.phase !== 'idle') return; if (on && practice) setPractice(false); simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
 $('btnSimple').onclick = () => { setSimple(!simple); $('panel').scrollTop = 0; };
 // 発表練習の画面
 const mmss = (x) => { const s = Math.floor(x / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 function setPractice(on) {
   if (on && simple) setSimple(false);
-  if (on !== practice) { const prev = run.prev; run = Practice.clean({ prev }); }
+  if (on !== practice) { const prev = run.prev; run = Practice.clean({ prev }); practice = true; saveRun(); }
   practice = on;
   try { localStorage.setItem(LS_PRACTICE, on ? '1' : '0'); } catch (_) {}
   trackRun(); render();
@@ -1075,6 +1084,7 @@ function renderPractice() {
   document.body.classList.toggle('practice', practice);
   $('btnPractice').textContent = practice ? d.practiceOff : d.practiceOn;
   $('lapBox').hidden = !practice;
+  $('btnSimple').disabled = practice && !idle; // 練習の途中で切り替えると、記録が消えてしまう
   if (!practice) return;
   $('lapNow').textContent = idle && prev ? `${d.lapPrev} ${mmss(prev.total)}` : `${d.lapNow} ${mmss(run.acc)}`;
   $('lapCur').textContent = idle || !run.laps.length ? '' : `${d.lapCur} ${mmss(run.acc - run.laps[run.laps.length - 1])}`;
@@ -1210,8 +1220,8 @@ async function runLink() {
   const w = wanted;
   if (!w || !entered || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
-  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') setPractice(true);
   if (state.phase !== 'idle') { dropLink(); return; } // 進行中の講演を邪魔しない
+  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') setPractice(true);
   if (w.times) { useTimes(w.q); dropLink(); return; }
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }
@@ -1355,7 +1365,9 @@ load();
 try {
   resumed = TimerCore.restoreSession(state, JSON.parse(sessionStorage.getItem(SS_KEY)));
 } catch (_) {}
+loadRun(resumed);
 try {
+  if (direct && !resumed) stopLink(); // 発表練習を、前につないだ会場の画面へ出さない
   if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
 } catch (_) {}
 loadProgram();

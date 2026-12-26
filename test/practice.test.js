@@ -20,5 +20,10 @@ test('clock set back; damaged data', () => {
   const r = P.clean({ phase: 'running', last: 1000, acc: 5 }); P.step(r, 'running', 500); eq(r.acc, 5);
   eq(P.clean({ phase: 'x', acc: 'a', laps: [3, 'b', 2, 9], prev: { total: -1 } }), { phase: 'idle', last: 0, acc: 0, laps: [3, 9], prev: null });
 });
+test('a run cut off is kept as it was, without the time until the next launch', () => {
+  const r = P.clean({ phase: 'running', last: 1000, acc: 90000, laps: [40000], prev: { laps: [], total: 5 } });
+  P.finish(r); P.step(r, 'idle', 9e9); eq([r.phase, r.acc, r.prev], ['idle', 0, { laps: [40000], total: 90000 }]);
+  eq(P.finish(P.clean({ prev: { laps: [], total: 5 } })).prev, { laps: [], total: 5 });
+});
 console.log(failed ? `${failed} failed` : 'practice OK');
 process.exit(failed ? 1 : 0);

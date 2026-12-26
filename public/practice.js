@@ -24,6 +24,8 @@
     run.phase = phase;
     return run;
   }
+  // 続きのない途中の記録（タブを閉じた・翌日に開いた）を、最後に記録した所で終えたことにする
+  function finish(run) { return step(run, 'idle', run.last); }
   function lap(run) {
     if (run.phase !== 'running' || run.laps.length >= MAX_LAPS) return false;
     run.laps.push(run.acc);
@@ -34,5 +36,5 @@
     const ends = total === undefined ? laps : [...laps, total];
     return ends.map((x, i) => x - (i ? ends[i - 1] : 0));
   }
-  return { clean, step, lap, parts };
+  return { clean, step, finish, lap, parts };
 });
