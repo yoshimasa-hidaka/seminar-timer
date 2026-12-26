@@ -3,10 +3,10 @@
 // → HTTPS 配信（GitHub Pages 等）で 1 回 Safari で開いて追加すれば、以降は機内/会場でもネット不要で起動できる。
 // ※ Service Worker は HTTPS（または localhost）でのみ動く。平文 HTTP の LAN IP（Mac サーバ）では登録されない。
 // パスは相対（先頭スラッシュなし）＝サブパス配信（/<repo>/）でも root 配信でも sw.js 基準で正しく解決する。
-const CACHE = 'seminar-timer-v2'; // display.html 追加で更新
+const CACHE = 'seminar-timer-v5'; // 中身を変えたら上げる（上げないと端末に古い版が残る）
 const ASSETS = [
   'index.html', 'solo.html', 'display.html',
-  'timer-core.js', 'bell.js',
+  'timer-core.js', 'bell.js', 'qr.js', 'link.js',
   'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
 ];
@@ -17,15 +17,23 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then(async (keys) => {
+      await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+      await self.clients.claim();
+      // 2台接続を知らない古い版（v2）が QR のページを開いてしまっていたら、新しい版で開き直す
+      if (!keys.includes('seminar-timer-v2')) return;
+      for (const c of await self.clients.matchAll({ type: 'window' })) {
+        if (/\/display\.html\?r/.test(c.url)) c.navigate(c.url).catch(() => {});
+      }
+    })
   );
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // PC サーバ（①）の画面と通信には関わらない＝localhost で /solo を開いた後も、操作画面が古い版に固定されない
+  if (/\/(control(\.html)?|display|solo|events)$/.test(new URL(req.url).pathname)) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;

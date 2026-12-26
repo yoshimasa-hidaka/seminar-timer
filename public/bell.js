@@ -235,8 +235,10 @@
     const go = () => { try { playInto(c, bellType, soundName); } catch (_) {} };
     if (c.state === 'running') { go(); return; }
     try {
+      const asked = Date.now();
       const p = c.resume();
-      if (p && p.then) p.then(go).catch(() => {}); else go();
+      // 解錠前に来たベルは、画面に触れた時点で古くなっていれば鳴らさない
+      if (p && p.then) p.then(() => { if (Date.now() - asked < 3000) go(); }).catch(() => {}); else go();
     } catch (_) { go(); }
   }
 

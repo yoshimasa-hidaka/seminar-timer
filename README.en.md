@@ -2,7 +2,7 @@
 
 [日本語](README.md) | **English**
 
-A talk timer for seminars. Launch it on a PC (Mac, Windows, or Linux), show the remaining time large on an iPad, and control it from the PC. No extra packages are needed (Node's standard library only), and it works offline without sending anything externally.
+A talk timer for seminars. Launch it on a PC (Mac, Windows, or Linux), show the remaining time large on an iPad, and control it from the PC. No extra packages are needed (Node's standard library only), and modes ① and ② work offline without sending anything externally (only ③ uses the internet).
 
 To try it on iPad right away, open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari (adding it to the Home Screen is covered in "iPad-only mode" below).
 
@@ -39,14 +39,28 @@ Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](
 
 After it starts, tap the screen once to enable sound. Use the controls in the lower half — start/pause, manual bells (🔔1/🔔2/🔔3), presets, warnings, and so on. In a PC browser, the 🖥 button opens a display-only window: put it full screen on the projector and operate from the original window (no server needed; the two windows sync inside the browser, and sound comes from the control window). While running, the panel shrinks to the control row so the timer is as large as possible; the settings below are reached by scrolling. Settings such as durations, warnings, bell sound, and presets are saved on the iPad (localStorage) and restored next time.
 
+## Two devices with the public page (③ prototype)
+
+No installation: one device controls, the other displays. Any PC or iPad works, and they need not share a Wi-Fi network as long as both are online.
+
+1. On the controlling device, open the public page and choose "Control". An 8-character code and a QR appear.
+2. On the display device, open the same page, choose "Display", and enter the code (or just scan the QR on an iPad).
+3. Start, pause, messages, and bells on the controlling device reach the display. The 📡 button shows the code and the connection status.
+
+- Keep the control page open. If you reload it by accident, it resumes in the same tab (tap once to get the controls back).
+- If the connection drops, the display's clock keeps running and shows a warning. Pauses and messages made meanwhile apply once it reconnects.
+- Traffic goes through two public MQTT relays at once (EMQX and HiveMQ), encrypted with a key derived from the code. Anyone who knows the code can watch and can switch the large number between the current part and the total, so do not leave it on a screen the audience can see.
+- Public relays come with no guarantee, and a venue network that blocks ports 8084 and 8884 will not work. Try it at the venue beforehand; if it fails, use a phone hotspot or mode ①.
+
 ## For first-time users (giving / receiving mode ①)
 
 Mode ① (two-device) runs on Node.js on the PC (mode ②, the iPad PWA, needs no Node). Someone receiving ① only needs to check this once:
 
 - All platforms: install Node.js. If it isn't installed, the start script shows a notice (and warns if the version is too old). Install the LTS version from [nodejs.org](https://nodejs.org/) and start again. To quit, press `Ctrl + C` in the black terminal window or close it.
 - Mac:
-  1. If macOS says "cannot verify the developer" (a protection on files received via download, email, or AirDrop), right-click `start.command`, choose **Open**, then click **Open** again in the dialog that appears (first time only).
-  2. If double-clicking opens a text editor (the executable bit was lost when unzipping), run `chmod +x start.command` in a terminal, or use the right-click → Open above.
+  1. If macOS says "cannot verify the developer" (a protection on files received via download, email, or AirDrop), close the warning with **Done** (not **Move to Trash**), open System Settings → Privacy & Security, scroll down, and click **Open Anyway** (first time only; needs an administrator password). On macOS 14 or earlier, right-clicking `start.command` and choosing **Open** also works.
+     - If **Open Anyway** does not appear, type `bash ` (with a trailing space) in a terminal, drag `start.command` into the window, and press Enter.
+  2. If double-clicking opens a text editor (the executable bit was lost when unzipping), run `chmod +x start.command` in a terminal, or use the `bash` method above.
 - Windows:
   1. Double-click `start.cmd`. If SmartScreen says "Windows protected your PC", click "More info" → "Run anyway" (first time only; this protection is attached to downloaded zips).
   2. In the Windows Firewall alert that follows, check both Private and Public and allow access (see step 2 of Quick start).
@@ -60,14 +74,17 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 
 ### Timer (two phases)
 - Manage the talk and the Q&A separately (e.g. a 20-min talk + 10-min Q&A).
-- When the talk time runs out it advances to Q&A automatically; if it ends early, move manually with "To Q&A".
+- When the talk time runs out, the timer stays on the talk and counts the overtime in red (e.g. +01:23). Press "Go to Q&A" when the talk ends. The overtime is deducted from the Q&A, so the overall end time does not move (if the overtime uses up the whole Q&A, 3 bells ring at that point).
+- If the talk ends early, press "Go to Q&A" as well. Pressed it by mistake? "Back to talk", in the same place, resumes where the talk would have been.
+- With nobody at the controls, set "When the talk time is up" in the details to "Go to Q&A automatically".
+- "Next talk" returns to standby with the same durations and clears the message. In the middle of a talk it takes two presses, to prevent accidents.
 - The iPad shows the current phase (Talk / Q&A) and a large remaining time.
 - Press the big number to switch between the remaining time in the current phase and the total remaining (including Q&A) — synced between the iPad and the control screen.
 - The projected end time is shown while running (e.g. "Ends ~ 14:35").
 
 ### Bells
 - A warning bell can sound a few minutes before the talk ends. You can set two (warning 1 and warning 2, e.g. 5 min and 1 min before); warning 2 is off by default (0 disables it).
-- Two bells at talk end, three bells at Q&A end (the whole session), after which a red blink shows overtime.
+- Two bells at talk end, three bells at Q&A end (the whole session). Overtime, in the talk or the Q&A, blinks red.
 - The color goes green (normal) → amber → red + blink (overtime). It turns amber within the warning time during the talk, and in the last 60 seconds during Q&A (Q&A is color-only, no bell).
 - You can ring the manual bells 🔔1 / 🔔2 / 🔔3 anytime, from the control screen (① PC) and the iPad-only app (②).
 
@@ -84,13 +101,18 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 ### Control screen (PC)
 - Apply a preset (e.g. 10+5 / 15+5 / 25+5 / 30+10 / 45+15) with one tap. In "Edit presets" under the details section you can type the talk, Q&A, warning 1, and warning 2 minutes directly, and add or delete rows.
 - Time settings apply instantly (input fields and −/+ steppers).
-- Keyboard: Space = start/pause, R = reset, Q = to Q&A, T = to Talk, ←/→ = ±10 s, ↑/↓ = ±1 min.
-- To prevent mistakes, time settings and reset are disabled while running, and deleting a preset asks for confirmation.
+- Keyboard: Space = start/pause, R = reset, Q = to Q&A, T = to Talk, N = next talk, ←/→ = ±10 s, ↑/↓ = ±1 min.
+- To prevent mistakes, time settings and presets are disabled during a talk (also while paused), reset is disabled while running, and deleting a preset asks for confirmation.
 - Switch between 日本語 / English (the control screen, iPad display, and messages all follow).
 
 ### iPad display
 - It keeps the screen awake via the Screen Wake Lock API (iPadOS 16.4+). To be sure, set the device's Auto-Lock to "Never".
 - Adding it to the Home Screen hides Safari's UI and runs full screen.
+
+### Connection check (①)
+- The top of the control screen shows how many displays are connected. If the iPad sleeps or switches to another app, it turns into a warning within about 10 seconds.
+- If the connection drops, both the iPad and the control screen say so and reconnect on their own.
+- If you switch Wi-Fi or a hotspot after starting, the URL and QR on the control screen follow (scan the QR again on the iPad).
 
 ### Keeping the PC awake (①)
 If the PC sleeps, the server freezes and the timer stops.
@@ -99,7 +121,7 @@ If the PC sleeps, the server freezes and the timer stops.
 - Windows: the start script cannot block sleep. Keeping the control screen open in Chrome or Edge keeps the display on (Wake Lock). To be sure, set Settings → System → Power → Sleep to "Never" while in use.
 
 ### Saved settings
-- (Mode ①) Durations, warnings, bell sound/volume/pitch, iPad sound, presets, language, and display scope are saved to `config.json` and restored on restart (the running clock is not saved). `config.json` is per-device local state and is not committed to the repo.
+- (Mode ①) Durations, warnings, bell sound/volume/pitch, iPad sound, presets, language, and display scope are saved to `config.json` and restored on restart ; the running clock is saved to `session.json`, so if the server dies and you restart it within 10 minutes it carries on (counting the downtime). Both files are per-device local state and are not committed to the repo.
 - (Mode ②) The iPad app saves the same settings in the iPad's localStorage (also per-device, restored next time).
 
 ---
@@ -108,7 +130,7 @@ If the PC sleeps, the server freezes and the timer stops.
 
 This section is about connecting the PC and iPad in mode ①. Mode ② (iPad-only) needs no network except the one-time install.
 
-The app makes no external requests (no CDN, web fonts, or APIs; the QR is generated locally), so it works with no internet. All it needs is a local network path between the PC and the iPad.
+Modes ① and ② make no external requests (no CDN, web fonts, or APIs; the QR is generated locally), so it works with no internet. All it needs is a local network path between the PC and the iPad.
 
 If there's no usable venue Wi-Fi, make a closed two-device Wi-Fi with no internet:
 
@@ -157,8 +179,8 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 
 - To check single-device mode locally, open `http://localhost:<port>/solo` (from an iPad, `http://<IP>:<port>/solo`) while the server runs. This path is not offline.
 - Modes ① and ② share the same state machine (`public/timer-core.js`), so the timer, warnings, and auto-advance behave identically.
-- The single file `seminar-timer-ipad.html` is generated from `public/solo.html`, `timer-core.js`, and `bell.js` via `node build-solo.js`. Icons can be regenerated with `node make-icons.js`.
-- Tests: `node test/platform.test.js` (LAN IP ranking and parsing of the per-OS route commands), `node test/bell.test.js` (every voice's schedule and the sound allow-list), and `node test/server.smoke.js` (server start, pages, SSE, commands). The bundled `.github/workflows/test.yml` runs both on Linux, Windows, and macOS on every push.
+- The single file `seminar-timer-ipad.html` is generated from `public/solo.html`, `timer-core.js`, `bell.js`, `qr.js`, and `link.js` via `node build-solo.js`. Icons can be regenerated with `node make-icons.js`.
+- Tests: `node test/core.test.js` (the timer state machine), `node test/link.test.js` (the ③ link, using fake relays and no network), `node test/platform.test.js` (LAN IP ranking and parsing of the per-OS route commands), `node test/bell.test.js` (every voice's schedule and the sound allow-list), and `node test/server.smoke.js` (server start, pages, SSE, commands). The bundled `.github/workflows/test.yml` runs them all on Linux, Windows, and macOS on every push.
 
 ### Layout
 
@@ -177,13 +199,14 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 | `public/sw.js` | Service worker (caches ② for offline launch) |
 | `public/icon-512.png`, … | PWA / home-screen icons (generated by `make-icons.js`) |
 | `public/bell.js` | Bell-sound synthesis (WebAudio, shared by all screens) |
+| `public/link.js` | Links two public pages (③: key from the code, encryption, public MQTT relays, reconnection) |
 | `public/qr.js` | QR code generation (offline, no dependencies) |
 | `build-solo.js` | Builds the single-file bundle from solo.html + shared JS (`node build-solo.js`) |
 | `make-icons.js` | Generates the PWA icon PNGs with no dependencies (`node make-icons.js`) |
 | `seminar-timer-ipad.html` | Single-file build (generated; for Android/Win/Mac — iPad uses the PWA) |
 | `.github/workflows/pages.yml` | CI that deploys `public/` to GitHub Pages (HTTPS) for ②'s offline mode |
 | `start.command` | Double-click launcher for Finder (①) |
-| `config.json` | Runtime-saved settings (① ; gitignored, per device) |
+| `config.json` / `session.json` | Runtime-saved settings / the running clock (① ; gitignored, per device) |
 
 No extra packages. Runs on Node.js (macOS). It also runs on Linux and elsewhere via `node server.js` (the only macOS-specific bits are auto-opening the browser and auto-detecting the IP).
 

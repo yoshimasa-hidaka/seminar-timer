@@ -28,8 +28,9 @@
   #display {
     flex: 1; min-height: 0; background: var(--bg); transition: background-color .4s ease;
     display: flex; flex-direction: column; align-items: stretch; justify-content: center;
-    position: relative; padding: 1vh 2vw;
+    position: relative; padding: calc(1vh + var(--msg, 0px)) 2vw 1vh;
   }
+  body.msg #segment, body.msg #endtime { display: none; }
   #display.warn { --bg: #c79100; }
   #display.over { --bg: #b3151f; }
   #display.over.blink { --bg: #6e0d14; }
@@ -38,9 +39,10 @@
   #clock {
     flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer;
     font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -.02em;
-    font-size: 30vh; line-height: 1; min-height: 0;
+    font-size: min(30vh, 26vw, var(--fit, 100vh)); line-height: 1; /* 縦向きでも「+00:00」が収まる幅 */ min-height: 0;
   }
-  #clock .sign { font-size: 18vh; vertical-align: middle; margin-right: .05em; }
+  #clock.long { font-size: min(30vh, 20vw, var(--fit, 100vh)); } /* 100分以上 */
+  #clock .sign { font-size: .58em; vertical-align: middle; margin-right: .05em; }
   #total { text-align: center; font-size: 4.4vh; font-weight: 700; opacity: .92; font-variant-numeric: tabular-nums; min-height: 5vh; }
   #status { text-align: center; font-size: 3.2vh; opacity: .85; min-height: 3.6vh; }
   #endtime { text-align: center; font-size: 2.8vh; opacity: .7; font-variant-numeric: tabular-nums; min-height: 3.2vh; }
@@ -55,8 +57,8 @@
   .toggle button + button { border-radius: 0 8px 8px 0; }
   .toggle button.active { background: #2e7d32; }
   #btnSound { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
-  #btnSound.on { background: #2e7d32; }
-  #btnFs, #btnDisplayWin { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
+  #btnSound.on, #btnLink.on { background: #2e7d32; }
+  #btnFs, #btnDisplayWin, #btnLink { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
   .bellbtn { flex: none; padding: 7px 11px; font-size: 13px; border-radius: 8px; background: #2e3238; }
   button { border: none; border-radius: 10px; background: #2e3238; color: #eee; cursor: pointer; font-family: inherit; }
   button:active { transform: scale(.97); }
@@ -104,11 +106,24 @@
   /* セッション中はパネルを上部（phead＝音/言語/全画面 の行＋開始/リセット/質疑へ の行）までに縮め、
      タイマーを最大化。時間調整(adjust)・メッセージ・詳細設定はその下に隠れ、パネル内スクロールで出す。 */
   #panel:not(.idle) { max-height: 135px; }
+  @media (max-width: 600px) { /* スマホ：操作行が2段になるので、その分を確保する */
+    #panel { display: flex; flex-direction: column; } #panel > * { flex: none; }
+    #panel .transport { order: -1; margin-bottom: 10px; } /* 操作ボタンを一番上に */
+    .phead { flex-wrap: wrap; }
+    .phead button { padding: 9px 8px; min-width: 0; }
+    #panel .transport { flex-wrap: wrap; } #panel .transport button { flex: 1 1 40%; font-size: 15px; padding: 12px 4px; }
+    .setSummary { flex-wrap: wrap; } .setSummary > div { flex: 1 1 40%; }
+    .presetrow { gap: 4px; } .presetrow input, .presethead span { width: 3.2em; } .presetrow button { min-width: 0; padding: 9px 8px; }
+  }
+
+  #btnToQa.attn { animation: attn 1s ease-in-out infinite; }
+  @keyframes attn { 50% { background: #e53935; } }
+  #btnNext.confirm { background: #c79100; }
 
   #message {
     position: fixed; left: 0; right: 0; top: 0; background: #fff; color: #111;
     font-size: 7vh; font-weight: 800; text-align: center; padding: 3vh 4vw;
-    box-shadow: 0 1vh 3vh rgba(0,0,0,.45); transform: translateY(-110%); transition: transform .3s ease; z-index: 9;
+    box-shadow: 0 1vh 3vh rgba(0,0,0,.45); transform: translateY(-110%); transition: transform .3s ease; overflow-wrap: anywhere; pointer-events: none; z-index: 9;
   }
   #message.show { transform: translateY(0); animation: msgflash .7s ease-in-out 3; }
   @keyframes msgflash { 0%, 100% { background: #fff; } 50% { background: #ffd21e; } }
@@ -117,7 +132,24 @@
     flex-direction: column; gap: 4vh; cursor: pointer; z-index: 10;
   }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
-  #overlay.hidden { display: none; }
+  #overlay.hidden, #overlay [hidden] { display: none !important; }
+  #overlay .roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 0 5vw; }
+  #overlay .roles button { flex: 1 1 260px; max-width: 360px; padding: 26px 18px; font-size: 24px; background: #2e7d32; }
+  #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
+  #overlay #roleSolo { background: #2e3238; font-size: 18px; padding: 16px 24px; }
+  @media (max-height: 420px) { #overlay { gap: 10px; } #overlay h1 { font-size: 24px; } #overlay .roles button { padding: 12px; font-size: 18px; } #overlay #roleSolo { padding: 10px 20px; font-size: 16px; } }
+  #linkBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
+  #linkBox[hidden] { display: none; }
+  #linkBox > div { background: #1b1d21; color: #eee; border-radius: 14px; padding: 20px; width: min(92vw, 460px); max-height: 94vh; overflow-y: auto; text-align: center; }
+  #linkCode { font: 800 44px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; margin: 8px 0; user-select: text; -webkit-user-select: text; }
+  #linkUrl { font-size: 13px; color: #cdd; word-break: break-all; user-select: text; -webkit-user-select: text; }
+  #linkQr { background: #fff; border-radius: 8px; padding: 6px; margin: 10px 0; max-width: 100%; }
+  #linkBox button { flex: 1; padding: 12px 8px; }
+  /* 別の端末に表示している間は手元が操作専用なので、メッセージ欄まで見せる */
+  body.linked #panel:not(.idle) { max-height: 62vh; }
+  body.linked #clock { font-size: min(17vh, 26vw, var(--fit, 100vh)); }
+  #linkStat { margin: 8px 0 14px; font-weight: 700; }
+  .linkok { color: #8fd0a0; } .linkng { color: #e0b34a; }
 </style>
 </head>
 <body>
@@ -138,6 +170,7 @@
         <button class="bellbtn" data-bell="final" title="全体終了（3鈴）">🔔3</button>
         <button id="btnFs">⛶</button>
         <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥</button>
+        <button id="btnLink" title="別の端末に表示">📡</button>
       </div>
       <div class="toggle row">
         <button id="langJa" class="active">日本語</button>
@@ -149,6 +182,7 @@
       <button class="primary" id="btnPlayPause"></button>
       <button class="muted" id="btnReset"></button>
       <button class="primary" id="btnToQa"></button>
+      <button class="muted" id="btnNext"></button>
     </div>
 
     <div id="editArea">
@@ -177,6 +211,7 @@
 
     <h2 data-i18n="msgH"></h2>
     <div class="quick" id="quickMsgs"></div>
+    <form class="row" id="msgForm" style="margin-top:6px"><input id="msg" maxlength="200" autocomplete="off" style="flex:1;min-width:0;padding:11px;font-size:16px"><button class="primary" style="flex:none;padding:11px 18px" data-i18n="send"></button></form>
     <div class="row" style="margin-top:6px"><button class="muted" id="btnMsgClear" style="flex:1;padding:11px" data-i18n="clear"></button></div>
     <div class="msgActive" id="msgActive"></div>
 
@@ -187,6 +222,7 @@
       <div class="field"><label data-i18n="volLabel"></label><input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.9"><span class="val" id="volVal"></span></div>
       <div class="field"><label data-i18n="pitchLabel"></label><input type="range" id="pitchSlider" min="-12" max="12" step="1" value="0"><span class="val" id="pitchVal"></span></div>
       <div class="field"><label data-i18n="gapLabel"></label><input type="range" id="gapSlider" min="0.5" max="3" step="0.1" value="1"><span class="val" id="gapVal"></span></div>
+      <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa" style="flex:1;padding:11px"></button></div>
       <h2 data-i18n="presetEditH"></h2>
       <div id="presetList"></div>
       <button class="muted" id="btnSavePreset" style="width:100%;padding:11px" data-i18n="savePreset"></button>
@@ -199,14 +235,32 @@
   <div id="overlay">
     <h1 id="ovTitle">タップして開始</h1>
     <p id="ovHint">音を鳴らすために最初に一度タップしてください</p>
+    <div class="roles" id="roles" hidden>
+      <button id="roleControl"><span data-i18n="roleControl"></span><small data-i18n="roleControlSub"></small></button>
+      <button id="roleDisplay"><span data-i18n="roleDisplay"></span><small data-i18n="roleDisplaySub"></small></button>
+    </div>
+    <button id="roleSolo" hidden data-i18n="roleSolo"></button>
   </div>
+
+  <div id="linkBox" hidden><div>
+    <div data-i18n="linkHow"></div>
+    <div id="linkCode"></div>
+    <canvas id="linkQr" width="0" height="0"></canvas>
+    <div id="linkUrl"></div>
+    <div id="linkStat"></div>
+    <div class="row">
+      <button class="primary" id="linkClose" data-i18n="linkClose"></button>
+      <button class="muted" id="linkBell"></button>
+      <button class="muted" id="linkStop" data-i18n="linkStop"></button>
+    </div>
+  </div></div>
 
 <script>
 /* ==== inlined: timer-core.js ==== */
 // 研究会 講演タイマー — 共有コア（状態機械）。
 // Node（server.js＝2台同期サーバ）とブラウザ（solo.html＝iPad 単体）の双方が同じ正本を使う。
 // ここには I/O を持たない純粋ロジックだけを置く＝モード間でロジックがドリフトしないため。
-//   - tick(state)          … running の時だけ1秒進め、跨いだしきい値に応じて鳴らすベル名を返す
+//   - tick(state, now)     … running の時だけ実時刻に合わせて進め、跨いだしきい値に応じて鳴らすベル名を返す
 //   - applyCommand(state,c)… コマンドを適用し {ok, bells, persist} を返す（ringBell の代わりに bells を返す）
 // 鳴らす/配信/保存といった副作用は呼び出し側（server.js / solo.html）が担う。
 (function (root, factory) {
@@ -232,6 +286,13 @@
       talkWarn2Sec: 0,      // 予鈴2（既定オフ）
       segment: 'talk',      // 'talk' | 'qa'
       remainingSec: 20 * 60,// 現フェーズの残り。負で超過
+      talkLeftSec: 20 * 60, // 質疑中に「講演に戻す」時の講演の残り
+      qaUndo: null,         // 質疑から講演に戻した時の {qa, talk} の残り（すぐ質疑へ戻れば続きから）
+      talkEndRung: false,   // この講演の終了ベルを実際に鳴らしたか
+      finalRung: false,     // 全体終了のベルを実際に鳴らしたか
+      fracMs: 0,            // 一時停止した時の、1秒に満たない経過分
+      tickAt: 0,            // どの時刻（ms）まで時計を進めたか
+      autoQa: false,        // 講演終了で自動的に質疑へ移るか（false＝超過を数えて手動で移る）
       message: '',
       lang: 'ja',           // 'ja' | 'en'
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
@@ -259,53 +320,161 @@
       .slice(0, 12);
   }
 
-  // 毎秒の tick：running の時だけ減算し、跨いだしきい値に応じて鳴らすベル名（'warn'|'talkEnd'|'final'）を返す。
-  function tick(state) {
+  // 時計を d 秒進める（負なら戻す）。跨いだしきい値のうち最後の1つだけを、鳴らすベル名（'warn'|'talkEnd'|'final'）で返す。
+  function advance(state, d) {
     const bells = [];
-    if (state.phase !== 'running') return bells;
     const before = state.remainingSec;
-    state.remainingSec -= 1;
-    const after = state.remainingSec;
-    // 予鈴（講演フェーズのみ）：予鈴1・予鈴2 をそれぞれ上から跨いだ瞬間に1鈴。同値は二重鳴り防止で一意化。
-    if (state.segment === 'talk') {
-      for (const w of new Set([state.talkWarnSec, state.talkWarn2Sec])) {
-        if (w > 0 && before > w && after <= w && after > 0) bells.push('warn');
+    const after = before - d;
+    const crossed = (at) => before > at && after <= at;
+    state.remainingSec = after;
+    let undone = false;
+    if (state.segment === 'qa') {
+      if (crossed(0)) bells.push('final');
+    } else {
+      // 予鈴は講演中だけ
+      if (after > 0 && [state.talkWarnSec, state.talkWarn2Sec].some((w) => w > 0 && crossed(w))) bells.push('warn');
+      if (state.qaSec > 0 && crossed(0)) {
+        bells.push('talkEnd');
+        if (state.autoQa && state.phase === 'running') undone = enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
       }
+      if (crossed(-state.qaSec)) bells.push('final'); // 質疑の時間まで使い切った（質疑なしなら講演終了）
     }
-    // フェーズ終了：0 を上から跨いだ瞬間
-    if (before > 0 && after <= 0) {
-      if (state.segment === 'talk' && state.qaSec > 0) {
-        bells.push('talkEnd'); // 講演終了 → 質疑へ自動移行（2鈴）
-        state.segment = 'qa';
-        state.remainingSec = state.qaSec;
-      } else {
-        bells.push('final'); // 質疑終了（質疑なしなら講演終了）＝全体終了（3鈴）
-      }
-    }
+    // 延長した分は、もう一度知らせる
+    if (state.segment === 'talk' && state.remainingSec > 0) state.talkEndRung = false;
+    if (totalLeft(state) > 0) state.finalRung = false;
+    return undone ? due(state) : bells.slice(-1);
+  }
+
+  // 鳴らすベルを確定する：講演終了を知らせたかを覚えておく
+  function emit(state, bells) {
+    if (bells.some((b) => b !== 'warn')) state.talkEndRung = true;
+    if (bells.includes('final')) state.finalRung = true;
     return bells;
+  }
+  function totalLeft(state) { return state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec); }
+  // 時間を過ぎているのに、まだ鳴らしていないベル（一時停止中の時間調整などで静かに跨いだ分）
+  function due(state) {
+    if (totalLeft(state) <= 0) return state.finalRung ? [] : ['final'];
+    return state.segment === 'talk' && state.remainingSec <= 0 && !state.talkEndRung ? ['talkEnd'] : [];
+  }
+
+  // 質疑へ移る。講演の超過分は質疑から引く＝全体の終了予定がずれない。
+  // 誤って講演に戻してすぐ（30秒以内）なら質疑の続きから。その時だけ true を返す。
+  function enterQa(state) {
+    state.talkLeftSec = state.remainingSec;
+    state.segment = 'qa';
+    const undo = state.qaUndo;
+    const away = undo ? undo.talk - state.talkLeftSec : -1; // 講演に戻していた秒数
+    const undone = away >= 0 && away <= 30;
+    state.remainingSec = undone ? undo.qa - away : state.qaSec + Math.min(0, state.talkLeftSec);
+    state.qaUndo = null;
+    return undone;
+  }
+
+  // running の間、実時刻との差だけ進める。呼ばれる間隔が乱れても、端末のスリープで止まっていても、時計は遅れない。
+  const LATE_BELL_SEC = 90; // これより長く止まっていた間のベルは、今さら鳴らさない
+  function tick(state, now = Date.now()) {
+    if (state.phase !== 'running') return [];
+    if (!(state.tickAt <= now)) state.tickAt = now; // 端末の時計が戻された
+    const d = Math.floor((now - state.tickAt) / 1000);
+    if (d < 1) return [];
+    state.tickAt += d * 1000;
+    if (state.segment === 'qa') state.talkLeftSec -= d; // 「講演に戻す」に備えて講演側も進める
+    const bells = advance(state, d);
+    return d > LATE_BELL_SEC ? [] : emit(state, bells);
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope'];
-  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope']);
+  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa'];
+  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa']);
+
+  // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
+  const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
+  const DURATIONS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
+  function saveSession(state, now = Date.now()) {
+    const out = { savedAt: now };
+    for (const k of ['phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
+    return out;
+  }
+  function restoreSession(state, s, now = Date.now()) {
+    if (!s || !['running', 'paused'].includes(s.phase) || !['talk', 'qa'].includes(s.segment)) return false;
+    const ok = (v) => Number.isInteger(v) && Math.abs(v) <= 10 * MAX_SEC;
+    if (![s.remainingSec, s.talkLeftSec, ...DURATIONS.map((k) => s[k])].every(ok) || DURATIONS.some((k) => s[k] < 0)) return false;
+    if (!Number.isInteger(s.tickAt) || !Number.isInteger(s.savedAt)) return false;
+    if (now < s.savedAt || now - s.savedAt > RESTORE_WITHIN_MS) return false;
+    if (s.phase === 'running' && Math.abs(s.savedAt - s.tickAt) > RESTORE_WITHIN_MS) return false;
+    const u = s.qaUndo;
+    for (const k of ['phase', 'segment', 'remainingSec', 'talkLeftSec', 'tickAt', ...DURATIONS]) state[k] = s[k]; // 時間設定も、その講演のものに戻す
+    state.qaUndo = u && ok(u.qa) && ok(u.talk) ? { qa: u.qa, talk: u.talk } : null;
+    state.talkEndRung = !!s.talkEndRung;
+    state.finalRung = !!s.finalRung;
+    state.message = cleanMessage(s.message);
+    return true;
+  }
+
+  // 空白だけなら空に。200字の上限で絵文字などを途中で割らない
+  function cleanMessage(text) {
+    return typeof text === 'string' && text.trim() ? Array.from(text).slice(0, 200).join('') : '';
+  }
+
+  // 保存した設定の読み込み（手編集や破損もありうるので、型と範囲が合う項目だけを使い、ほかは既定のまま）
+  function applyConfig(state, raw) {
+    const c = raw && typeof raw === 'object' ? raw : {};
+    const num = (k, lo, hi) => { if (typeof c[k] === 'number' && Number.isFinite(c[k])) state[k] = Math.max(lo, Math.min(hi, c[k])); };
+    for (const k of DURATIONS) { num(k, k === 'talkSec' ? 1 : 0, MAX_SEC); state[k] = Math.round(state[k]); }
+    num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3);
+    for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
+    if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
+    if (['ja', 'en'].includes(c.lang)) state.lang = c.lang;
+    if (['phase', 'total'].includes(c.clockScope)) state.clockScope = c.clockScope;
+    try { state.presets = normalizePresets(c.presets) || state.presets; } catch (_) {}
+    state.remainingSec = state.talkSec;
+  }
+
+  // 届いた情報がどれだけ滞留していたかの推定（ms）。相手の時計は合っていないので、最近いちばん速く届いたものを基準にする
+  function clockSync() {
+    let cur = Infinity, prev = Infinity, since = null;
+    return {
+      delay(sentAt, now = Date.now()) {
+        const d = now - sentAt;
+        cur = Math.min(cur, d);
+        const late = d - Math.min(cur, prev);
+        if (since === null) since = now;
+        if (now - since > 60000 || now < since) { prev = cur; cur = Infinity; since = now; } // 相手の時計が直されても、1〜2分で追いつく
+        return late;
+      },
+    };
+  }
 
   // コマンド適用。ringBell の代わりに鳴らすベルを bells に積み、{ok, bells, persist} を返す。
-  function applyCommand(state, cmd) {
-    const bells = [];
+  function applyCommand(state, cmd, now = Date.now()) {
+    const bells = tick(state, now); // 先に時計を現在に合わせる
     let ok = true;
     switch (cmd.action) {
       case 'start':
+        if (state.phase === 'running') break;
         state.phase = 'running';
+        state.tickAt = now - state.fracMs;
+        if (state.remainingSec <= 0) {
+          bells.push(...emit(state, due(state)));
+          if (state.autoQa && state.segment === 'talk' && state.qaSec > 0 && bells.length) enterQa(state);
+        }
         break;
       case 'pause':
-        if (state.phase === 'running') state.phase = 'paused';
+        if (state.phase === 'running') { state.phase = 'paused'; state.fracMs = now - state.tickAt; }
         break;
       case 'reset':
         state.phase = 'idle';
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
+        state.qaUndo = null;
+        state.talkEndRung = false;
+        state.finalRung = false;
+        state.fracMs = 0;
+        state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
         break;
       case 'set': {
+        if (state.phase !== 'idle') break; // 進行中の講演を消さない（先に「次の講演へ」かリセット）
         const talkMin = Number(cmd.talkMin);
         const qaMin = Number(cmd.qaMin);
         const talkWarnMin = Number(cmd.talkWarnMin);
@@ -322,18 +491,28 @@
       }
       case 'segment': {
         const to = cmd.to === 'qa' ? 'qa' : 'talk';
-        state.segment = to;
-        state.remainingSec = to === 'qa' ? state.qaSec : state.talkSec;
-        if (to === 'qa') bells.push('talkEnd'); // 質疑へ進む＝2鈴
+        if (state.phase === 'idle' || to === state.segment || (to === 'qa' && !(state.qaSec > 0))) break;
+        if (to === 'qa') {
+          const undone = enterQa(state);
+          bells.push(...emit(state, due(state).length || undone ? due(state) : state.talkEndRung ? [] : ['talkEnd'])); // 切り上げ＝2鈴（超過中なら0で鳴らし済み）
+        } else {
+          state.qaUndo = { qa: state.remainingSec, talk: state.talkLeftSec };
+          state.segment = 'talk';
+          state.remainingSec = state.talkLeftSec; // 続けていた場合の残りに戻る（誤操作の取り消し）
+          if (state.remainingSec > 0) state.talkEndRung = false;
+        }
         break;
       }
       case 'adjust': {
         const d = Number(cmd.deltaSec);
-        if (Number.isFinite(d)) state.remainingSec += Math.round(d);
+        if (!Number.isFinite(d) || state.phase === 'idle') break;
+        const to = Math.max(-MAX_SEC, Math.min(MAX_SEC, state.remainingSec + Math.round(d)));
+        const crossed = advance(state, state.remainingSec - to); // 0 や予鈴を跨いだら、時間が経ったのと同じ扱い
+        if (state.phase === 'running') bells.push(...emit(state, crossed));
         break;
       }
       case 'message':
-        state.message = typeof cmd.text === 'string' ? cmd.text.slice(0, 200) : '';
+        state.message = cleanMessage(cmd.text);
         break;
       case 'clearMessage':
         state.message = '';
@@ -346,6 +525,9 @@
         break;
       case 'setBellSound':
         if (SOUNDS.includes(cmd.sound)) state.bellSound = cmd.sound;
+        break;
+      case 'setAutoQa':
+        state.autoQa = !!cmd.on;
         break;
       case 'setIpadBell':
         state.ipadBell = !!cmd.on;
@@ -379,7 +561,7 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
+  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
 });
 
 </script>
@@ -622,8 +804,10 @@
     const go = () => { try { playInto(c, bellType, soundName); } catch (_) {} };
     if (c.state === 'running') { go(); return; }
     try {
+      const asked = Date.now();
       const p = c.resume();
-      if (p && p.then) p.then(go).catch(() => {}); else go();
+      // 解錠前に来たベルは、画面に触れた時点で古くなっていれば鳴らさない
+      if (p && p.then) p.then(() => { if (Date.now() - asked < 3000) go(); }).catch(() => {}); else go();
     } catch (_) { go(); }
   }
 
@@ -634,16 +818,541 @@
 
 </script>
 <script>
+/* ==== inlined: qr.js ==== */
+// 自己完結の QR コード生成（byte モード・ECC レベル M・version 1–10・依存なし）。
+// 短い URL（http://<ip>:<port>/display）を会場ネット非依存でその場に描く用途。
+// 仕様 ISO/IEC 18004 準拠。出力モジュール行列は Python の `qrcode` と bit 一致で検証済み。
+(function (root) {
+  'use strict';
+
+  // ---- GF(256) 算術（原始多項式 0x11d）----
+  const EXP = new Array(512), LOG = new Array(256);
+  (function initGF() {
+    let x = 1;
+    for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  })();
+  const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+  // ---- Reed–Solomon ----
+  function rsGenPoly(deg) {
+    let poly = [1];
+    for (let i = 0; i < deg; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= gfMul(poly[j], EXP[i]);
+        next[j + 1] ^= poly[j];
+      }
+      poly = next;
+    }
+    return poly;
+  }
+  function rsRemainder(data, deg) {
+    // rsGenPoly は定数項が index0・先頭(x^deg=1)が index deg の順。
+    // 合成除算は「先頭を除いた下位係数を最高次から」並べる必要があるので reverse する。
+    const full = rsGenPoly(deg);              // [x^0, x^1, ..., x^deg(=1)]
+    const gen = full.slice(0, deg).reverse(); // [x^(deg-1), ..., x^0]
+    const rem = new Array(deg).fill(0);
+    for (let i = 0; i < data.length; i++) {
+      const factor = data[i] ^ rem[0];
+      rem.shift(); rem.push(0);
+      for (let j = 0; j < deg; j++) rem[j] ^= gfMul(gen[j], factor);
+    }
+    return rem;
+  }
+
+  // ---- ECC レベル M のブロック表（version 1–10）----
+  // ec = ブロック毎の EC コードワード数, blocks = [[ブロック数, ブロック毎データ数], ...]
+  const ECM = {
+    1:  { ec: 10, blocks: [[1, 16]] },
+    2:  { ec: 16, blocks: [[1, 28]] },
+    3:  { ec: 26, blocks: [[1, 44]] },
+    4:  { ec: 18, blocks: [[2, 32]] },
+    5:  { ec: 24, blocks: [[2, 43]] },
+    6:  { ec: 16, blocks: [[4, 27]] },
+    7:  { ec: 18, blocks: [[4, 31]] },
+    8:  { ec: 22, blocks: [[2, 38], [2, 39]] },
+    9:  { ec: 22, blocks: [[3, 36], [2, 37]] },
+    10: { ec: 26, blocks: [[4, 43], [1, 44]] },
+  };
+  const REMAINDER_BITS = { 1:0,2:7,3:7,4:7,5:7,6:7,7:0,8:0,9:0,10:0 };
+  const ALIGN = {
+    1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34],
+    7:[6,22,38],8:[6,24,42],9:[6,26,46],10:[6,28,50],
+  };
+
+  const dataCapacity = (v) => ECM[v].blocks.reduce((s, [n, d]) => s + n * d, 0);
+
+  function chooseVersion(byteLen) {
+    for (let v = 1; v <= 10; v++) {
+      const cci = v <= 9 ? 1 : 2;                 // 文字数指示子: 8bit=1byte / 16bit=2byte
+      const need = 1 + cci + byteLen;             // モード4bit+文字数 を概算 byte で（4bit は端数で吸収）
+      // 厳密にビットで判定
+      const bits = 4 + (cci * 8) + byteLen * 8;
+      if (Math.ceil(bits / 8) <= dataCapacity(v) && need >= 0) return v;
+    }
+    throw new Error('data too long for QR v1-10');
+  }
+
+  // ---- データコードワード列（モード/文字数/終端/パディング）----
+  function buildDataCodewords(bytes, v) {
+    const cap = dataCapacity(v);
+    const cciBits = v <= 9 ? 8 : 16;
+    const bitsArr = [];
+    const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bitsArr.push((val >> i) & 1); };
+    push(0b0100, 4);                 // byte モード
+    push(bytes.length, cciBits);     // 文字数
+    for (const b of bytes) push(b, 8);
+    // 終端 0（最大4・容量まで）
+    const capBits = cap * 8;
+    for (let i = 0; i < 4 && bitsArr.length < capBits; i++) bitsArr.push(0);
+    // byte 境界まで 0
+    while (bitsArr.length % 8 !== 0) bitsArr.push(0);
+    // バイト化
+    const cw = [];
+    for (let i = 0; i < bitsArr.length; i += 8) {
+      let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bitsArr[i + j];
+      cw.push(b);
+    }
+    // パディング 0xEC,0x11
+    const pads = [0xEC, 0x11];
+    let p = 0;
+    while (cw.length < cap) cw.push(pads[p++ % 2]);
+    return cw;
+  }
+
+  // ---- ブロック分割 → EC 計算 → インタリーブ ----
+  function buildFinalCodewords(dataCw, v) {
+    const { ec, blocks } = ECM[v];
+    const dataBlocks = [], ecBlocks = [];
+    let pos = 0;
+    for (const [nBlk, dPer] of blocks) {
+      for (let i = 0; i < nBlk; i++) {
+        const blk = dataCw.slice(pos, pos + dPer); pos += dPer;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsRemainder(blk, ec));
+      }
+    }
+    const maxData = Math.max(...dataBlocks.map(b => b.length));
+    const out = [];
+    for (let i = 0; i < maxData; i++)
+      for (const b of dataBlocks) if (i < b.length) out.push(b[i]);
+    for (let i = 0; i < ec; i++)
+      for (const b of ecBlocks) out.push(b[i]);
+    return out;
+  }
+
+  // ---- モジュール行列の構築 ----
+  function buildMatrix(finalCw, v, forcedMask) {
+    const size = 17 + 4 * v;
+    const m = Array.from({ length: size }, () => new Array(size).fill(null)); // null=未配置
+    const fn = Array.from({ length: size }, () => new Array(size).fill(false)); // 機能パターン
+    const set = (r, c, val) => { m[r][c] = val ? 1 : 0; fn[r][c] = true; };
+
+    // ファインダ＋分離帯
+    function finder(r0, c0) {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const onBorder = (r === 0 || r === 6) && c >= 0 && c <= 6;
+        const onSide = (c === 0 || c === 6) && r >= 0 && r <= 6;
+        const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        set(rr, cc, onBorder || onSide || inCenter);
+      }
+    }
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+
+    // タイミング
+    for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+
+    // 位置合わせ
+    const centers = ALIGN[v];
+    for (const r of centers) for (const c of centers) {
+      if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+        const ring = Math.max(Math.abs(dr), Math.abs(dc));
+        set(r + dr, c + dc, ring !== 1);
+      }
+    }
+
+    // ダークモジュール
+    set(4 * v + 9, 8, true);
+
+    // フォーマット情報領域を予約（後で値を入れる）
+    const reserveFormat = () => {
+      for (let i = 0; i <= 8; i++) { if (!fn[8][i]) fn[8][i] = true; if (!fn[i][8]) fn[i][8] = true; }
+      for (let i = 0; i < 8; i++) { fn[8][size - 1 - i] = true; fn[size - 1 - i][8] = true; }
+    };
+    reserveFormat();
+    // バージョン情報領域（v7+）
+    if (v >= 7) {
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+        fn[i][size - 11 + j] = true; fn[size - 11 + j][i] = true;
+      }
+    }
+
+    // データ配置（ジグザグ・右下→）
+    let bitIdx = 0;
+    const totalBits = finalCw.length * 8;
+    const getBit = () => {
+      if (bitIdx >= totalBits) return 0; // 余り（remainder）は 0
+      const byte = finalCw[bitIdx >> 3], bit = 7 - (bitIdx & 7); bitIdx++;
+      return (byte >> bit) & 1;
+    };
+    let upward = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col = 5; // タイミング列を飛ばす
+      for (let i = 0; i < size; i++) {
+        const row = upward ? size - 1 - i : i;
+        for (let k = 0; k < 2; k++) {
+          const c = col - k;
+          if (fn[row][c]) continue;
+          m[row][c] = getBit();
+        }
+      }
+      upward = !upward;
+    }
+
+    // マスク
+    const maskFn = [
+      (r, c) => (r + c) % 2 === 0,
+      (r, c) => r % 2 === 0,
+      (r, c) => c % 3 === 0,
+      (r, c) => (r + c) % 3 === 0,
+      (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+      (r, c) => (r * c) % 2 + (r * c) % 3 === 0,
+      (r, c) => ((r * c) % 2 + (r * c) % 3) % 2 === 0,
+      (r, c) => ((r + c) % 2 + (r * c) % 3) % 2 === 0,
+    ];
+
+    function applyMask(mat, maskNo) {
+      const out = mat.map(row => row.slice());
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++)
+        if (!fn[r][c] && maskFn[maskNo](r, c)) out[r][c] ^= 1;
+      return out;
+    }
+
+    // フォーマット情報（EC=M=00）
+    function formatBits(maskNo) {
+      const data = (0b00 << 3) | maskNo;       // M=00
+      let rem = data << 10;
+      for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+      const bits = ((data << 10) | rem) ^ 0x5412;
+      return bits & 0x7fff;
+    }
+    function placeFormat(mat, maskNo) {
+      const bits = formatBits(maskNo);
+      const get = (i) => (bits >> i) & 1;
+      // 左上縦＋横
+      for (let i = 0; i <= 5; i++) mat[i][8] = get(i);
+      mat[7][8] = get(6); mat[8][8] = get(7); mat[8][7] = get(8);
+      for (let i = 9; i <= 14; i++) mat[8][14 - i] = get(i);
+      // 右上＋左下（コピー）
+      for (let i = 0; i <= 7; i++) mat[8][size - 1 - i] = get(i);
+      for (let i = 8; i <= 14; i++) mat[size - 15 + i][8] = get(i);
+      mat[size - 8][8] = 1; // ダークモジュール（再保証）
+    }
+    function versionBits(ver) {
+      let rem = ver << 12;
+      for (let i = 17; i >= 12; i--) if ((rem >> i) & 1) rem ^= 0x1f25 << (i - 12);
+      return (ver << 12) | rem;
+    }
+    function placeVersion(mat) {
+      if (v < 7) return;
+      const bits = versionBits(v);
+      for (let i = 0; i < 18; i++) {
+        const b = (bits >> i) & 1;
+        const r = Math.floor(i / 3), c = i % 3;
+        mat[r][size - 11 + c] = b;
+        mat[size - 11 + c][r] = b;
+      }
+    }
+
+    // ペナルティ（マスク選択）
+    function penalty(mat) {
+      let p = 0;
+      // 規則1: 連続同色
+      for (let r = 0; r < size; r++) {
+        let run = 1; for (let c = 1; c < size; c++) {
+          if (mat[r][c] === mat[r][c - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; }
+          else run = 1;
+        }
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1; for (let r = 1; r < size; r++) {
+          if (mat[r][c] === mat[r - 1][c]) { run++; if (run === 5) p += 3; else if (run > 5) p++; }
+          else run = 1;
+        }
+      }
+      // 規則2: 2x2 同色
+      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
+        const a = mat[r][c];
+        if (a === mat[r][c + 1] && a === mat[r + 1][c] && a === mat[r + 1][c + 1]) p += 3;
+      }
+      // 規則3: 1:1:3:1:1 パターン（4 モジュールの余白付き）
+      const pat1 = [1,0,1,1,1,0,1,0,0,0,0], pat2 = [0,0,0,0,1,0,1,1,1,0,1];
+      const lineHas = (get) => {
+        for (let i = 0; i + 11 <= size; i++) {
+          let m1 = true, m2 = true;
+          for (let k = 0; k < 11; k++) { const val = get(i + k); if (val !== pat1[k]) m1 = false; if (val !== pat2[k]) m2 = false; }
+          if (m1 || m2) p += 40;
+        }
+      };
+      for (let r = 0; r < size; r++) lineHas((i) => mat[r][i]);
+      for (let c = 0; c < size; c++) lineHas((i) => mat[i][c]);
+      // 規則4: 暗モジュール比率
+      let dark = 0; for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) dark += mat[r][c];
+      const ratio = (dark * 100) / (size * size);
+      const k = Math.floor(Math.abs(ratio - 50) / 5);
+      p += k * 10;
+      return p;
+    }
+
+    let bestMask = 0, bestMat = null, bestPenalty = Infinity;
+    const masks = forcedMask != null ? [forcedMask] : [0,1,2,3,4,5,6,7];
+    for (const mk of masks) {
+      const cand = applyMask(m, mk);
+      placeFormat(cand, mk);
+      placeVersion(cand);
+      const pen = penalty(cand);
+      if (pen < bestPenalty) { bestPenalty = pen; bestMask = mk; bestMat = cand; }
+    }
+    return { matrix: bestMat, mask: bestMask, size, version: v };
+  }
+
+  function encodeBytes(str) {
+    if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(str));
+    const out = []; for (let i = 0; i < str.length; i++) { // ASCII フォールバック
+      const c = str.charCodeAt(i); if (c < 128) out.push(c); else out.push(63); }
+    return out;
+  }
+
+  // 公開: テキスト → モジュール行列（1=暗）
+  function qrMatrix(text, opts) {
+    opts = opts || {};
+    const bytes = encodeBytes(text);
+    const v = opts.version || chooseVersion(bytes.length);
+    const dataCw = buildDataCodewords(bytes, v);
+    const finalCw = buildFinalCodewords(dataCw, v);
+    return buildMatrix(finalCw, v, opts.mask != null ? opts.mask : null);
+  }
+
+  // 公開: canvas へ描画
+  function renderQR(canvas, text, scale, border) {
+    scale = scale || 6; border = border == null ? 4 : border;
+    const { matrix, size } = qrMatrix(text);
+    const dim = (size + border * 2) * scale;
+    canvas.width = dim; canvas.height = dim;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = '#000';
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++)
+      if (matrix[r][c]) ctx.fillRect((c + border) * scale, (r + border) * scale, scale, scale);
+    return { size };
+  }
+
+  // テスト用: 最終コードワード列（data+EC インタリーブ後）
+  function _codewords(text, version) {
+    const bytes = encodeBytes(text);
+    const v = version || chooseVersion(bytes.length);
+    return buildFinalCodewords(buildDataCodewords(bytes, v), v);
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { qrMatrix, renderQR, _codewords };
+  if (root) { root.qrMatrix = qrMatrix; root.renderQR = renderQR; }
+})(typeof window !== 'undefined' ? window : null);
+
+</script>
+<script>
+/* ==== inlined: link.js ==== */
+// 2台の端末の公開ページ同士をつなぐ（操作側 ⇄ 表示側）。サーバもアカウントも使わない。
+//   - 8文字の番号から「部屋の名前」と「暗号の鍵」を作る。外に出すのは部屋の名前と暗号文だけ。
+//   - 誰でも使える公開 MQTT 中継に、2つ同時に送る。動作の保証がない中継なので、片方が止まっても届くようにする。
+//   - 使い方は BroadcastChannel と同じ（postMessage / onmessage）。
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Link = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 紛らわしい I O 0 1 を除いた32文字
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const random = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+
+  // 暗号機能は HTTPS（と localhost）でしか使えない
+  const available = () => typeof WebSocket !== 'undefined' && typeof crypto !== 'undefined' && !!crypto.subtle
+    && !(typeof location !== 'undefined' && location.protocol === 'file:');
+
+  // 一定間隔の処理。タブが裏に回るとブラウザは setInterval を1分に1回まで間引くので、間引かれない Worker に刻ませる
+  function every(ms, fn) {
+    let timer = null;
+    const plain = () => { if (timer === null) timer = setInterval(fn, ms); };
+    try {
+      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = () => { if (timer === null) fn(); };
+      w.onerror = () => { w.terminate(); plain(); };
+      return () => { w.terminate(); clearInterval(timer); };
+    } catch (_) { plain(); return () => clearInterval(timer); }
+  }
+
+  function newCode() { return show(Array.from(random(8), (b) => ABC[b & 31]).join('')); }
+  function show(c) { return c.slice(0, 4) + '-' + c.slice(4); }
+  // 入力の揺れ（小文字・全角・空白・ハイフン）を吸収。番号として成り立たなければ ''
+  function normalize(text) {
+    const c = String(text || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return c.length === 8 && [...c].every((x) => ABC.includes(x)) ? show(c) : '';
+  }
+
+  // 部屋の名前は中継上で他人にも見えるので、そこから番号を総当たりしにくいよう重い計算を挟む
+  async function derive(code) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('seminar-timer-link-v1'), iterations: 600000 }, base, 384));
+    return { room: hex(bits.slice(0, 16)), key: await crypto.subtle.importKey('raw', bits.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+  }
+
+  // ---- MQTT 3.1.1 の最小限（QoS 0）----
+  const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  function packet(type, body) {
+    const len = [];
+    let n = body.length;
+    do { len.push((n & 127) | (n > 127 ? 128 : 0)); n >>= 7; } while (n);
+    return new Uint8Array([type, ...len, ...body]);
+  }
+  // 先頭の1パケットを読む。まだ届き切っていなければ null
+  function readPacket(buf) {
+    let len = 0;
+    let i = 1;
+    for (let shift = 0; ; shift += 7) {
+      if (shift > 21) throw new Error('bad length');
+      if (i >= buf.length) return null;
+      const b = buf[i++];
+      len |= (b & 127) << shift;
+      if (b < 128) break;
+    }
+    if (len > 65536) throw new Error('too long');
+    return buf.length < i + len ? null : { type: buf[0] >> 4, body: buf.subarray(i, i + len), rest: buf.slice(i + len) };
+  }
+
+  // 中継1つとの接続。切れたら自動でつなぎ直す
+  function connect(url, sub, onUp, onDown, onPayload) {
+    let ws = null, up = false, stopped = false, wait = 1000, lastIn = 0, lastPing = 0, retryAt = 0;
+    function open() {
+      let buf = new Uint8Array(0);
+      const sock = ws = new WebSocket(url, 'mqtt');
+      sock.binaryType = 'arraybuffer';
+      lastIn = Date.now();
+      sock.onopen = () => sock.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str('st' + hex(random(8)))]));
+      sock.onmessage = (e) => {
+        if (sock !== ws) return;
+        lastIn = Date.now();
+        try {
+          const next = new Uint8Array(e.data);
+          const all = new Uint8Array(buf.length + next.length);
+          all.set(buf); all.set(next, buf.length); buf = all;
+          for (let p; buf.length > 1 && (p = readPacket(buf));) {
+            buf = p.rest;
+            if (p.type === 2) { // CONNACK
+              if (p.body[1] !== 0) throw new Error('refused');
+              sock.send(packet(0x82, [0, 1, ...str(sub), 0]));
+            } else if (p.type === 9) { // SUBACK
+              if (p.body[2] !== 0) throw new Error('refused');
+              up = true; wait = 1000; onUp();
+            } else if (p.type === 3) { // PUBLISH
+              onPayload(p.body.slice(2 + (p.body[0] << 8 | p.body[1])));
+            }
+          }
+        } catch (_) { drop(); }
+      };
+      sock.onclose = sock.onerror = () => { if (sock === ws) drop(); };
+    }
+    function drop() {
+      const old = ws;
+      ws = null;
+      if (up) { up = false; onDown(); }
+      try { if (old) old.close(); } catch (_) {}
+      retryAt = Date.now() + wait;
+      wait = Math.min(wait * 2, 15000);
+    }
+    const stopBeat = every(1000, () => {
+      const now = Date.now();
+      if (stopped) return;
+      if (!ws) { if (now >= retryAt) open(); return; }
+      if (now - lastIn > 25000) drop(); // 切れたのに通知が来ない時
+      else if (up && now - lastPing >= 10000) { lastPing = now; ws.send(packet(0xc0, [])); }
+    });
+    open();
+    return {
+      isUp: () => up,
+      publish(topic, payload) { if (up) try { ws.send(packet(0x30, [...str(topic), ...payload])); } catch (_) { drop(); } },
+      close() { stopped = true; stopBeat(); drop(); },
+    };
+  }
+
+  // role: 'control'（操作側）| 'display'（表示側）。自分の出した分が戻らないよう、向きごとに宛先を分ける
+  function open(code, role, { onmessage = () => {}, onstatus = () => {} } = {}) {
+    const me = hex(random(8));
+    const seen = new Map(); // 送り手 → 最後に受けた通し番号（2つの中継から同じものが届く）
+    let seq = 0, closed = false, keys = null, conns = [];
+    let sending = Promise.resolve(), receiving = Promise.resolve(); // 暗号処理は非同期なので順番を保つ
+    const count = () => conns.filter((c) => c.isUp()).length;
+    async function receive(payload) {
+      try {
+        const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: payload.slice(0, 12) }, keys.key, payload.slice(12))));
+        if (closed || m.from === me || m.role === role || !(m.seq > (seen.get(m.from) || 0))) return;
+        if (seen.size > 100) seen.clear();
+        seen.set(m.from, m.seq);
+        onmessage(m.data, m.from);
+      } catch (_) { /* 鍵が違う・壊れている＝無視 */ }
+    }
+    const ready = derive(code).then((k) => {
+      if (closed) return;
+      keys = k;
+      const other = role === 'control' ? 'display' : 'control';
+      conns = BROKERS.map((url) => connect(url, `seminar-timer/${k.room}/${other}`,
+        () => onstatus(count(), true), () => onstatus(count(), false), (p) => { receiving = receiving.then(() => receive(p)); }));
+    });
+    return {
+      ready,
+      postMessage(data) {
+        const text = JSON.stringify({ from: me, role, seq: ++seq, data }); // 呼ばれた時点の内容を送る
+        sending = sending.then(async () => {
+          if (closed || !count()) return;
+          const iv = random(12);
+          const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keys.key, enc.encode(text)));
+          for (const c of conns) c.publish(`seminar-timer/${keys.room}/${role}`, [...iv, ...body]);
+        }).catch(() => {});
+      },
+      close() { closed = true; conns.forEach((c) => c.close()); },
+    };
+  }
+
+  return { BROKERS, every, available, newCode, normalize, open };
+});
+
+</script>
+<script>
 const I18N = {
   ja: {
-    start: '開始 / 再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ',
+    start: '開始 / 再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
+    autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
-    msgH: 'メッセージを表示', clear: 'メッセージを消す',
+    msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
+    resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
+    roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
+    roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
+    linkHow: '表示する端末で同じページを開き、「表示する」を選んで番号を入力（iPad なら QR でも）', linkClose: '閉じる', linkStop: '接続をやめる',
+    linkBellOn: '🔔 相手の音 オン', linkBellOff: '🔕 相手の音 オフ',
+    linkNoNet: '⚠ 中継につながりません（再接続中…）', linkWait: '表示する端末を待っています…', linkN: (n) => `✓ 表示画面 ${n} 台 接続中`, clear: 'メッセージを消す',
     moreH: '詳細設定（ベル音・プリセット編集・キーボード）',
     presetH: 'プリセット（講演＋質疑）',
-    presetEditH: 'プリセット編集（数値を直接書き換え。読込＝現在の設定に反映／✕＝削除）', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加',
+    presetEditH: 'プリセット編集（数値を直接書き換え。読込＝現在の設定に反映／✕＝削除）', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
-    keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　←/→＝±10秒　↑/↓＝±1分',
+    keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
     running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答', over: '超過',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
@@ -651,14 +1360,21 @@ const I18N = {
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
   en: {
-    start: 'Start / Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A',
+    start: 'Start / Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
+    autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
-    msgH: 'Show a message', clear: 'Clear message',
+    msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
+    resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
+    roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
+    roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
+    linkHow: 'On the display device, open this same page, choose "Display", and enter the code (or scan the QR)', linkClose: 'Close', linkStop: 'Disconnect',
+    linkBellOn: '🔔 Its sound ON', linkBellOff: '🔕 Its sound OFF',
+    linkNoNet: '⚠ Cannot reach the relays (reconnecting…)', linkWait: 'Waiting for a display…', linkN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`, clear: 'Clear message',
     moreH: 'More (bell sound, edit presets, keyboard)',
     presetH: 'Presets (talk + Q&A)',
-    presetEditH: 'Edit presets (type the numbers; Load = apply to current settings, ✕ = delete)', loadBtn: 'Load', savePreset: '＋ Add current as new',
+    presetEditH: 'Edit presets (type the numbers; Load = apply to current settings, ✕ = delete)', loadBtn: 'Load', savePreset: '＋ Add current as new', presetFull: 'Up to 12 presets',
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
-    keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   ←/→ = ±10 s   ↑/↓ = ±1 min',
+    keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
     running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', qa: 'Q&A', over: 'OVERTIME',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
@@ -668,11 +1384,14 @@ const I18N = {
 };
 
 const LS_KEY = 'seminar-timer-solo';
+const LINKABLE = location.protocol !== 'file:' && Link.available(); // 単一ファイル版や、PC サーバの平文 HTTP では使えない
 let state = TimerCore.defaultState();
 let soundOn = true;
 let lang = 'ja';
 let blinkOn = false;
 let lastPresetsSig = null;
+let segClickAt = 0, segShown = null, phaseShown = ''; // 質疑へ／講演に戻す ボタンの連打よけ
+let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
 
@@ -680,24 +1399,8 @@ function t() { return I18N[lang]; }
 function load() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
-  const clamp = TimerCore.clampSec;
-  const sec = (v) => { const n = Number(v); return Number.isFinite(n) ? clamp(n) : null; };
-  const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
-  let x;
-  if ((x = sec(raw.talkSec)) != null) state.talkSec = Math.max(60, x);
-  if ((x = sec(raw.qaSec)) != null) state.qaSec = x;
-  if ((x = sec(raw.talkWarnSec)) != null) state.talkWarnSec = x;
-  if ((x = sec(raw.talkWarn2Sec)) != null) state.talkWarn2Sec = x;
-  if ((x = num(raw.volume, 0, 1)) != null) state.volume = x;
-  if ((x = num(raw.pitch, 0.25, 4)) != null) state.pitch = x;
-  if ((x = num(raw.bellGap, 0.5, 3)) != null) state.bellGap = x;
-  if (TimerCore.SOUNDS.includes(raw.bellSound)) state.bellSound = raw.bellSound;
-  if (['ja', 'en'].includes(raw.lang)) state.lang = raw.lang;
-  if (['phase', 'total'].includes(raw.clockScope)) state.clockScope = raw.clockScope;
-  const ps = TimerCore.normalizePresets(raw.presets);
-  if (ps) state.presets = ps;
+  TimerCore.applyConfig(state, raw);
   if (typeof raw.soundOn === 'boolean') soundOn = raw.soundOn;
-  state.remainingSec = state.talkSec;
   lang = state.lang;
 }
 function save() {
@@ -706,16 +1409,23 @@ function save() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(out)); } catch (_) {}
 }
 
-function ring(type) { if (soundOn && window.Bell) Bell.ring(type, state.bellSound); }
+// 進行中の時計はこのタブに残す＝間違えて再読み込みしても続きから動く
+const SS_KEY = 'seminar-timer-session';
+function saveSession() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(TimerCore.saveSession(state))); } catch (_) {} }
+
+function ring(type) { bellEvent = { id: bellEvent.id + 1, type, at: Date.now() }; if (soundOn && window.Bell) Bell.ring(type, state.bellSound); }
 
 // ---- 表示専用ウィンドウ（同じ PC の display.html?local）への配信 ----
 // BroadcastChannel で状態を毎秒＋変更時に送る。表示側からの要求（hello）と操作（cmd：大きい数字のタップ）も受ける。
 // サーバ不要＝Pages／オフラインでも動く。単一ファイル版（file://）では display.html が無いのでボタンを隠す。
 const displayBc = ('BroadcastChannel' in window && location.protocol !== 'file:') ? new BroadcastChannel('seminar-timer-local') : null;
-let localBellId = 0;
+const tabId = Math.random();
+let entered = false; // 最初の画面で役割を選んだか
+let bellEvent = { id: Date.now(), type: null, at: 0 }; // 別の端末の表示画面が、id の変化で1回だけ鳴らす
+function snapshot() { return { ...state, bellEvent, serverTime: Date.now() }; }
 function publishState() {
-  if (!displayBc) return;
-  try { displayBc.postMessage({ type: 'state', state: { ...state, bellEvent: { id: localBellId, type: null } } }); } catch (_) {}
+  if (!displayBc || (!entered && state.phase === 'idle')) return;
+  try { displayBc.postMessage({ type: 'state', from: tabId, state: snapshot() }); } catch (_) {}
 }
 if (displayBc) {
   displayBc.onmessage = (e) => {
@@ -734,15 +1444,87 @@ function cmd(obj) {
   if (!r.ok) return;
   for (const b of r.bells) ring(b);
   if (r.persist) save();
+  saveSession();
   render();
+  sendLink();
 }
 
-// ---- 毎秒の tick（コア）----
-setInterval(() => {
+// ---- 別の端末の表示画面へ（link.js）。時計は表示側も自分で進めるので、変化した時と3秒ごとにだけ送る ----
+const LINK_KEY = 'seminar-timer-link';
+const PUBLIC_PAGE = 'https://yoshimasa-hidaka.github.io/seminar-timer/'; // localhost で開いている時に、別の端末へ案内するページ
+let link = null, linkCode = '', relaysUp = 0, starting = false;
+const viewers = new Map(); // 表示画面 → 最後に届いた時刻
+function sendLink() { if (link) link.postMessage({ type: 'state', state: snapshot() }); }
+// 番号をこのタブ専用にする。タブを複製すると sessionStorage ごと番号が写り、操作側が2つになってしまうため
+function claim(code) {
+  if (!navigator.locks) return Promise.resolve(true);
+  const once = () => new Promise((done) => {
+    navigator.locks.request('seminar-timer-' + code, { ifAvailable: true }, (lock) => {
+      done(!!lock);
+      return lock ? new Promise(() => {}) : undefined; // タブが閉じるまで持ち続ける
+    }).catch(() => done(true));
+  });
+  // 再読み込みの直後は、前のページが手放すまで少し待つ
+  return once().then(async (ok) => { for (let i = 0; !ok && i < 5; i++) { await new Promise((r) => setTimeout(r, 200)); ok = await once(); } return ok; });
+}
+async function startLink() {
+  if (link || starting) return;
+  starting = true;
+  let saved = '';
+  try { saved = Link.normalize(sessionStorage.getItem(LINK_KEY)); } catch (_) {}
+  if (saved && saved !== linkCode && !(await claim(saved))) saved = '';
+  if (!starting) return; // 待っている間に「この端末だけで使う」が選ばれた
+  linkCode = saved || Link.newCode();
+  if (!saved) claim(linkCode);
+  starting = false;
+  try { sessionStorage.setItem(LINK_KEY, linkCode); } catch (_) {}
+  link = Link.open(linkCode, 'control', {
+    onstatus: (n, up) => { relaysUp = n; if (up) sendLink(); renderLink(); },
+    onmessage: (m, from) => {
+      if (!m) return;
+      if (m.type === 'hello') sendLink();
+      if (m.type === 'hello' || m.type === 'here') viewers.set(String(m.id || from).slice(0, 40), Date.now());
+      else if (m.type === 'cmd' && m.cmd && m.cmd.action === 'setClockScope') cmd({ action: 'setClockScope', scope: m.cmd.scope }); // 表示側に許す操作はこれだけ
+      renderLink();
+    },
+  });
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const url = new URL('display.html?r', local ? PUBLIC_PAGE : location.href).href + '#' + linkCode;
+  $('linkCode').textContent = linkCode;
+  $('linkUrl').textContent = url;
+  try { window.renderQR($('linkQr'), url, 5, 4); } catch (_) {}
+  renderLink();
+}
+function stopLink() {
+  if (link) link.close();
+  link = null; starting = false; relaysUp = 0; viewers.clear();
+  try { sessionStorage.removeItem(LINK_KEY); } catch (_) {}
+  renderLink();
+}
+function renderLink() {
+  const d = t();
+  for (const [id, at] of viewers) if (Date.now() - at > 12000) viewers.delete(id);
+  const n = viewers.size, ok = relaysUp > 0 && n > 0;
+  const s = $('linkStat');
+  s.textContent = !relaysUp ? d.linkNoNet : n ? d.linkN(n) : d.linkWait;
+  s.className = ok ? 'linkok' : 'linkng';
+  const b = $('btnLink');
+  b.textContent = !link ? '📡' : ok ? '📡 ' + n : '📡 ⚠';
+  b.classList.toggle('on', ok);
+  document.body.classList.toggle('linked', !!link);
+  $('linkBell').textContent = state.ipadBell ? d.linkBellOn : d.linkBellOff;
+}
+Link.every(3000, () => { sendLink(); renderLink(); if (state.phase !== 'idle') saveSession(); });
+
+// ---- tick（コア）。実時刻で進むので、iPad がスリープしていた間も遅れない ----
+let lastRender = 0;
+Link.every(200, () => {
+  const before = state.tickAt;
   const bells = TimerCore.tick(state);
   for (const b of bells) ring(b);
-  render();
-}, 1000);
+  if (bells.length) { saveSession(); sendLink(); }
+  if (state.tickAt !== before || Date.now() - lastRender >= 1000) render(); // 待機中も毎秒、表示ウィンドウへ送る
+});
 // 超過点滅
 setInterval(() => {
   const d = $('display');
@@ -755,20 +1537,35 @@ function fmt(sec) {
   return { over, body: String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0') };
 }
 
+// メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
+let msgFit = null;
+function fitMessage() {
+  const el = document.getElementById('message'), on = el.classList.contains('show');
+  el.style.fontSize = '';
+  const max = document.getElementById('display').clientHeight * 0.4;
+  for (let px = parseFloat(getComputedStyle(el).fontSize); px > 12 && el.offsetHeight > max; px *= 0.9) el.style.fontSize = px + 'px';
+  document.body.classList.toggle('msg', on);
+  document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
+}
+window.addEventListener('resize', fitMessage);
+// 時計の字は、割り当てられた高さにも収める
+new ResizeObserver(([e]) => document.body.style.setProperty('--fit', Math.floor(e.contentRect.height) + 'px')).observe(document.getElementById('clock'));
 function render() {
+  lastRender = Date.now();
   publishState(); // 表示専用ウィンドウへ（開いていなければ誰も受け取らないだけ）
   const st = state, d = t(), en = lang === 'en';
   if (window.Bell) { Bell.setVolume(st.volume); Bell.setPitch(st.pitch); Bell.setGap(st.bellGap); }
   const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
-  const scopeTotal = st.clockScope === 'total';
+  const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
   const bigSec = scopeTotal ? totalRem : st.remainingSec;
   const { over, body } = fmt(bigSec);
   $('clock').innerHTML = (over ? '<span class="sign">+</span>' : '') + body;
+  $('clock').classList.toggle('long', body.length > 5);
 
   // 色：緑→黄（予鈴以下・講演のみ）→赤（超過）
   const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60; // 質疑は残り60秒で黄
   const disp = $('display'); disp.classList.remove('warn', 'over');
-  if (scopeTotal && st.segment === 'talk') { if (totalRem <= 0) disp.classList.add('over'); }
+  if (scopeTotal && st.segment === 'talk') { if (st.remainingSec <= 0) disp.classList.add('over'); }
   else if (st.remainingSec <= 0) disp.classList.add('over');
   else if (warnSec > 0 && st.remainingSec <= warnSec) disp.classList.add('warn');
 
@@ -777,12 +1574,12 @@ function render() {
 
   const totalEl = $('total');
   if (hasQa && st.segment === 'talk') {
-    if (scopeTotal) { const p = fmt(st.remainingSec); totalEl.textContent = (en ? 'Talk left ' : '講演のこり ') + (p.over ? '+' : '') + p.body; }
+    if (scopeTotal) { const p = fmt(st.remainingSec); totalEl.textContent = (p.over ? (en ? 'Talk over ' : '講演 超過 ') + '+' : (en ? 'Talk left ' : '講演のこり ')) + p.body; }
     else { const tot = fmt(totalRem); totalEl.textContent = (en ? 'Total ' : '全体のこり ') + (tot.over ? '+' : '') + tot.body + (en ? ' (incl. Q&A)' : '（質疑応答こみ）'); }
     totalEl.style.visibility = 'visible';
   } else totalEl.style.visibility = 'hidden';
 
-  $('status').textContent = st.phase === 'running' ? (over ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
+  $('status').textContent = st.phase === 'running' ? (st.remainingSec < 0 ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
 
   const endEl = $('endtime');
   if (st.phase === 'running') {
@@ -796,6 +1593,7 @@ function render() {
     if (msg.textContent !== st.message) { msg.textContent = st.message; msg.style.animation = 'none'; void msg.offsetWidth; msg.style.animation = ''; }
     msg.classList.add('show');
   } else msg.classList.remove('show');
+  if (msgFit !== st.message + st.phase) { msgFit = st.message + st.phase; fitMessage(); }
   $('msgActive').textContent = st.message ? (en ? 'Showing: ' : '表示中: ') + st.message : '';
 
   // 操作部の状態
@@ -804,7 +1602,20 @@ function render() {
   pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + d.start);
   pp.classList.toggle('primary', !running); pp.classList.toggle('muted', running);
   $('btnReset').disabled = running;            // 進行中はリセット不可
-  $('btnToQa').disabled = !hasQa || st.segment === 'qa';
+  const inQa = st.segment === 'qa';
+  if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = 0; }
+  if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動で移った直後の1秒も、押し間違いを防ぐ
+  segShown = st.segment;
+  const tq = $('btnToQa');
+  tq.textContent = inQa ? d.toTalk : d.toQa;
+  tq.disabled = !hasQa || st.phase === 'idle';
+  tq.classList.toggle('primary', !inQa); tq.classList.toggle('muted', inQa);
+  tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
+  const nx = $('btnNext'), armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
+  nx.textContent = armed ? d.nextSure : d.next;
+  nx.classList.toggle('confirm', armed);
+  nx.disabled = st.phase === 'idle';
+  $('btnAutoQa').textContent = st.autoQa ? d.autoQaOn : d.autoQaOff;
   const panel = $('panel');
   panel.classList.toggle('running', running);
   panel.classList.toggle('idle', st.phase === 'idle');
@@ -817,14 +1628,18 @@ function render() {
 
   // ベル音ボタン・スライダー
   document.querySelectorAll('#bellSounds button').forEach((b) => b.classList.toggle('active', b.dataset.sound === st.bellSound));
-  const vs = $('volSlider'); if (document.activeElement !== vs) { vs.value = st.volume; showVol(st.volume); }
-  const ps2 = $('pitchSlider'); if (document.activeElement !== ps2) { ps2.value = ratioToSemi(st.pitch); showPitch(ratioToSemi(st.pitch)); }
-  const gs = $('gapSlider'); if (document.activeElement !== gs) { gs.value = st.bellGap; showGap(st.bellGap); }
+  const vs = $('volSlider'); if (document.activeElement !== vs && dragging !== vs) { vs.value = st.volume; showVol(st.volume); }
+  const ps2 = $('pitchSlider'); if (document.activeElement !== ps2 && dragging !== ps2) { ps2.value = ratioToSemi(st.pitch); showPitch(ratioToSemi(st.pitch)); }
+  const gs = $('gapSlider'); if (document.activeElement !== gs && dragging !== gs) { gs.value = st.bellGap; showGap(st.bellGap); }
   const bs = $('btnSound'); bs.textContent = soundOn ? d.soundOn : d.soundOff; bs.classList.toggle('on', soundOn);
 
   // プリセットは変化時だけ作り直す
   const psig = JSON.stringify(st.presets || []);
   if (psig !== lastPresetsSig) { lastPresetsSig = psig; buildPresets(); renderPresetList(); }
+  document.querySelectorAll('#presetList .presetbtn').forEach((b) => { if (!b.classList.contains('presetdel')) b.disabled = st.phase !== 'idle'; });
+  const full = st.presets.length >= 12;
+  $('btnSavePreset').disabled = full;
+  $('btnSavePreset').textContent = full ? d.presetFull : d.savePreset;
 }
 
 // ---- i18n 適用（言語非依存テキストの差し込み＋言語依存ボタン）----
@@ -833,11 +1648,12 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
   $('btnReset').textContent = d.reset;
-  $('btnToQa').textContent = d.toQa;
-  $('ovTitle').textContent = d.ovTitle; $('ovHint').textContent = d.ovHint;
+  $('ovTitle').textContent = resumed ? d.resumeTitle : LINKABLE ? d.roleTitle : d.ovTitle; $('ovHint').textContent = resumed ? d.resumeHint : d.ovHint;
+  $('msg').placeholder = d.msgPh;
+  renderLink();
   $('langJa').classList.toggle('active', lang === 'ja');
   $('langEn').classList.toggle('active', lang === 'en');
-  buildQuick(); buildBellSounds();
+  buildQuick(); buildBellSounds(); renderPresetList();
   render();
 }
 function buildQuick() {
@@ -865,6 +1681,8 @@ function buildPresets() {
 // プリセット編集：各行の数値（講演・質疑・予鈴1・予鈴2＝分）を直接書き換える。確定で保存。[読込] で反映、[✕] で削除。
 const PRESET_COLS = ['sumTalk', 'sumQa', 'sumTalkWarn', 'sumTalkWarn2'];
 function renderPresetList() {
+  // ボタンを押している最中に作り直すと、そのクリックが失われる
+  if (dragging && dragging.closest && dragging.closest('#presetList')) { document.addEventListener('pointerup', () => setTimeout(renderPresetList, 0), { once: true }); return; }
   const wrap = $('presetList'); const d = t(); wrap.innerHTML = '';
   const presets = state.presets || [];
   const head = document.createElement('div'); head.className = 'presetrow presethead';
@@ -877,15 +1695,17 @@ function renderPresetList() {
       inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = j === 0 ? 1 : 0; inp.max = 600; inp.step = 1; inp.value = p[j]; inp.title = d[k];
       inp.onchange = () => {
         const next = presets.slice();
-        next[i] = inputs.map((el, k2) => Math.max(k2 === 0 ? 1 : 0, Math.round(Number(el.value) || 0)));
+        next[i] = inputs.map((el, k2) => Math.max(k2 === 0 ? 1 : 0, Math.min(600, Math.round(Number(el.value) || 0))));
+        inputs.forEach((el, k2) => { el.value = next[i][k2]; });
         cmd({ action: 'setPresets', presets: next });
       };
       inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
       row.appendChild(inp); return inp;
     });
     const load = document.createElement('button'); load.className = 'muted presetbtn'; load.textContent = d.loadBtn;
-    load.onclick = () => cmd({ action: 'set', talkMin: p[0], qaMin: p[1], talkWarnMin: p[2], talkWarn2Min: p[3] });
+    load.onclick = () => { const v = inputs.map((el) => Number(el.value)); cmd({ action: 'set', talkMin: v[0], qaMin: v[1], talkWarnMin: v[2], talkWarn2Min: v[3] }); };
     const del = document.createElement('button'); del.className = 'presetdel'; del.textContent = '✕';
+    load.disabled = !state || state.phase !== 'idle';
     del.onclick = () => {
       const label = `${p[0]}+${p[1]}`;
       if (!window.confirm(lang === 'en' ? `Delete preset "${label}"?` : `プリセット「${label}」を削除しますか？`)) return;
@@ -898,20 +1718,41 @@ function renderPresetList() {
 // ---- 操作ハンドラ ----
 $('btnPlayPause').onclick = () => cmd({ action: state.phase === 'running' ? 'pause' : 'start' });
 $('btnReset').onclick = () => { if (state.phase !== 'running') cmd({ action: 'reset' }); };
-$('btnToQa').onclick = () => cmd({ action: 'segment', to: 'qa' });
-$('btnMsgClear').onclick = () => cmd({ action: 'clearMessage' });
+// 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
+$('btnToQa').onclick = () => {
+  if (Date.now() - segClickAt < 1000) return;
+  segClickAt = Date.now();
+  cmd({ action: 'segment', to: state.segment === 'qa' ? 'talk' : 'qa' });
+};
+// 次の講演へ：同じ時間設定の待機状態に。講演の途中だけは、誤操作を防ぐため2度押し
+function doNext() {
+  if (state.phase === 'idle') return;
+  const midTalk = state.segment === 'talk' && state.remainingSec > 0;
+  if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
+  if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
+  nextArmedAt = 0;
+  cmd({ action: 'reset' });
+}
+$('btnNext').onclick = doNext;
+$('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
+$('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
+$('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
+$('btnLink').onclick = () => { startLink(); showLink(true); };
+$('linkClose').onclick = () => { showLink(false); };
+$('linkStop').onclick = () => { stopLink(); showLink(false); };
+$('linkBell').onclick = () => { cmd({ action: 'setIpadBell', on: !state.ipadBell }); renderLink(); };
 $('clock').onclick = () => { if (state.qaSec > 0) cmd({ action: 'setClockScope', scope: state.clockScope === 'total' ? 'phase' : 'total' }); };
 
 document.querySelectorAll('.setSummary .step').forEach((btn) => {
   btn.onclick = () => {
-    let talk = Math.round(state.talkSec / 60), qa = Math.round(state.qaSec / 60);
-    let w1 = Math.round(state.talkWarnSec / 60), w2 = Math.round(state.talkWarn2Sec / 60);
+    let talk = state.talkSec / 60, qa = state.qaSec / 60;
+    let w1 = state.talkWarnSec / 60, w2 = state.talkWarn2Sec / 60;
     const dir = Number(btn.dataset.dir);
     switch (btn.dataset.dim) {
       case 'qa': qa = Math.max(0, qa + dir); break;
       case 'talkWarn': w1 = Math.max(0, w1 + dir); break;
       case 'talkWarn2': w2 = Math.max(0, w2 + dir); break;
-      default: talk = Math.max(1, talk + dir); // talk と total はどちらも講演を増減
+      default: talk = Math.max(Math.min(1, talk), talk + dir); // talk と total はどちらも講演を増減
     }
     cmd({ action: 'set', talkMin: talk, qaMin: qa, talkWarnMin: w1, talkWarn2Min: w2 });
   };
@@ -928,12 +1769,12 @@ function ratioToSemi(r) { return Math.max(-12, Math.min(12, Math.round(12 * Math
 function showPitch(semi) { $('pitchVal').textContent = `${semi > 0 ? '+' : ''}${semi} ${t().semi}（×${semiToRatio(semi).toFixed(2)}）`; }
 $('pitchSlider').addEventListener('input', () => { showPitch(Number($('pitchSlider').value)); if (window.Bell) Bell.setPitch(semiToRatio($('pitchSlider').value)); });
 $('pitchSlider').addEventListener('change', () => { cmd({ action: 'setPitch', value: semiToRatio($('pitchSlider').value) }); if (window.Bell) { Bell.unlock(); Bell.ring('warn', state.bellSound); } });
-$('pitchSlider').addEventListener('dblclick', () => { $('pitchSlider').value = 0; $('pitchSlider').dispatchEvent(new Event('change')); });
+$('pitchSlider').addEventListener('dblclick', () => { $('pitchSlider').value = 0; $('pitchSlider').dispatchEvent(new Event('input')); $('pitchSlider').dispatchEvent(new Event('change')); });
 // 2鈴・3鈴の間隔：音色ごとの基準間隔 × 倍率（0.5〜3）。表示は選択中の音色での実秒。離したら保存＋2鈴で試聴。
 function showGap(g) { $('gapVal').textContent = `×${Number(g).toFixed(1)}（${window.Bell ? Bell.interval(state.bellSound).toFixed(2) : '-'} ${t().secU}）`; }
 $('gapSlider').addEventListener('input', () => { if (window.Bell) Bell.setGap(Number($('gapSlider').value)); showGap($('gapSlider').value); });
 $('gapSlider').addEventListener('change', () => { cmd({ action: 'setBellGap', value: Number($('gapSlider').value) }); if (window.Bell) { Bell.unlock(); Bell.ring('talkEnd', state.bellSound); } });
-$('gapSlider').addEventListener('dblclick', () => { $('gapSlider').value = 1; $('gapSlider').dispatchEvent(new Event('change')); });
+$('gapSlider').addEventListener('dblclick', () => { $('gapSlider').value = 1; $('gapSlider').dispatchEvent(new Event('input')); $('gapSlider').dispatchEvent(new Event('change')); });
 
 $('btnSavePreset').onclick = () => {
   const r = (s) => Math.round((s || 0) / 60);
@@ -946,6 +1787,7 @@ $('btnSound').onclick = () => { soundOn = !soundOn; if (soundOn && window.Bell) 
 // 手動ベル（🔔1/🔔2/🔔3）＝明示操作なので soundOn ゲートを通さず必ず鳴らす（押下が音声解錠の gesture を兼ねる）
 document.querySelectorAll('[data-bell]').forEach((b) => b.onclick = () => {
   if (window.Bell) { Bell.unlock(); Bell.ring(b.dataset.bell, state.bellSound); }
+  bellEvent = { id: bellEvent.id + 1, type: b.dataset.bell, at: Date.now() }; sendLink(); // 別の端末でも鳴らす
 });
 function setLang(l) { lang = l; cmd({ action: 'setLang', lang: l }); applyLang(); }
 $('langJa').onclick = () => setLang('ja');
@@ -954,7 +1796,11 @@ $('langEn').onclick = () => setLang('en');
 // クリック後はフォーカスを外す＝スペース等の二重発火防止
 document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
 document.addEventListener('keydown', (e) => {
+  if (!$('overlay').classList.contains('hidden')) { if (resumed && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
+  if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+  if (e.repeat && /^(Space|Key[RQTN])$/.test(e.code) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return; } // 押しっぱなしで開始と停止を繰り返さない
+  if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+N・Cmd+R などブラウザの操作
   if (window.Bell) Bell.unlock(); // キー操作も音声解錠の gesture にする（デスクトップでキーボードのみ操作した時に無音になるのを防ぐ）
   let handled = true;
   switch (e.code) {
@@ -962,6 +1808,7 @@ document.addEventListener('keydown', (e) => {
     case 'KeyR': if (state.phase !== 'running') cmd({ action: 'reset' }); break;
     case 'KeyQ': cmd({ action: 'segment', to: 'qa' }); break;
     case 'KeyT': cmd({ action: 'segment', to: 'talk' }); break;
+    case 'KeyN': if (!e.repeat) doNext(); break;
     case 'ArrowRight': cmd({ action: 'adjust', deltaSec: 10 }); break;
     case 'ArrowLeft': cmd({ action: 'adjust', deltaSec: -10 }); break;
     case 'ArrowUp': cmd({ action: 'adjust', deltaSec: 60 }); break;
@@ -972,6 +1819,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---- スリープ防止・音声解錠・全画面 ----
+// ドラッグ中のスライダー（Safari はドラッグしてもフォーカスが移らないことがある）
+let dragging = null;
+document.addEventListener('pointerdown', (e) => { dragging = e.target; });
+['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, () => { dragging = null; }));
 let wakeLock = null;
 async function acquireWakeLock() {
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (_) {}
@@ -980,20 +1831,49 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function goFullscreen() { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
 $('btnFs').onclick = goFullscreen;
 document.addEventListener('pointerdown', () => { if (window.Bell) Bell.unlock(); acquireWakeLock(); });
-$('overlay').onclick = () => {
+function enter() {
+  entered = true;
   if (window.Bell) Bell.unlock(); // 解錠のみ（確認音は鳴らさない＝接続時に鳴ってうるさいため）
-  $('overlay').classList.add('hidden'); acquireWakeLock(); goFullscreen();
-};
+  $('overlay').classList.add('hidden'); acquireWakeLock();
+  modal();
+}
+// 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
+function modal() {
+  const box = !$('linkBox').hidden, on = box || !$('overlay').classList.contains('hidden');
+  $('display').inert = on; $('panel').inert = on;
+}
+function showLink(on) { $('linkBox').hidden = !on; modal(); }
+if (LINKABLE) { // 最初に役割を選ぶ
+  $('ovHint').hidden = true; $('roles').hidden = false; $('roleSolo').hidden = false; $('overlay').style.cursor = 'default';
+  $('roleControl').onclick = () => { enter(); startLink(); showLink(true); };
+  $('roleDisplay').onclick = () => { location.href = 'display.html?r'; };
+  $('roleSolo').onclick = () => { stopLink(); enter(); goFullscreen(); };
+} else {
+  $('btnLink').style.display = 'none';
+  $('overlay').onclick = () => { enter(); goFullscreen(); };
+}
+modal();
 
 // ---- 起動 ----
+let resumed = false;
 load();
+try {
+  resumed = TimerCore.restoreSession(state, JSON.parse(sessionStorage.getItem(SS_KEY)));
+} catch (_) {}
+try {
+  if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
+} catch (_) {}
+if (resumed && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
+  $('roles').hidden = true; $('roleSolo').hidden = true; $('ovHint').hidden = false;
+  $('overlay').onclick = enter;
+}
 applyLang();   // render も呼ぶ
 acquireWakeLock();
 
 // PWA：Service Worker 登録。HTTPS（または localhost）でのみ成立。
 // 平文 HTTP の LAN IP（Mac サーバ）や file:// では 'serviceWorker' が無いか失敗するが無害（オンライン動作には影響なし）。
 // オフライン化は HTTPS 配信（GitHub Pages 等）で「ホーム画面に追加」した時に効く。相対パスで登録＝サブパス配信でもOK。
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !location.pathname.endsWith('/solo')) { // /solo は PC サーバ経由＝常に最新を配るので不要
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 </script>

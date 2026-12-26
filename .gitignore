@@ -11,3 +11,5 @@
 
 # 実行時に保存される設定（端末ごとの状態）
 config.json
+session.json
+session.json.tmp
