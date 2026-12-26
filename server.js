@@ -25,7 +25,6 @@ const state = Object.assign(TimerCore.defaultState(), {
 
 const clients = new Set(); // SSE 接続中の response 群
 
-const { clampSec, normalizePresets } = TimerCore; // loadConfig 用（型/範囲の矯正）
 
 // ---- 設定の永続化（config.json に保存し再起動で復元。走行中の時計は下の session.json）----
 const DATA_DIR = process.env.SEMINAR_DATA_DIR || __dirname; // テストは別の場所を指定する
@@ -35,26 +34,7 @@ const CONFIG_KEYS = TimerCore.CONFIG_KEYS; // 保存対象キー（コアと共�
 function loadConfig() {
   let data = null;
   try { data = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch (_) {}
-  if (data && typeof data === 'object') {
-    const sec = (v) => { const n = Number(v); return Number.isFinite(n) ? clampSec(n) : null; };
-    const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
-    let x;
-    if ((x = sec(data.talkSec)) != null) state.talkSec = Math.max(60, x);
-    if ((x = sec(data.qaSec)) != null) state.qaSec = x;
-    if ((x = sec(data.talkWarnSec)) != null) state.talkWarnSec = x;
-    if ((x = sec(data.talkWarn2Sec)) != null) state.talkWarn2Sec = x;
-    if ((x = num(data.volume, 0, 1)) != null) state.volume = x;
-    if ((x = num(data.pitch, 0.25, 4)) != null) state.pitch = x;
-    if ((x = num(data.bellGap, 0.5, 3)) != null) state.bellGap = x;
-    if (TimerCore.SOUNDS.includes(data.bellSound)) state.bellSound = data.bellSound;
-    if (typeof data.ipadBell === 'boolean') state.ipadBell = data.ipadBell;
-    if (['ja', 'en'].includes(data.lang)) state.lang = data.lang;
-    if (['phase', 'total'].includes(data.clockScope)) state.clockScope = data.clockScope;
-    if (typeof data.autoQa === 'boolean') state.autoQa = data.autoQa;
-    const ps = normalizePresets(data.presets);
-    if (ps) state.presets = ps;
-  }
-  state.remainingSec = state.talkSec; // 復元した持ち時間で待機状態に
+  TimerCore.applyConfig(state, data); // 復元した持ち時間で待機状態に
 }
 let saveTimer = null;
 function saveConfig() {
@@ -171,11 +151,12 @@ const server = http.createServer((req, res) => {
 
   // コマンド受信
   if (url.pathname === '/api/cmd' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (c) => { body += c; if (body.length > 1e5) req.destroy(); });
+    const parts = []; // 文字の途中で分かれて届くことがあるので、揃ってから文字に直す
+    let size = 0;
+    req.on('data', (c) => { parts.push(c); size += c.length; if (size > 1e5) req.destroy(); });
     req.on('end', () => {
       try {
-        const ok = applyCommand(JSON.parse(body || '{}'));
+        const ok = applyCommand(JSON.parse(Buffer.concat(parts).toString('utf8') || '{}'));
         res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok }));
       } catch (e) {

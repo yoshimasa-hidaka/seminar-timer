@@ -82,8 +82,91 @@ test('if the end of the talk was crossed silently, 2 bells ring on moving to Q&A
   const s = running({ remainingSec: 30 });
   T.applyCommand(s, { action: 'pause' }, T0);
   T.applyCommand(s, { action: 'adjust', deltaSec: -60 }, T0);
-  T.applyCommand(s, { action: 'start' }, T0);
   eq(T.applyCommand(s, { action: 'segment', to: 'qa' }, T0).bells, ['talkEnd']);
+});
+test('if a deadline was crossed while paused, the resume rings it once (the last one only)', () => {
+  for (const [autoQa, delta, bell] of [[false, -60, 'talkEnd'], [true, -60, 'talkEnd'], [false, -900, 'final'], [true, -900, 'final']]) {
+    const s = running({ remainingSec: 30, autoQa });
+    T.applyCommand(s, { action: 'pause' }, T0);
+    T.applyCommand(s, { action: 'adjust', deltaSec: delta }, T0);
+    eq(T.applyCommand(s, { action: 'start' }, T0).bells, [bell]);
+    eq(T.tick(s, T0 + 5000), []);
+    T.applyCommand(s, { action: 'pause' }, T0 + 5000);
+    eq(T.applyCommand(s, { action: 'start' }, T0 + 5000).bells, []);
+  }
+});
+test('coming back to an already expired Q&A rings 3 bells', () => {
+  const s = running({ remainingSec: 60, qaSec: 3 });
+  T.applyCommand(s, { action: 'segment', to: 'qa' }, T0);
+  T.applyCommand(s, { action: 'segment', to: 'talk' }, T0 + 1000);
+  eq(T.applyCommand(s, { action: 'segment', to: 'qa' }, T0 + 4000).bells, ['final']);
+  eq(s.remainingSec, -1);
+});
+test('auto: returning to the talk just before its end resumes the same Q&A', () => {
+  const s = running({ remainingSec: 6, qaSec: 60, autoQa: true });
+  T.applyCommand(s, { action: 'segment', to: 'qa' }, T0);
+  T.applyCommand(s, { action: 'segment', to: 'talk' }, T0 + 4000);
+  eq(T.tick(s, T0 + 6000), []);
+  eq(pick(s), ['running', 'qa', 54]);
+});
+test('repeated short runs add up', () => {
+  const s = T.defaultState();
+  for (let i = 0; i < 5; i++) { T.applyCommand(s, { action: 'start' }, T0 + i * 10000); T.applyCommand(s, { action: 'pause' }, T0 + i * 10000 + 715); }
+  eq(s.remainingSec, 1200 - 3);
+});
+test('durations can be set only in standby', () => {
+  const s = running({ message: 'x' });
+  T.applyCommand(s, { action: 'set', talkMin: 5 }, T0 + 3000);
+  eq([s.talkSec, ...pick(s), s.message], [1200, 'running', 'talk', 1197, 'x']);
+  T.applyCommand(s, { action: 'pause' }, T0 + 3000);
+  T.applyCommand(s, { action: 'set', talkMin: 5 }, T0 + 3000);
+  eq(pick(s), ['paused', 'talk', 1197]);
+});
+test('standby ignores time adjustment and Q&A', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'adjust', deltaSec: -1300 }, T0);
+  eq(T.applyCommand(s, { action: 'segment', to: 'qa' }, T0).bells, []);
+  eq(pick(s), ['idle', 'talk', 1200]);
+});
+test('adjustment is bounded', () => {
+  const s = running();
+  T.applyCommand(s, { action: 'adjust', deltaSec: 1e13 }, T0);
+  eq(s.remainingSec, T.MAX_SEC);
+  T.applyCommand(s, { action: 'adjust', deltaSec: -1e13 }, T0);
+  eq(s.remainingSec, -T.MAX_SEC);
+});
+test('messages: blank clears, the limit never splits a character', () => {
+  const s = T.defaultState();
+  T.applyCommand(s, { action: 'message', text: ' \n ' }, T0);
+  eq(s.message, '');
+  T.applyCommand(s, { action: 'message', text: 'a'.repeat(199) + '🙂🙂' }, T0);
+  eq(s.message, 'a'.repeat(199) + '🙂');
+});
+test('saved settings: wrong types keep the defaults, short talks survive', () => {
+  const s = T.defaultState(), d = T.defaultState();
+  for (const bad of [null, '', false, 'x', [], { toString: null }, NaN]) {
+    T.applyConfig(s, { talkSec: bad, qaSec: bad, talkWarnSec: bad, volume: bad, pitch: bad, bellGap: bad, bellSound: bad, lang: bad, presets: bad === null ? 1 : null, ipadBell: 1 });
+    eq(s, d);
+  }
+  T.applyConfig(s, null);
+  T.applyConfig(s, { talkSec: 30, ipadBell: false, autoQa: true });
+  eq([s.talkSec, s.remainingSec, s.ipadBell, s.autoQa], [30, 30, false, true]);
+});
+test('a restored session brings its own durations and rejects impossible times', () => {
+  const s = running({ talkSec: 300, qaSec: 120, remainingSec: 300 });
+  const r = T.defaultState();
+  assert.ok(T.restoreSession(r, T.saveSession(s, T0), T0 + 1000));
+  eq([r.talkSec, r.qaSec], [300, 120]);
+  assert.ok(!T.restoreSession(T.defaultState(), Object.assign(T.saveSession(s, T0), { tickAt: 0 }), T0));
+  assert.ok(!T.restoreSession(T.defaultState(), Object.assign(T.saveSession(s, T0), { remainingSec: 1e12 }), T0));
+});
+test('delay of a message is measured against the fastest one seen', () => {
+  const c = T.clockSync();
+  eq(c.delay(1000, 51000), 0);      // 相手の時計が50秒遅れている
+  eq(c.delay(2000, 52100), 100);
+  eq(c.delay(3000, 61000), 8000);   // 8秒滞留して届いた
+  for (let i = 0; i < 200; i++) c.delay(0 + i * 1000, 61000 + i * 1000); // 相手の時計が戻された
+  eq(c.delay(200000, 261000), 0);   // しばらくすれば慣れる
 });
 test('auto: -1 min past zero while paused waits for the resume, then rings and moves to Q&A', () => {
   const s = running({ remainingSec: 30, autoQa: true });

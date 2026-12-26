@@ -47,7 +47,7 @@ No installation: one device controls, the other displays. Any PC or iPad works, 
 2. On the display device, open the same page, choose "Display", and enter the code (or just scan the QR on an iPad).
 3. Start, pause, messages, and bells on the controlling device reach the display. The 📡 button shows the code and the connection status.
 
-- Keep the control page open. If you reload it by accident, it resumes in the same tab.
+- Keep the control page open. If you reload it by accident, it resumes in the same tab (tap once to get the controls back).
 - If the connection drops, the display's clock keeps running and shows a warning. Pauses and messages made meanwhile apply once it reconnects.
 - Traffic goes through two public MQTT relays at once (EMQX and HiveMQ), encrypted with a key derived from the code. Anyone who knows the code can watch and can switch the large number between the current part and the total, so do not leave it on a screen the audience can see.
 - Public relays come with no guarantee, and a venue network that blocks ports 8084 and 8884 will not work. Try it at the venue beforehand; if it fails, use a phone hotspot or mode ①.
@@ -102,7 +102,7 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 - Apply a preset (e.g. 10+5 / 15+5 / 25+5 / 30+10 / 45+15) with one tap. In "Edit presets" under the details section you can type the talk, Q&A, warning 1, and warning 2 minutes directly, and add or delete rows.
 - Time settings apply instantly (input fields and −/+ steppers).
 - Keyboard: Space = start/pause, R = reset, Q = to Q&A, T = to Talk, N = next talk, ←/→ = ±10 s, ↑/↓ = ±1 min.
-- To prevent mistakes, time settings and reset are disabled while running, and deleting a preset asks for confirmation.
+- To prevent mistakes, time settings and presets are disabled during a talk (also while paused), reset is disabled while running, and deleting a preset asks for confirmation.
 - Switch between 日本語 / English (the control screen, iPad display, and messages all follow).
 
 ### iPad display

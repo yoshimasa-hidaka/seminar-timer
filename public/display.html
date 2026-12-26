@@ -20,8 +20,9 @@
     transition: background-color .4s ease;
     -webkit-user-select: none; user-select: none;
     display: flex; flex-direction: column;
-    height: 100vh; height: 100dvh;
+    height: 100vh; height: 100dvh; padding-top: var(--msg, 0);
   }
+  body.msg #segment, body.msg #endtime { display: none; }
   body.warn { --bg: #c79100; }
   body.over { --bg: #b3151f; }
   body.over.blink { --bg: #6e0d14; }
@@ -44,10 +45,10 @@
     flex: 1; display: flex; align-items: center; justify-content: center;
     font-variant-numeric: tabular-nums;
     font-weight: 800; letter-spacing: -.02em;
-    font-size: min(38vh, 26vw); line-height: 1; /* 縦向きでも「+00:00」が収まる幅 */
+    min-height: 0; font-size: min(38vh, 26vw, var(--fit, 100vh)); line-height: 1; /* 縦向きでも「+00:00」が収まる幅 */
     cursor: pointer;
   }
-  #clock.long { font-size: min(38vh, 20vw); } /* 100分以上 */
+  #clock.long { font-size: min(38vh, 20vw, var(--fit, 100vh)); } /* 100分以上 */
   #clock .sign { font-size: .58em; vertical-align: middle; margin-right: .05em; }
   #total {
     text-align: center; font-size: 5.6vh; font-weight: 700; opacity: .92;
@@ -66,7 +67,7 @@
     font-size: 9vh; font-weight: 800; text-align: center;
     padding: 4vh 4vw;
     box-shadow: 0 1vh 3vh rgba(0,0,0,.45);
-    transform: translateY(-110%); transition: transform .3s ease;
+    transform: translateY(-110%); transition: transform .3s ease; overflow-wrap: anywhere; pointer-events: none;
   }
   #message.show { transform: translateY(0); animation: msgflash .7s ease-in-out 3; }
   @keyframes msgflash { 0%, 100% { background: #fff; } 50% { background: #ffd21e; } }
@@ -90,9 +91,9 @@
     background: #000; color: #ffd21e; font-size: 4vh; font-weight: 700; text-align: center; padding: 1.5vh 4vw;
   }
   #recode { padding: .3em 1em; font: inherit; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; }
-  #audiowarn {
+  #audiowarn { max-width: 100vw;
     position: fixed; top: 0; left: 50%; transform: translateX(-50%);
-    background: #b3151f; color: #fff; font-size: 3.2vh; font-weight: 700;
+    background: #b3151f; color: #fff; font-size: min(3.2vh, 3.4vw); font-weight: 700;
     padding: 1.2vh 4vw; border-radius: 0 0 14px 14px; z-index: 8; cursor: pointer;
   }
 </style>
@@ -154,6 +155,19 @@ function fmt(sec) {
 // ユーザー操作で音声を解錠（AudioContext は bell.js が一元管理）
 function unlockAudio() { if (window.Bell) { Bell.unlock(); audioEverOn = true; } }
 
+// メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
+let msgFit = null;
+function fitMessage() {
+  const el = document.getElementById('message'), on = el.classList.contains('show');
+  el.style.fontSize = '';
+  const max = innerHeight * 0.4;
+  for (let px = parseFloat(getComputedStyle(el).fontSize); px > 12 && el.offsetHeight > max; px *= 0.9) el.style.fontSize = px + 'px';
+  document.body.classList.toggle('msg', on);
+  document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
+}
+window.addEventListener('resize', fitMessage);
+// 時計の字は、割り当てられた高さにも収める
+new ResizeObserver(([e]) => document.body.style.setProperty('--fit', Math.floor(e.contentRect.height) + 'px')).observe(document.getElementById('clock'));
 function render(st) {
   lastSt = st;
   if (window.Bell && typeof st.volume === 'number') Bell.setVolume(st.volume);
@@ -161,7 +175,7 @@ function render(st) {
   if (window.Bell && typeof st.bellGap === 'number') Bell.setGap(st.bellGap);
   // A: 大きい時計のスコープ（現フェーズ / 全体=質疑込み）
   const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
-  const scopeTotal = st.clockScope === 'total';
+  const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
   const bigSec = scopeTotal ? totalRem : st.remainingSec;
 
   const { over, body } = fmt(bigSec);
@@ -206,8 +220,11 @@ function render(st) {
     st.phase === 'paused'  ? (en ? 'Paused' : '一時停止中') :
     (en ? 'Standby' : '待機中');
   document.documentElement.lang = en ? 'en' : 'ja';
-  document.getElementById('ovTitle').textContent = en ? 'Tap to start' : 'タップして開始';
-  document.getElementById('ovHint').textContent = en
+  document.getElementById('audiowarn').textContent = en ? '🔇 Tap to enable sound (if silent, check the volume and mute switch)' : '🔇 タップで音声をON（鳴らない時は端末の音量/消音も確認）';
+  document.getElementById('ovTitle').textContent = LOCAL ? (en ? 'Click for full screen' : 'クリックして全画面表示') : en ? 'Tap to start' : 'タップして開始';
+  document.getElementById('ovHint').textContent = LOCAL
+    ? (en ? 'Put this window on the projector screen (the sound comes from the control window)' : 'このウィンドウをプロジェクタ側の画面に置いてください（音は操作側のウィンドウから鳴ります）')
+    : en
     ? 'Tap once to enable the bell sound' : '音を鳴らすために最初に一度タップしてください';
 
   // 終了予定（壁時計）：実行中だけ表示＝今＋全体残り（質疑込み）
@@ -231,6 +248,7 @@ function render(st) {
   } else {
     msg.classList.remove('show');
   }
+  if (msgFit !== st.message) { msgFit = st.message; fitMessage(); }
 
   // ベル（id が進んだら1回だけ）— 1鈴=予鈴 / 2鈴=講演終了 / 3鈴=全体終了
   // 初回（ページを開いた/再接続した直後）は基準合わせのみで鳴らさない＝過去のベルの再生を防ぐ
@@ -239,7 +257,7 @@ function render(st) {
     if (st.bellEvent.id !== lastBellId) {
       lastBellId = st.bellEvent.id;
       // 切断中に鳴ったベルは、5秒以内なら鳴らす（それより古いものは鳴らさない）
-      const fresh = !first && st.bellEvent.type && st.serverTime - st.bellEvent.at < 5000;
+      const fresh = !first && st.bellEvent.type && st.serverTime - st.bellEvent.at + lateMs < 5000;
       // iOS は放置で AudioContext が suspended になるので鳴らす直前に resume
       if (fresh && window.Bell && st.ipadBell !== false) Bell.ring(st.bellEvent.type, st.bellSound); // iPad音 ON 時のみ
     }
@@ -260,7 +278,9 @@ setInterval(() => {
 let lastMsgAt = Date.now();
 let lastConnectAt = 0;
 let es = null;
-function received(st) { lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
+const sync = TimerCore.clockSync();
+let lateMs = 0; // この情報が途中で滞留していた時間（スリープや通信の停滞）
+function received(st) { lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
 setInterval(() => {
   const now = Date.now();
   if (now - lastMsgAt < (REMOTE ? 10000 : 5000) || (REMOTE && !link)) return;
@@ -298,14 +318,18 @@ if (!LOCAL && !REMOTE) {
 function isEn() { return lastSt ? lastSt.lang === 'en' : !/^ja/.test(navigator.language); }
 
 // ---- 別の端末から操作するモード ----
+// 再読み込みしても同じ1台と数えてもらうための印
+let viewerId = Math.random().toString(36).slice(2);
+try { viewerId = sessionStorage.getItem('seminar-timer-viewer') || viewerId; sessionStorage.setItem('seminar-timer-viewer', viewerId); } catch (_) {}
 function join(code) {
+  if (link) return;
   linkCode = code;
   lastMsgAt = Date.now();
   link = Link.open(code, 'display', {
-    onstatus: (n, up) => { if (up) link.postMessage({ type: 'hello' }); },
+    onstatus: (n, up) => { if (up) link.postMessage({ type: 'hello', id: viewerId }); },
     onmessage: (m) => {
       if (!m || m.type !== 'state' || !m.state) return;
-      m.state.tickAt = Date.now() - (m.state.serverTime - m.state.tickAt); // 端末どうしの時計のずれを除く
+      m.state.tickAt = Date.now() - (m.state.serverTime - m.state.tickAt) - sync.delay(m.state.serverTime); // 端末どうしの時計のずれを除く
       received(m.state);
     },
   });
@@ -318,7 +342,7 @@ if (REMOTE) {
     TimerCore.tick(lastSt);
     if (lastSt.tickAt !== before) render(lastSt);
   }, 200);
-  setInterval(() => { if (link && document.visibilityState === 'visible') link.postMessage({ type: 'here' }); }, 4000);
+  setInterval(() => { if (link && document.visibilityState === 'visible') link.postMessage({ type: 'here', id: viewerId }); }, 4000);
   window.addEventListener('hashchange', () => location.reload());
 }
 function setupRemote() {
@@ -348,7 +372,14 @@ function connect() {
   if (REMOTE) { setupRemote(); return; }
   if (LOCAL) {
     if (!localBc) { document.getElementById('ovTitle').textContent = 'このブラウザでは表示ウィンドウを使えません'; return; }
-    localBc.onmessage = (e) => { const m = e.data || {}; if (m.type === 'state' && m.state) received(m.state); };
+    let source = null; // タブが複数あっても、最初に受けた操作ウィンドウだけに従う（途絶えたら次へ）
+    localBc.onmessage = (e) => {
+      const m = e.data || {};
+      if (m.type !== 'state' || !m.state) return;
+      if (source !== m.from && source !== null && Date.now() - lastMsgAt < 4000) return;
+      source = m.from;
+      received(m.state);
+    };
     localBc.postMessage({ type: 'hello' }); // 操作側に現在の状態を要求
     return;
   }

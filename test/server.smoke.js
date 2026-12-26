@@ -112,6 +112,17 @@ async function run(port) {
 
   assert.ok(/研究会 講演タイマー — 起動しました/.test(out), 'startup banner');
   assert.ok(!/ブラウザを自動で開きました/.test(out), 'no false "browser opened" claim');
+  // 日本語が通信の途中で分かれて届いても壊れない
+  await new Promise((resolve, reject) => {
+    const body = Buffer.from(JSON.stringify({ action: 'message', text: 'A講演🙂Z' }));
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/cmd', method: 'POST' }, (res) => { res.resume(); res.on('end', resolve); });
+    req.on('error', reject);
+    const cut = body.indexOf(Buffer.from('講')) + 1;
+    req.write(body.subarray(0, cut));
+    setTimeout(() => req.end(body.subarray(cut)), 100);
+  });
+  assert.strictEqual((await firstEvent(port)).message, 'A講演🙂Z', 'split UTF-8');
+
   // 表示画面の数：ping が届いている間だけ数える
   assert.strictEqual((await firstEvent(port)).displays, 0, 'no display yet');
   assert.strictEqual((await request(port, 'POST', '/api/ping?id=a')).status, 204);

@@ -12,7 +12,7 @@
     padding: 16px; max-width: 720px; margin: 0 auto;
   }
   h2 { font-size: 15px; color: #9aa; margin: 20px 0 8px; font-weight: 600; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .topbar { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
   .toggle button {
     flex: none; min-width: 0; padding: 8px 14px; font-size: 14px;
     background: #2e3238; border-radius: 8px 0 0 8px;
@@ -40,9 +40,9 @@
   button:disabled { opacity: .35; cursor: not-allowed; }
   button:disabled:active { transform: none; }
   /* 再生中は時間設定の項目ごと非表示（上部サマリー・プリセット・個別設定） */
-  body.running #schedule,
-  body.running #presetBlock,
-  body.running #setBlock { display: none; }
+  body:not(.idle) #schedule,
+  body:not(.idle) #presetBlock,
+  body:not(.idle) #setBlock { display: none; } /* 一時停止中も：変えると進行中の講演が消えるため */
   /* 待機中（未開始）は ±時間調整を非表示（時間はサマリーで設定するため） */
   body.idle #adjustBlock { display: none; }
   .cBadge { text-align: center; font-size: 15px; font-weight: 700; color: #cdd; margin-bottom: 4px; }
@@ -51,6 +51,14 @@
   .cTotal .endinline { opacity: .8; }
   .clock { cursor: pointer; }
   .big { font-size: 20px; padding: 20px 8px; }
+  @media (max-width: 560px) {
+    .big { font-size: 16px; flex: 1 1 40%; }
+    .setSummary { flex-wrap: wrap; } .setSummary > div { flex: 1 1 40%; }
+    .presetrow { gap: 4px; } .presetrow input, .presethead span { width: 3.2em; } .presetrow button { min-width: 0; padding: 9px 8px; }
+    .bellbtn { padding: 8px 12px; min-width: 0; }
+    #presets { grid-template-columns: repeat(3, 1fr); }
+    .field label { width: 8em; } .field input { min-width: 0; }
+  }
   #btnToQa.attn { animation: attn 1s ease-in-out infinite; }
   @keyframes attn { 50% { background: #e53935; } }
   #btnNext.confirm { background: #c79100; }
@@ -111,7 +119,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div class="row" style="flex:none">
+    <div class="row">
       <button id="btnIpadBell" class="muted" style="flex:none"></button>
       <button id="btnMacBell" class="muted" style="flex:none" data-i18n="macBellOff"></button>
       <button class="muted bellbtn" data-bell="warn" title="予鈴（1鈴）">🔔1</button>
@@ -249,6 +257,7 @@
 
 <script src="qr.js"></script>
 <script src="bell.js"></script>
+<script src="timer-core.js"></script>
 <script>
 const I18N = {
   ja: {
@@ -263,7 +272,7 @@ const I18N = {
     moreH: '詳細設定（個別設定・接続・キーボード）',
     presetH: 'プリセット（講演＋質疑）',
     presetEditH: 'プリセット編集（数値を直接書き換え。読込＝現在の設定に反映／✕＝削除）',
-    loadBtn: '読込', loadHint: '現在の設定に読み込む', savePreset: '＋ 今の設定で新規追加',
+    loadBtn: '読込', loadHint: '現在の設定に読み込む', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
     setH: '個別に設定',
     lblTitle: '講演タイトル', lblTalk: '講演（分）', lblQa: '質疑応答（分）',
     lblTalkWarn: '予鈴1（講演終了の何分前）', lblTalkWarn2: '予鈴2（講演終了の何分前）',
@@ -283,7 +292,7 @@ const I18N = {
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
     scopeLabel: 'iPad の大きい表示', scopePhase: '現フェーズ', scopeTotal: '全体',
     setHint: '−／＋ または プリセットで時間を設定',
-    setHintRunning: '⏸ 進行中は時間設定できません（一時停止すると変更可）',
+    setHintRunning: '講演の途中は時間設定できません（「次の講演へ」で待機に戻すと変更できます）',
     lockMsg: '一時停止してから操作してください',
     running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答',
     endRun: '終了予定', endIdle: '開始すると終了予定を表示',
@@ -301,7 +310,7 @@ const I18N = {
     moreH: 'More (settings, connection, keyboard)',
     presetH: 'Presets (talk + Q&A)',
     presetEditH: 'Edit presets (type the numbers; Load = apply to current settings, ✕ = delete)',
-    loadBtn: 'Load', loadHint: 'Load into current settings', savePreset: '＋ Add current as new',
+    loadBtn: 'Load', loadHint: 'Load into current settings', savePreset: '＋ Add current as new', presetFull: 'Up to 12 presets',
     setH: 'Set individually',
     lblTitle: 'Talk title', lblTalk: 'Talk (min)', lblQa: 'Q&A (min)',
     lblTalkWarn: 'Warning 1 (min before talk end)', lblTalkWarn2: 'Warning 2 (min before talk end)',
@@ -321,7 +330,7 @@ const I18N = {
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
     scopeLabel: 'iPad big display', scopePhase: 'Current part', scopeTotal: 'Total',
     setHint: '−/＋ or presets to set the time',
-    setHintRunning: '⏸ Pause to change durations (disabled while running)',
+    setHintRunning: 'Durations cannot be changed during a talk (press “Next talk” to return to standby)',
     lockMsg: 'Pause first to change settings',
     running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', qa: 'Q&A',
     endRun: 'Ends', endIdle: 'End time shows once started',
@@ -360,6 +369,7 @@ function applyLang() {
     wrap.appendChild(b);
   });
   buildBellSounds();
+  renderPresetList();
   if (lastState) renderState(lastState);
 }
 
@@ -417,6 +427,8 @@ function loadPreset(tk, qa, tw, tw2) {
 // 確定（Enter／欄を離れる）で保存。[読込] で現在の設定に反映、[✕] で削除（確認あり）。
 const PRESET_COLS = ['sumTalk', 'sumQa', 'sumTalkWarn', 'sumTalkWarn2'];
 function renderPresetList() {
+  // ボタンを押している最中に作り直すと、そのクリックが失われる
+  if (dragging && dragging.closest && dragging.closest('#presetList')) { document.addEventListener('pointerup', () => setTimeout(renderPresetList, 0), { once: true }); return; }
   const wrap = document.getElementById('presetList');
   if (!wrap) return;
   const d = t();
@@ -435,7 +447,8 @@ function renderPresetList() {
       inp.value = p[j]; inp.title = d[k];
       inp.onchange = () => {                                   // この行だけ差し替えて保存（値の矯正はコア側）
         const next = presets.slice();
-        next[i] = inputs.map((el, k2) => Math.max(k2 === 0 ? 1 : 0, Math.round(Number(el.value) || 0)));
+        next[i] = inputs.map((el, k2) => Math.max(k2 === 0 ? 1 : 0, Math.min(600, Math.round(Number(el.value) || 0))));
+        inputs.forEach((el, k2) => { el.value = next[i][k2]; });
         cmd({ action: 'setPresets', presets: next });
       };
       inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
@@ -445,10 +458,11 @@ function renderPresetList() {
     const load = document.createElement('button');
     load.className = 'muted presetbtn';
     load.textContent = d.loadBtn; load.title = d.loadHint;
-    load.onclick = () => loadPreset(...presets[i]);              // 現在の設定に反映
+    load.onclick = () => loadPreset(...inputs.map((el) => Number(el.value)));              // 現在の設定に反映
     const del = document.createElement('button');
     del.className = 'muted presetdel';
     del.textContent = '✕';
+    load.disabled = !lastState || lastState.phase !== 'idle';
     del.onclick = () => {
       const label = `${p[0]}+${p[1]}`;
       const msg = lang === 'en' ? `Delete preset "${label}"?` : `プリセット「${label}」を削除しますか？`;
@@ -478,16 +492,16 @@ document.querySelectorAll('.setSummary .step').forEach((btn) => {
   btn.onclick = (e) => {
     e.stopPropagation();
     if (!lastState) return;
-    let talk = Math.round(lastState.talkSec / 60);
-    let qa = Math.round(lastState.qaSec / 60);
-    let talkWarn = Math.round(lastState.talkWarnSec / 60);
-    let talkWarn2 = Math.round(lastState.talkWarn2Sec / 60);
+    let talk = lastState.talkSec / 60;
+    let qa = lastState.qaSec / 60;
+    let talkWarn = lastState.talkWarnSec / 60;
+    let talkWarn2 = lastState.talkWarn2Sec / 60;
     const dir = Number(btn.dataset.dir);
     switch (btn.dataset.dim) {
       case 'qa': qa = Math.max(0, qa + dir); break;
       case 'talkWarn': talkWarn = Math.max(0, talkWarn + dir); break;
       case 'talkWarn2': talkWarn2 = Math.max(0, talkWarn2 + dir); break;
-      default: talk = Math.max(1, talk + dir);     // 'talk' と 'total' はどちらも講演を増減
+      default: talk = Math.max(Math.min(1, talk), talk + dir);     // 'talk' と 'total' はどちらも講演を増減
     }
     document.getElementById('setTalk').value = talk;
     document.getElementById('setQa').value = qa;
@@ -549,7 +563,7 @@ pitchSlider.addEventListener('change', () => {
   cmd({ action: 'setPitch', value: semiToRatio(pitchSlider.value) });
   if (window.Bell) { Bell.unlock(); Bell.ring('warn', (lastState && lastState.bellSound) || Bell.DEFAULT); }
 });
-pitchSlider.addEventListener('dblclick', () => { pitchSlider.value = 0; pitchSlider.dispatchEvent(new Event('change')); }); // ダブルクリックで標準に戻す
+pitchSlider.addEventListener('dblclick', () => { pitchSlider.value = 0; pitchSlider.dispatchEvent(new Event('input')); pitchSlider.dispatchEvent(new Event('change')); }); // ダブルクリックで標準に戻す
 // 2鈴・3鈴の間隔：音色ごとの基準間隔に掛ける倍率（0.5〜3）。表示は選択中の音色での実秒。離したら保存＋2鈴で試聴。
 const gapSlider = document.getElementById('gapSlider');
 function showGap(g) {
@@ -562,7 +576,7 @@ gapSlider.addEventListener('change', () => {
   cmd({ action: 'setBellGap', value: Number(gapSlider.value) });
   if (window.Bell) { Bell.unlock(); Bell.ring('talkEnd', (lastState && lastState.bellSound) || Bell.DEFAULT); }
 });
-gapSlider.addEventListener('dblclick', () => { gapSlider.value = 1; gapSlider.dispatchEvent(new Event('change')); });
+gapSlider.addEventListener('dblclick', () => { gapSlider.value = 1; gapSlider.dispatchEvent(new Event('input')); gapSlider.dispatchEvent(new Event('change')); });
 volSlider.addEventListener('input', () => showVol(volSlider.value));
 
 // 現在の設定（講演/質疑/予鈴）をプリセットに保存
@@ -599,7 +613,7 @@ function doReset() {
 }
 document.getElementById('btnReset').onclick = doReset;
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
-let segClickAt = 0, segShown = null;
+let segClickAt = 0, segShown = null, phaseShown = '';
 document.getElementById('btnToQa').onclick = () => {
   if (!lastState || Date.now() - segClickAt < 1000) return;
   segClickAt = Date.now();
@@ -656,6 +670,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
+  if (e.repeat && /^(Space|Key[RQTN])$/.test(e.code) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return; } // 押しっぱなしで開始と停止を繰り返さない
   if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+N・Cmd+R などブラウザの操作 // 入力中は無視
   const ph = lastState ? lastState.phase : 'idle';
   let handled = true;
@@ -729,7 +744,7 @@ function renderState(st) {
   const en = lang === 'en';
   // iPad と同じ表示：バッジ＋スコープ反映の大きい数字＋副表示（クリックで切替）
   const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
-  const scopeTotal = st.clockScope === 'total';
+  const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
   const bigSec = scopeTotal ? totalRem : st.remainingSec;
   const c = document.getElementById('clock');
   c.textContent = fmt(bigSec);
@@ -772,11 +787,12 @@ function renderState(st) {
   pp.classList.toggle('muted', running);
   document.getElementById('btnReset').disabled = running; // 進行中はリセット不可
   const inQa = st.segment === 'qa';
+  if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = 0; }
   if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動や別の操作画面で移った直後の1秒も、押し間違いを防ぐ
   segShown = st.segment;
   const tq = document.getElementById('btnToQa');
   tq.textContent = inQa ? d.toTalk : d.toQa;
-  tq.disabled = !hasQa;
+  tq.disabled = !hasQa || st.phase === 'idle';
   tq.classList.toggle('primary', !inQa);
   tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
   const nx = document.getElementById('btnNext');
@@ -791,8 +807,8 @@ function renderState(st) {
   ds.classList.toggle('none', !st.displays);
   document.body.classList.toggle('running', running);
   document.body.classList.toggle('idle', st.phase === 'idle'); // 待機中は ±調整を隠す
-  document.getElementById('setHint').textContent = running ? d.setHintRunning : d.setHint;
-  document.getElementById('setRunNote').style.display = running ? '' : 'none';
+  document.getElementById('setHint').textContent = st.phase !== 'idle' ? d.setHintRunning : d.setHint;
+  document.getElementById('setRunNote').style.display = st.phase !== 'idle' ? '' : 'none';
   // iPad に今表示中のメッセージ（古い message の消し忘れ防止）
   document.getElementById('msgActive').textContent = st.message ? (d.msgShowing + ': ' + st.message) : '';
   document.querySelectorAll('#bellSounds button').forEach((b) => b.classList.toggle('active', b.dataset.sound === st.bellSound));
@@ -822,10 +838,15 @@ function renderState(st) {
   // プリセットが変わった時だけボタンと編集リストを作り直す
   const psig = JSON.stringify(st.presets || []);
   if (psig !== lastPresetsSig) { lastPresetsSig = psig; buildPresets(); renderPresetList(); }
+  document.querySelectorAll('#presetList .presetbtn').forEach((b) => { b.disabled = st.phase !== 'idle'; });
+  const full = curPresets().length >= 12;
+  document.getElementById('btnSavePreset').disabled = full;
+  document.getElementById('btnSavePreset').textContent = full ? d.presetFull : d.savePreset;
 }
 
 // 更新が5秒途絶えたら知らせて、つなぎ直す
 let lastMsgAt = Date.now();
+const sync = TimerCore.clockSync(); // 滞留して届いた古いベルを見分ける
 let lastConnectAt = 0;
 let es = null;
 setInterval(() => {
@@ -842,13 +863,14 @@ function connect() {
     try {
       const st = JSON.parse(e.data);
       lastMsgAt = Date.now();
+      const late = sync.delay(st.serverTime);
       if (st.lang && st.lang !== lang) { lang = st.lang; applyLang(); }
       // F: 操作側 PC でのベル（初回は基準合わせのみ）
       if (st.bellEvent) {
         const first = lastBellId === null;
         if (st.bellEvent.id !== lastBellId) {
           lastBellId = st.bellEvent.id;
-          const fresh = !first && st.bellEvent.type && st.serverTime - st.bellEvent.at < 5000; // 切断中の古いベルは鳴らさない
+          const fresh = !first && st.bellEvent.type && st.serverTime - st.bellEvent.at + late < 5000; // 切断中の古いベルは鳴らさない
           if (fresh && macBell && window.Bell) Bell.ring(st.bellEvent.type, st.bellSound);
         }
       }
