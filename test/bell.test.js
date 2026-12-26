@@ -24,6 +24,10 @@ class FakeAudioContext {
   constructor() { this.state = 'running'; this.currentTime = 100; this.destination = {}; }
   createOscillator() { return new FakeNode(); }
   createGain() { return new FakeNode(); }
+  get sampleRate() { return 8000; }
+  createBufferSource() { return new FakeNode(); }
+  createBiquadFilter() { const n = new FakeNode(); n.Q = new Param('Q'); return n; }
+  createBuffer(ch, len) { const d = Array.from({ length: ch }, () => new Float32Array(len)); return { getChannelData: (c) => d[c] }; }
   resume() { return Promise.resolve(); }
 }
 global.window = { AudioContext: FakeAudioContext };
