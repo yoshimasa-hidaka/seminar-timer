@@ -44,10 +44,11 @@
     flex: 1; display: flex; align-items: center; justify-content: center;
     font-variant-numeric: tabular-nums;
     font-weight: 800; letter-spacing: -.02em;
-    font-size: 38vh; line-height: 1;
+    font-size: min(38vh, 26vw); line-height: 1; /* 縦向きでも「+00:00」が収まる幅 */
     cursor: pointer;
   }
-  #clock .sign { font-size: 22vh; vertical-align: middle; margin-right: .05em; }
+  #clock.long { font-size: min(38vh, 20vw); } /* 100分以上 */
+  #clock .sign { font-size: .58em; vertical-align: middle; margin-right: .05em; }
   #total {
     text-align: center; font-size: 5.6vh; font-weight: 700; opacity: .92;
     font-variant-numeric: tabular-nums; min-height: 6vh; padding-bottom: .5vh;
@@ -78,6 +79,10 @@
   #overlay h1 { font-size: 8vh; }
   #overlay p { font-size: 4vh; opacity: .7; }
   #overlay.hidden { display: none; }
+  #netwarn {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 11; display: none;
+    background: #000; color: #ffd21e; font-size: 4vh; font-weight: 700; text-align: center; padding: 1.5vh 4vw;
+  }
   #audiowarn {
     position: fixed; top: 0; left: 50%; transform: translateX(-50%);
     background: #b3151f; color: #fff; font-size: 3.2vh; font-weight: 700;
@@ -87,6 +92,7 @@
 </head>
 <body>
   <div id="audiowarn">🔇 タップで音声をON（鳴らない時は端末の音量/消音も確認）</div>
+  <div id="netwarn"></div>
   <div id="segment"><span class="badge"></span></div>
   <div id="clock">--:--</div>
   <div id="total"></div>
@@ -141,12 +147,13 @@ function render(st) {
   const { over, body } = fmt(bigSec);
   const clock = document.getElementById('clock');
   clock.innerHTML = (over ? '<span class="sign">+</span>' : '') + body;
+  clock.classList.toggle('long', body.length > 5);
 
   // 色分け：緑→黄→赤。講演は予鈴以下で黄、質疑は残り60秒以下で黄（質疑はベルなし・色だけ）。
   const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60;
   document.body.classList.remove('warn', 'over');
   if (scopeTotal && st.segment === 'talk') {
-    if (totalRem <= 0) document.body.classList.add('over'); // 全体スコープ(講演中)は全体超過のみ赤
+    if (st.remainingSec <= 0) document.body.classList.add('over'); // 全体表示でも、講演が延びたら赤
   } else {
     if (st.remainingSec <= 0) document.body.classList.add('over');
     else if (warnSec > 0 && st.remainingSec <= warnSec) document.body.classList.add('warn');
@@ -163,7 +170,7 @@ function render(st) {
   if (hasQa && st.segment === 'talk') {
     if (scopeTotal) {
       const p = fmt(st.remainingSec);
-      totalEl.textContent = (en ? 'Talk left ' : '講演のこり ') + (p.over ? '+' : '') + p.body;
+      totalEl.textContent = (p.over ? (en ? 'Talk over ' : '講演 超過 ') + '+' : (en ? 'Talk left ' : '講演のこり ')) + p.body;
     } else {
       const tot = fmt(totalRem);
       totalEl.textContent = (en ? 'Total ' : '全体のこり ') + (tot.over ? '+' : '') + tot.body
@@ -175,7 +182,7 @@ function render(st) {
   }
   const statusEl = document.getElementById('status');
   statusEl.textContent =
-    st.phase === 'running' ? (over ? (en ? 'OVERTIME' : '超過') : '') :
+    st.phase === 'running' ? (st.remainingSec < 0 ? (en ? 'OVERTIME' : '超過') : '') :
     st.phase === 'paused'  ? (en ? 'Paused' : '一時停止中') :
     (en ? 'Standby' : '待機中');
   document.documentElement.lang = en ? 'en' : 'ja';
@@ -208,12 +215,13 @@ function render(st) {
   // ベル（id が進んだら1回だけ）— 1鈴=予鈴 / 2鈴=講演終了 / 3鈴=全体終了
   // 初回（ページを開いた/再接続した直後）は基準合わせのみで鳴らさない＝過去のベルの再生を防ぐ
   if (st.bellEvent && !LOCAL) {
-    if (lastBellId === null) {
+    const first = lastBellId === null;
+    if (st.bellEvent.id !== lastBellId) {
       lastBellId = st.bellEvent.id;
-    } else if (st.bellEvent.id > lastBellId) {
-      lastBellId = st.bellEvent.id;
+      // 切断中に鳴ったベルは、5秒以内なら鳴らす（それより古いものは鳴らさない）
+      const fresh = !first && st.bellEvent.type && st.serverTime - st.bellEvent.at < 5000;
       // iOS は放置で AudioContext が suspended になるので鳴らす直前に resume
-      if (window.Bell && st.ipadBell !== false) Bell.ring(st.bellEvent.type, st.bellSound); // iPad音 ON 時のみ
+      if (fresh && window.Bell && st.ipadBell !== false) Bell.ring(st.bellEvent.type, st.bellSound); // iPad音 ON 時のみ
     }
   }
 }
@@ -228,15 +236,40 @@ setInterval(() => {
   }
 }, 600);
 
+// 更新が5秒途絶えたら、止まった数字を信用させないよう画面に出し、つなぎ直す
+let lastMsgAt = Date.now();
+let lastConnectAt = 0;
+let es = null;
+function received(st) { lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
+setInterval(() => {
+  const now = Date.now();
+  if (now - lastMsgAt < 5000) return;
+  const en = lastSt && lastSt.lang === 'en';
+  const w = document.getElementById('netwarn');
+  w.textContent = LOCAL
+    ? (en ? '⚠ No update from the control window — this time is not current' : '⚠ 操作ウィンドウから更新がありません（この時間は止まっています）')
+    : (en ? '⚠ Connection lost — this time is not current. Reconnecting…' : '⚠ 接続が切れました（この時間は止まっています）再接続中…');
+  w.style.display = 'block';
+  if (!LOCAL && now - lastConnectAt > 5000) connect();
+}, 1000);
+// サーバへ「表示中」を知らせる。別アプリに移る・スリープすると止まるので、操作画面で気づける
+if (!LOCAL) {
+  const id = Math.random().toString(36).slice(2);
+  const ping = () => { if (document.visibilityState === 'visible') fetch('/api/ping?id=' + id, { method: 'POST' }).catch(() => {}); };
+  ping(); setInterval(ping, 3000);
+}
+
 function connect() {
   if (LOCAL) {
     if (!localBc) { document.getElementById('ovTitle').textContent = 'このブラウザでは表示ウィンドウを使えません'; return; }
-    localBc.onmessage = (e) => { const m = e.data || {}; if (m.type === 'state' && m.state) render(m.state); };
+    localBc.onmessage = (e) => { const m = e.data || {}; if (m.type === 'state' && m.state) received(m.state); };
     localBc.postMessage({ type: 'hello' }); // 操作側に現在の状態を要求
     return;
   }
-  const es = new EventSource('/events');
-  es.onmessage = (e) => { try { render(JSON.parse(e.data)); } catch (_) {} };
+  lastConnectAt = Date.now();
+  if (es) es.close();
+  es = new EventSource('/events');
+  es.onmessage = (e) => { try { received(JSON.parse(e.data)); } catch (_) {} };
   es.onerror = () => { es.close(); setTimeout(connect, 1500); }; // 自動再接続
 }
 connect();

@@ -50,7 +50,13 @@
     font-variant-numeric: tabular-nums; }
   .cTotal .endinline { opacity: .8; }
   .clock { cursor: pointer; }
-  .big { font-size: 20px; padding: 20px; }
+  .big { font-size: 20px; padding: 20px 8px; }
+  #btnToQa.attn { animation: attn 1s ease-in-out infinite; }
+  @keyframes attn { 50% { background: #e53935; } }
+  #btnNext.confirm { background: #c79100; }
+  #dispStat { text-align: center; font-size: 13px; color: #8fd0a0; margin: 2px 0; }
+  #dispStat.none { color: #e0b34a; }
+  #netwarn { display: none; position: sticky; top: 0; z-index: 5; background: #b3151f; font-weight: 700; text-align: center; padding: 12px; border-radius: 8px; }
   input {
     width: 100%; padding: 12px; font-size: 16px; border-radius: 8px;
     border: 1px solid #444; background: #111; color: #eee;
@@ -118,6 +124,8 @@
     </div>
   </div>
 
+  <div id="netwarn" data-i18n="netLost"></div>
+  <div id="dispStat"></div>
   <div class="connbar" id="connbar"></div>
   <div class="cBadge" id="ctlBadge"></div>
   <div class="clock" id="clock">--:--</div>
@@ -126,7 +134,8 @@
   <div class="row">
     <button class="big" id="btnPlayPause"></button>
     <button class="big muted" id="btnReset" data-i18n="reset"></button>
-    <button class="primary big" id="btnToQa" data-i18n="toQa"></button>
+    <button class="primary big" id="btnToQa"></button>
+    <button class="big muted" id="btnNext"></button>
   </div>
 
   <div id="schedule">
@@ -210,6 +219,7 @@
       <div class="field"><label data-i18n="lblTalkWarn"></label><input id="setTalkWarn" type="number" inputmode="decimal" value="5"></div>
       <div class="field"><label data-i18n="lblTalkWarn2"></label><input id="setTalkWarn2" type="number" inputmode="decimal" value="0"></div>
     </div>
+    <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa"></button></div>
     <div id="setRunNote" class="setSummaryHint" data-i18n="setHintRunning" style="display:none"></div>
 
     <h2 data-i18n="presetEditH"></h2>
@@ -244,6 +254,10 @@ const I18N = {
   ja: {
     start: '開始 / 再開', pause: '一時停止', reset: 'リセット',
     phaseH: 'フェーズ切替', toTalk: '講演に戻す', toQa: '質疑応答へ',
+    next: '次の講演へ', nextSure: 'もう一度押す',
+    autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
+    netLost: '⚠ サーバとの接続が切れています。起動したウィンドウを確認してください（再接続中…）',
+    dispNone: '⚠ 表示画面（iPad）がつながっていません', dispN: (n) => `✓ 表示画面 ${n} 台 接続中`,
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを iPad に表示', send: '送信', clear: '消す',
     moreH: '詳細設定（個別設定・接続・キーボード）',
@@ -258,7 +272,7 @@ const I18N = {
     bellH: 'ベル確認', bellWarn: '1鈴（予鈴）', bellTalkEnd: '2鈴（講演終了）', bellFinal: '3鈴（全体終了）',
     connH: 'iPad の接続（QR）', keyH: 'キーボード操作（PC）',
     connCtlH: '別の PC から操作する（QR）', connCtlHint: '同じ Wi-Fi の PC やスマホでこの URL を開くと、ここと同じ操作画面になります（何台でも同期）',
-    keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　←/→＝±10秒　↑/↓＝±1分',
+    keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　←/→＝±10秒　↑/↓＝±1分',
     macBellOn: '🔔 PC音 オン', macBellOff: '🔕 PC音 オフ',
     ipadBellOn: '🔔 iPad音 オン', ipadBellOff: '🔕 iPad音 オフ',
     connPrefix: '📱 iPad で開く', connTapHint: '（タップで QR）',
@@ -278,6 +292,10 @@ const I18N = {
   en: {
     start: 'Start / Resume', pause: 'Pause', reset: 'Reset',
     phaseH: 'Switch phase', toTalk: 'Back to talk', toQa: 'Go to Q&A',
+    next: 'Next talk', nextSure: 'Press again',
+    autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
+    netLost: '⚠ Lost the server. Check the window you started it in (reconnecting…)',
+    dispNone: '⚠ No display (iPad) connected', dispN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`,
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show message on iPad', send: 'Send', clear: 'Clear',
     moreH: 'More (settings, connection, keyboard)',
@@ -292,7 +310,7 @@ const I18N = {
     bellH: 'Bell check', bellWarn: '1 bell (warning)', bellTalkEnd: '2 bells (talk end)', bellFinal: '3 bells (end)',
     connH: 'iPad connection (QR)', keyH: 'Keyboard (PC)',
     connCtlH: 'Control from another PC (QR)', connCtlHint: 'Open this URL on any PC or phone on the same Wi-Fi to get this same control screen (all stay in sync)',
-    keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   ←/→ = ±10 s   ↑/↓ = ±1 min',
+    keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   ←/→ = ±10 s   ↑/↓ = ±1 min',
     macBellOn: '🔔 PC sound ON', macBellOff: '🔕 PC sound OFF',
     ipadBellOn: '🔔 iPad sound ON', ipadBellOff: '🔕 iPad sound OFF',
     connPrefix: '📱 Open on iPad', connTapHint: '(tap for QR)',
@@ -486,11 +504,11 @@ document.getElementById('clock').onclick = () => {
 };
 
 async function cmd(obj) {
-  await fetch('/api/cmd', {
+  return fetch('/api/cmd', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(obj),
-  });
+  }).catch(() => {}); // 切断は画面上部の警告で知らせる
 }
 function fmt(sec) {
   const a = Math.abs(sec);
@@ -580,7 +598,29 @@ function doReset() {
   cmd({ action: 'reset' });
 }
 document.getElementById('btnReset').onclick = doReset;
-document.getElementById('btnToQa').onclick = () => cmd({ action: 'segment', to: 'qa' });
+// 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
+let segClickAt = 0;
+document.getElementById('btnToQa').onclick = () => {
+  if (!lastState || Date.now() - segClickAt < 1000) return;
+  segClickAt = Date.now();
+  cmd({ action: 'segment', to: lastState.segment === 'qa' ? 'talk' : 'qa' });
+};
+// 次の講演へ：同じ時間設定の待機状態に。講演の途中だけは、誤操作を防ぐため2度押し
+let nextArmedAt = 0;
+function doNext() {
+  if (!lastState || lastState.phase === 'idle') return;
+  const midTalk = lastState.segment === 'talk' && lastState.remainingSec > 0;
+  if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
+  if (midTalk && Date.now() - nextArmedAt > 3000) {
+    nextArmedAt = Date.now();
+    renderState(lastState);
+    return;
+  }
+  nextArmedAt = 0;
+  cmd({ action: 'reset' });
+}
+document.getElementById('btnNext').onclick = doNext;
+document.getElementById('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !(lastState && lastState.autoQa) });
 
 document.querySelectorAll('[data-adj]').forEach(b =>
   b.onclick = () => cmd({ action: 'adjust', deltaSec: Number(b.dataset.adj) }));
@@ -615,7 +655,8 @@ document.addEventListener('click', (e) => {
 // --- C: キーボードショートカット ---
 document.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'textarea') return; // 入力中は無視
+  if (tag === 'input' || tag === 'textarea') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+N・Cmd+R などブラウザの操作 // 入力中は無視
   const ph = lastState ? lastState.phase : 'idle';
   let handled = true;
   switch (e.code) {
@@ -623,6 +664,7 @@ document.addEventListener('keydown', (e) => {
     case 'KeyR': doReset(); break;
     case 'KeyQ': cmd({ action: 'segment', to: 'qa' }); break;
     case 'KeyT': cmd({ action: 'segment', to: 'talk' }); break;
+    case 'KeyN': if (!e.repeat) doNext(); break;
     case 'ArrowRight': cmd({ action: 'adjust', deltaSec: 10 }); break;
     case 'ArrowLeft': cmd({ action: 'adjust', deltaSec: -10 }); break;
     case 'ArrowUp': cmd({ action: 'adjust', deltaSec: 60 }); break;
@@ -693,7 +735,7 @@ function renderState(st) {
   c.textContent = fmt(bigSec);
   c.classList.remove('warn', 'over');
   const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60; // 質疑は残り60秒で黄
-  if (scopeTotal && st.segment === 'talk') { if (totalRem <= 0) c.classList.add('over'); }
+  if (scopeTotal && st.segment === 'talk') { if (st.remainingSec <= 0) c.classList.add('over'); }
   else if (st.remainingSec <= 0) c.classList.add('over');
   else if (warnSec > 0 && st.remainingSec <= warnSec) c.classList.add('warn');
 
@@ -706,7 +748,7 @@ function renderState(st) {
   const parts = [];
   if (hasQa && st.segment === 'talk') {
     parts.push(scopeTotal
-      ? (en ? 'Talk left ' : '講演のこり ') + fmt(st.remainingSec)
+      ? (st.remainingSec < 0 ? (en ? 'Talk over ' : '講演 超過 ') : (en ? 'Talk left ' : '講演のこり ')) + fmt(st.remainingSec)
       : (en ? 'Total ' : '全体のこり ') + fmt(totalRem) + (en ? ' (incl. Q&A)' : '（質疑応答こみ）'));
   }
   if (st.phase === 'running') {
@@ -729,6 +771,22 @@ function renderState(st) {
   pp.classList.toggle('primary', !running);
   pp.classList.toggle('muted', running);
   document.getElementById('btnReset').disabled = running; // 進行中はリセット不可
+  const inQa = st.segment === 'qa';
+  const tq = document.getElementById('btnToQa');
+  tq.textContent = inQa ? d.toTalk : d.toQa;
+  tq.disabled = !hasQa;
+  tq.classList.toggle('primary', !inQa);
+  tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
+  const nx = document.getElementById('btnNext');
+  const armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
+  nx.textContent = armed ? d.nextSure : d.next;
+  nx.classList.toggle('confirm', armed);
+  nx.disabled = st.phase === 'idle';
+  const aq = document.getElementById('btnAutoQa');
+  aq.textContent = st.autoQa ? d.autoQaOn : d.autoQaOff;
+  const ds = document.getElementById('dispStat');
+  ds.textContent = st.displays ? d.dispN(st.displays) : d.dispNone;
+  ds.classList.toggle('none', !st.displays);
   document.body.classList.toggle('running', running);
   document.body.classList.toggle('idle', st.phase === 'idle'); // 待機中は ±調整を隠す
   document.getElementById('setHint').textContent = running ? d.setHintRunning : d.setHint;
@@ -744,12 +802,12 @@ function renderState(st) {
   if (window.Bell && typeof st.volume === 'number') Bell.setVolume(st.volume);
   if (window.Bell && typeof st.pitch === 'number') Bell.setPitch(st.pitch);
   const vs = document.getElementById('volSlider');
-  if (vs && document.activeElement !== vs && typeof st.volume === 'number') { vs.value = st.volume; showVol(st.volume); }
+  if (vs && document.activeElement !== vs && dragging !== vs && typeof st.volume === 'number') { vs.value = st.volume; showVol(st.volume); }
   const ps = document.getElementById('pitchSlider');
-  if (ps && document.activeElement !== ps && typeof st.pitch === 'number') { ps.value = ratioToSemi(st.pitch); showPitch(ratioToSemi(st.pitch)); }
+  if (ps && document.activeElement !== ps && dragging !== ps && typeof st.pitch === 'number') { ps.value = ratioToSemi(st.pitch); showPitch(ratioToSemi(st.pitch)); }
   if (window.Bell && typeof st.bellGap === 'number') Bell.setGap(st.bellGap);
   const gs = document.getElementById('gapSlider');
-  if (gs && document.activeElement !== gs && typeof st.bellGap === 'number') { gs.value = st.bellGap; showGap(st.bellGap); }
+  if (gs && document.activeElement !== gs && dragging !== gs && typeof st.bellGap === 'number') { gs.value = st.bellGap; showGap(st.bellGap); }
   // 個別入力欄を実値に同期（編集中＝フォーカス中は上書きしない）。即反映なので apply 不要。
   const syncField = (id, sec) => {
     const el = document.getElementById(id);
@@ -764,18 +822,32 @@ function renderState(st) {
   if (psig !== lastPresetsSig) { lastPresetsSig = psig; buildPresets(); renderPresetList(); }
 }
 
+// 更新が5秒途絶えたら知らせて、つなぎ直す
+let lastMsgAt = Date.now();
+let lastConnectAt = 0;
+let es = null;
+setInterval(() => {
+  const lost = Date.now() - lastMsgAt > 5000;
+  document.getElementById('netwarn').style.display = lost ? 'block' : 'none';
+  if (lost && Date.now() - lastConnectAt > 5000) connect();
+}, 1000);
+
 function connect() {
-  const es = new EventSource('/events');
+  lastConnectAt = Date.now();
+  if (es) es.close();
+  es = new EventSource('/events');
   es.onmessage = (e) => {
     try {
       const st = JSON.parse(e.data);
+      lastMsgAt = Date.now();
       if (st.lang && st.lang !== lang) { lang = st.lang; applyLang(); }
       // F: 操作側 PC でのベル（初回は基準合わせのみ）
       if (st.bellEvent) {
-        if (lastBellId === null) lastBellId = st.bellEvent.id;
-        else if (st.bellEvent.id > lastBellId) {
+        const first = lastBellId === null;
+        if (st.bellEvent.id !== lastBellId) {
           lastBellId = st.bellEvent.id;
-          if (macBell && window.Bell) Bell.ring(st.bellEvent.type, st.bellSound);
+          const fresh = !first && st.bellEvent.type && st.serverTime - st.bellEvent.at < 5000; // 切断中の古いベルは鳴らさない
+          if (fresh && macBell && window.Bell) Bell.ring(st.bellEvent.type, st.bellSound);
         }
       }
       lastState = st;
@@ -789,6 +861,10 @@ function connect() {
 // 操作画面（この PC）の画面スリープ防止。PC がスリープするとサーバ(node)が凍結し
 // タイマーが止まるため、起動スクリプトで抑止する（Mac: caffeinate / Linux: systemd-inhibit）のが本命だが、
 // Windows にはそれが無いので、操作画面が見えている間は Wake Lock で画面を点けたままにして守る。OS が解放したり非表示→再表示で外れるので都度取り直す。
+// ドラッグ中のスライダー（Safari はドラッグしてもフォーカスが移らないことがある）
+let dragging = null;
+document.addEventListener('pointerdown', (e) => { dragging = e.target; });
+['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, () => { dragging = null; }));
 let wakeLock = null;
 async function acquireWakeLock() {
   try {

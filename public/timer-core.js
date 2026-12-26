@@ -1,7 +1,7 @@
 // 研究会 講演タイマー — 共有コア（状態機械）。
 // Node（server.js＝2台同期サーバ）とブラウザ（solo.html＝iPad 単体）の双方が同じ正本を使う。
 // ここには I/O を持たない純粋ロジックだけを置く＝モード間でロジックがドリフトしないため。
-//   - tick(state)          … running の時だけ1秒進め、跨いだしきい値に応じて鳴らすベル名を返す
+//   - tick(state, now)     … running の時だけ実時刻に合わせて進め、跨いだしきい値に応じて鳴らすベル名を返す
 //   - applyCommand(state,c)… コマンドを適用し {ok, bells, persist} を返す（ringBell の代わりに bells を返す）
 // 鳴らす/配信/保存といった副作用は呼び出し側（server.js / solo.html）が担う。
 (function (root, factory) {
@@ -27,6 +27,11 @@
       talkWarn2Sec: 0,      // 予鈴2（既定オフ）
       segment: 'talk',      // 'talk' | 'qa'
       remainingSec: 20 * 60,// 現フェーズの残り。負で超過
+      talkLeftSec: 20 * 60, // 質疑中に「講演に戻す」時の講演の残り
+      qaUndo: null,         // 質疑から講演に戻した時の {qa, talk} の残り（すぐ質疑へ戻れば続きから）
+      talkEndRung: false,   // この講演の終了ベルを実際に鳴らしたか
+      tickAt: 0,            // どの時刻（ms）まで時計を進めたか
+      autoQa: false,        // 講演終了で自動的に質疑へ移るか（false＝超過を数えて手動で移る）
       message: '',
       lang: 'ja',           // 'ja' | 'en'
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
@@ -54,43 +59,65 @@
       .slice(0, 12);
   }
 
-  // 毎秒の tick：running の時だけ減算し、跨いだしきい値に応じて鳴らすベル名（'warn'|'talkEnd'|'final'）を返す。
-  function tick(state) {
+  // 時計を d 秒進める（負なら戻す）。跨いだしきい値のうち最後の1つだけを、鳴らすベル名（'warn'|'talkEnd'|'final'）で返す。
+  function advance(state, d) {
     const bells = [];
-    if (state.phase !== 'running') return bells;
     const before = state.remainingSec;
-    state.remainingSec -= 1;
-    const after = state.remainingSec;
-    // 予鈴（講演フェーズのみ）：予鈴1・予鈴2 をそれぞれ上から跨いだ瞬間に1鈴。同値は二重鳴り防止で一意化。
-    if (state.segment === 'talk') {
-      for (const w of new Set([state.talkWarnSec, state.talkWarn2Sec])) {
-        if (w > 0 && before > w && after <= w && after > 0) bells.push('warn');
+    const after = before - d;
+    const crossed = (at) => before > at && after <= at;
+    state.remainingSec = after;
+    if (state.segment === 'qa') {
+      if (crossed(0)) bells.push('final');
+    } else {
+      // 予鈴は講演中だけ
+      if (after > 0 && [state.talkWarnSec, state.talkWarn2Sec].some((w) => w > 0 && crossed(w))) bells.push('warn');
+      if (state.qaSec > 0 && crossed(0)) {
+        bells.push('talkEnd');
+        if (state.autoQa) enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
       }
+      if (crossed(-state.qaSec)) bells.push('final'); // 質疑の時間まで使い切った（質疑なしなら講演終了）
     }
-    // フェーズ終了：0 を上から跨いだ瞬間
-    if (before > 0 && after <= 0) {
-      if (state.segment === 'talk' && state.qaSec > 0) {
-        bells.push('talkEnd'); // 講演終了 → 質疑へ自動移行（2鈴）
-        state.segment = 'qa';
-        state.remainingSec = state.qaSec;
-      } else {
-        bells.push('final'); // 質疑終了（質疑なしなら講演終了）＝全体終了（3鈴）
-      }
-    }
+    if (state.segment === 'talk' && state.remainingSec > 0) state.talkEndRung = false; // 延長した
+    return bells.slice(-1);
+  }
+
+  // 鳴らすベルを確定する：講演終了を知らせたかを覚えておく
+  function emit(state, bells) {
+    if (bells.some((b) => b !== 'warn')) state.talkEndRung = true;
     return bells;
   }
 
+  // 質疑へ移る。講演の超過分は質疑から引く＝全体の終了予定がずれない。
+  function enterQa(state) {
+    state.talkLeftSec = state.remainingSec;
+    state.segment = 'qa';
+    state.remainingSec = state.qaSec + Math.min(0, state.talkLeftSec);
+  }
+
+  // running の間、実時刻との差だけ進める。呼ばれる間隔が乱れても、端末のスリープで止まっていても、時計は遅れない。
+  const LATE_BELL_SEC = 90; // これより長く止まっていた間のベルは、今さら鳴らさない
+  function tick(state, now = Date.now()) {
+    if (state.phase !== 'running') return [];
+    if (!(state.tickAt <= now)) state.tickAt = now; // 端末の時計が戻された
+    const d = Math.floor((now - state.tickAt) / 1000);
+    if (d < 1) return [];
+    state.tickAt += d * 1000;
+    if (state.segment === 'qa') state.talkLeftSec -= d; // 「講演に戻す」に備えて講演側も進める
+    const bells = advance(state, d);
+    return d > LATE_BELL_SEC ? [] : emit(state, bells);
+  }
+
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope'];
-  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope']);
+  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa'];
+  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa']);
 
   // コマンド適用。ringBell の代わりに鳴らすベルを bells に積み、{ok, bells, persist} を返す。
-  function applyCommand(state, cmd) {
-    const bells = [];
+  function applyCommand(state, cmd, now = Date.now()) {
+    const bells = tick(state, now); // 先に時計を現在に合わせる
     let ok = true;
     switch (cmd.action) {
       case 'start':
-        state.phase = 'running';
+        if (state.phase !== 'running') { state.phase = 'running'; state.tickAt = now; }
         break;
       case 'pause':
         if (state.phase === 'running') state.phase = 'paused';
@@ -99,6 +126,9 @@
         state.phase = 'idle';
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
+        state.qaUndo = null;
+        state.talkEndRung = false;
+        state.message = ''; // 前の講演者へのメッセージを次へ持ち越さない
         break;
       case 'set': {
         const talkMin = Number(cmd.talkMin);
@@ -110,6 +140,9 @@
         if (Number.isFinite(talkWarnMin) && talkWarnMin >= 0) state.talkWarnSec = clampSec(talkWarnMin * 60);
         if (Number.isFinite(talkWarn2Min) && talkWarn2Min >= 0) state.talkWarn2Sec = clampSec(talkWarn2Min * 60);
         if (typeof cmd.title === 'string') state.title = cmd.title.slice(0, 120);
+        if (state.phase !== 'idle') state.message = '';
+        state.qaUndo = null;
+        state.talkEndRung = false;
         state.segment = 'talk';
         state.remainingSec = state.talkSec;
         state.phase = 'idle';
@@ -117,14 +150,27 @@
       }
       case 'segment': {
         const to = cmd.to === 'qa' ? 'qa' : 'talk';
-        state.segment = to;
-        state.remainingSec = to === 'qa' ? state.qaSec : state.talkSec;
-        if (to === 'qa') bells.push('talkEnd'); // 質疑へ進む＝2鈴
+        if (to === state.segment || (to === 'qa' && !(state.qaSec > 0))) break;
+        if (to === 'qa') {
+          const undo = state.qaUndo;
+          const away = undo ? undo.talk - state.remainingSec : -1; // 講演に戻していた秒数
+          if (!state.talkEndRung && !(away >= 0 && away <= 30)) bells.push(...emit(state, ['talkEnd']));
+          enterQa(state);
+          if (away >= 0 && away <= 30) state.remainingSec = undo.qa - away; // 誤って講演に戻しただけ＝質疑の続きから
+          state.qaUndo = null;
+        } else {
+          state.qaUndo = { qa: state.remainingSec, talk: state.talkLeftSec };
+          state.segment = 'talk';
+          state.remainingSec = state.talkLeftSec; // 続けていた場合の残りに戻る（誤操作の取り消し）
+          if (state.remainingSec > 0) state.talkEndRung = false;
+        }
         break;
       }
       case 'adjust': {
         const d = Number(cmd.deltaSec);
-        if (Number.isFinite(d)) state.remainingSec += Math.round(d);
+        if (!Number.isFinite(d)) break;
+        const crossed = advance(state, -Math.round(d)); // 0 や予鈴を跨いだら、時間が経ったのと同じ扱い
+        if (state.phase === 'running') bells.push(...emit(state, crossed));
         break;
       }
       case 'message':
@@ -141,6 +187,9 @@
         break;
       case 'setBellSound':
         if (SOUNDS.includes(cmd.sound)) state.bellSound = cmd.sound;
+        break;
+      case 'setAutoQa':
+        state.autoQa = !!cmd.on;
         break;
       case 'setIpadBell':
         state.ipadBell = !!cmd.on;
