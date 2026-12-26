@@ -37,7 +37,7 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
-After it starts, tap the screen once to enable sound. Choose "⏱ Time a talk", set the times (buttons such as `20+10`, or "Fine-tune"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
+After it starts, tap the screen once to enable sound. Choose "⏱ Time a talk", set the times (buttons such as `25+5`, or "Fine-tune"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
 
 ## Two devices with the public page (③ prototype)
 
@@ -76,7 +76,7 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 - Manage the talk and the Q&A separately (e.g. a 20-min talk + 10-min Q&A).
 - When the talk time runs out, the timer stays on the talk and counts the overtime in red (e.g. +01:23). Press "Go to Q&A" when the talk ends. The overtime is deducted from the Q&A, so the overall end time does not move (if the overtime uses up the whole Q&A, 3 bells ring at that point).
 - If the talk ends early, press "Go to Q&A" as well. Pressed it by mistake? "Back to talk", in the same place, resumes where the talk would have been.
-- With nobody at the controls, set "When the talk time is up" in the details to "Go to Q&A automatically".
+- With nobody at the controls, set "When the talk time is up" in the details ("⋯" in the single-iPad and public versions) to "Go to Q&A automatically".
 - "Next talk" returns to standby with the same durations and clears the message. In the middle of a talk it takes two presses, to prevent accidents.
 - The iPad shows the current phase (Talk / Q&A) and a large remaining time.
 - Press the big number to switch between the remaining time in the current phase and the total remaining (including Q&A) — synced between the iPad and the control screen.

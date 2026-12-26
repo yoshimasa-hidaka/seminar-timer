@@ -431,6 +431,7 @@ function connect() {
       if (m.type !== 'state' || !m.state) return;
       if (localSource !== m.from && localSource !== null && Date.now() - lastMsgAt < 4000) return;
       localSource = m.from;
+      localBc.postMessage({ type: 'here', to: m.from });
       received(m.state);
     };
     localBc.postMessage({ type: 'hello' }); // 操作側に現在の状態を要求
