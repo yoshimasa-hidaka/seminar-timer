@@ -17,6 +17,8 @@
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
   const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
+  const THEMES = ['color', 'dark', 'light', 'safe']; // 画面の配色：標準・暗い・明るい・色覚に配慮
+
   function defaultState() {
     return {
       phase: 'idle',        // idle | running | paused
@@ -41,6 +43,7 @@
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
       bellSound: 'deskbell', // SOUNDS のいずれか（bell.js の ORDER と一致）
       ipadBell: true,       // iPad でベルを鳴らすか
+      theme: 'color',       // THEMES のいずれか
       volume: 0.9,          // 0–1
       pitch: 1.0,           // 周波数倍率
       bellGap: 1.0,         // 2鈴・3鈴の間隔の倍率（0.5–3）
@@ -110,6 +113,7 @@
     const away = undo ? undo.talk - state.talkLeftSec : -1; // 講演に戻していた秒数
     const undone = away >= 0 && away <= 30;
     state.remainingSec = undone ? undo.qa - away : state.qaSec + Math.min(0, state.talkLeftSec);
+    if (undone && undo.final) state.finalRung = true; // 鳴らし終えた質疑に戻っただけ
     state.qaUndo = null;
     return undone;
   }
@@ -128,8 +132,8 @@
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa'];
-  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa']);
+  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme'];
+  const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme']);
 
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
   const RESTORE_WITHIN_MS = 10 * 60 * 1000; // これより長く止まっていたら別の講演とみなし、復元しない
@@ -148,7 +152,7 @@
     if (s.phase === 'running' && Math.abs(s.savedAt - s.tickAt) > RESTORE_WITHIN_MS) return false;
     const u = s.qaUndo;
     for (const k of ['phase', 'segment', 'remainingSec', 'talkLeftSec', 'tickAt', ...DURATIONS]) state[k] = s[k]; // 時間設定も、その講演のものに戻す
-    state.qaUndo = u && ok(u.qa) && ok(u.talk) ? { qa: u.qa, talk: u.talk } : null;
+    state.qaUndo = u && ok(u.qa) && ok(u.talk) ? { qa: u.qa, talk: u.talk, final: !!u.final } : null;
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
     state.message = cleanMessage(s.message);
@@ -175,6 +179,7 @@
     num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3);
     for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
     if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
+    if (THEMES.includes(c.theme)) state.theme = c.theme;
     if (['ja', 'en'].includes(c.lang)) state.lang = c.lang;
     if (['phase', 'total'].includes(c.clockScope)) state.clockScope = c.clockScope;
     try { state.presets = normalizePresets(c.presets) || state.presets; } catch (_) {}
@@ -251,7 +256,7 @@
           const undone = enterQa(state);
           bells.push(...emit(state, due(state).length || undone ? due(state) : state.talkEndRung ? [] : ['talkEnd'])); // 切り上げ＝2鈴（超過中なら0で鳴らし済み）
         } else {
-          state.qaUndo = { qa: state.remainingSec, talk: state.talkLeftSec };
+          state.qaUndo = { qa: state.remainingSec, talk: state.talkLeftSec, final: state.finalRung };
           state.segment = 'talk';
           state.remainingSec = state.talkLeftSec; // 続けていた場合の残りに戻る（誤操作の取り消し）
           if (state.remainingSec > 0) state.talkEndRung = false;
@@ -281,6 +286,9 @@
         break;
       case 'setBellSound':
         if (SOUNDS.includes(cmd.sound)) state.bellSound = cmd.sound;
+        break;
+      case 'setTheme':
+        if (THEMES.includes(cmd.theme)) state.theme = cmd.theme;
         break;
       case 'setAutoQa':
         state.autoQa = !!cmd.on;
@@ -317,5 +325,5 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS };
+  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
 });

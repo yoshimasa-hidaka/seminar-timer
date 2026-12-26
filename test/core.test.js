@@ -299,6 +299,19 @@ test('a preset with Q&A or a warning turns a loaded break into a talk; its lengt
   set(11, 0, 0); eq([s.kind, s.speaker], ['break', '鈴木']);
   set(15, 5, 3); eq([s.kind, s.speaker], ['talk', '']);
 });
+test('color theme: saved, and unknown names are refused', () => {
+  const s = T.defaultState();
+  eq([s.theme, T.applyCommand(s, { action: 'setTheme', theme: 'dark' }, T0).persist, s.theme], ['color', true, 'dark']);
+  T.applyCommand(s, { action: 'setTheme', theme: 'x' }, T0); eq(s.theme, 'dark');
+  const r = T.defaultState(); T.applyConfig(r, { theme: 'light' }); eq(r.theme, 'light'); T.applyConfig(r, { theme: 5 }); eq(r.theme, 'light');
+  assert.ok(T.CONFIG_KEYS.includes('theme'));
+});
+test('back to the talk and again to an expired Q&A: the final bell is not repeated', () => {
+  const s = T.defaultState(), c = (o, t) => T.applyCommand(s, o, t).bells;
+  c({ action: 'set', talkMin: 5, qaMin: 1, talkWarnMin: 0 }, T0); c({ action: 'start' }, T0); c({ action: 'segment', to: 'qa' }, T0);
+  eq(c({ action: 'adjust', deltaSec: -60 }, T0), ['final']);
+  c({ action: 'segment', to: 'talk' }, T0); eq(c({ action: 'segment', to: 'qa' }, T0 + 2000), []);
+});
 test('info: names can be corrected while the clock runs', () => {
   const s = T.defaultState();
   T.applyCommand(s, { action: 'load', kind: 'break', speaker: '鈴木', talkMin: 10 }, T0);
