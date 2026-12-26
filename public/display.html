@@ -43,6 +43,7 @@
   [data-theme="safe"] body.rest { --bg: #4b5563; --fg: #fff; }
   [data-theme="safe"] body.over { --bg: #111; --fg: #fff; }
   [data-theme="safe"] body.over.blink { --bg: #fff; --fg: #111; }
+  [data-theme="safe"] body.over { transition: none; } /* 文字と背景が入れ替わる点滅。背景だけ遅れると数字が消える */
   [data-theme="light"] { --chip: rgba(0,0,0,.1); --mbg: #111; --mfg: #fff; --mflash: #8a5a00; }
   [data-theme="safe"] body.warn, [data-theme="safe"] body.over.blink { --chip: rgba(0,0,0,.14); }
 

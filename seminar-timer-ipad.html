@@ -51,6 +51,7 @@
   [data-theme="safe"] #display.rest { --bg: #4b5563; --fg: #fff; }
   [data-theme="safe"] #display.over { --bg: #111; --fg: #fff; }
   [data-theme="safe"] #display.over.blink { --bg: #fff; --fg: #111; }
+  [data-theme="safe"] #display.over { transition: none; } /* 文字と背景が入れ替わる点滅。背景だけ遅れると数字が消える */
   [data-theme="light"] { --chip: rgba(0,0,0,.1); --mbg: #111; --mfg: #fff; --mflash: #8a5a00; }
   [data-theme="safe"] #display.warn, [data-theme="safe"] #display.over.blink { --chip: rgba(0,0,0,.14); }
   #segment { text-align: center; font-size: 4.5vh; font-weight: 800; letter-spacing: .04em; }
@@ -175,6 +176,7 @@
   #progBox .row button { flex: 1; padding: 12px 10px; font-size: 15px; } #progBox .primary { background: #2e7d32; font-weight: 700; }
   .pbHead { display: flex; justify-content: space-between; align-items: center; } .pbHead h1 { font-size: 19px; } .pbHead button { padding: 9px 16px; }
   .pbHow { font-size: 13px; line-height: 1.6; color: #b9c0c8; margin: 6px 0; }
+  #progBox [hidden] { display: none !important; }
   #progText { width: 100%; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 14px; white-space: pre; }
   .pbCommon { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0; font-size: 13px; color: #b9c0c8; } .pbCommon input { width: 4em; margin-left: 6px; text-align: center; }
   #progNote { font-size: 14px; margin: 10px 0 6px; } #progNote.bad { color: #ffb74d; }
@@ -1698,7 +1700,9 @@
     const bad = () => { if (!it.notes.includes('cell')) it.notes.push('cell'); };
     it.name = get('name'); it.title = get('title');
     const kind = get('kind');
-    if (BREAK.test(kind)) it.kind = 'break'; else if (/講演|発表|招待|一般|talk|contribution|oral/i.test(kind)) it.kind = 'talk';
+    if (BREAK.test(kind) && !kind.replace(BREAK_WORDS, '')) it.kind = 'break';
+    else if (BREAK.test(kind)) { it.kind = 'talk'; it.notes.push('kind'); } // ランチョンセミナーなど
+    else if (/講演|発表|招待|一般|talk|contribution|oral/i.test(kind)) it.kind = 'talk';
     for (const k of ['time', 'start']) {
       const v = get(k), r = v && range(v);
       if (r) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
@@ -1814,7 +1818,7 @@
       else if (n.talk === undefined && guessed) notes.push('guess');
       if (out.use && slot !== null && out.talk + out.qa > slot) notes.push('over');
       if (out.use && kind === 'talk' && out.talk < 3) notes.push('short');
-      if (out.use && !label) notes.push('noName');
+      if (out.use && !label && kind === 'talk') notes.push('noName');
       return out;
     });
     return { items, dropped: Math.max(0, found.length - MAX_ROWS) };
@@ -1843,9 +1847,10 @@
       const add = (e, session) => rows.push({
         kind: e.entryType === 'Break' ? 'break' : e.entryType === 'Session' ? 'session' : 'talk', start: at(e.startDate), end: at(e.endDate), title: norm(e.title),
         name: list(e.presenters).map((p) => norm(p.name || [p.firstName, p.familyName].filter(Boolean).join(' '))).filter(Boolean).join(', '),
-        room: norm(e.room) || norm(session && session.room), session: session ? norm(session.slotTitle || session.title) : '' });
+        room: norm(e.room) || norm(session && session.room), session: norm(session && (session.slotTitle || session.title)), inner: !!session });
       for (const e of list(event[day])) {
-        const inner = e.entryType === 'Session' ? list(e.entries) : [];
+        let inner = e.entryType === 'Session' ? list(e.entries) : [];
+        if (e.isPoster || (inner.length > 1 && inner.every((x) => at(x.startDate) === at(inner[0].startDate)))) inner = []; // 同時に並ぶポスター
         if (inner.length) inner.forEach((x) => add(x, e)); else add(e, null); // 中身のないセッション（ポスターなど）はそれ自体を1件に
       }
       const ok = rows.filter((r) => r.start).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
@@ -1860,8 +1865,10 @@
     rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => { if (clash(a, b)) pairs.push([a, b]); }));
     if (!pairs.length) return [];
     const byRoom = pairs.every(([a, b]) => a.room && b.room && a.room !== b.room);
+    const name = (r) => r.session || r.title;
+    const split = new Set(pairs.flat().map(name)); // 会場で分けられない時は、重なるセッションだけを選ばせ、ほかは常に残す
     const count = new Map();
-    for (const r of rows) { r.track = r.kind === 'break' ? '' : byRoom ? r.room : r.session; if (r.track) count.set(r.track, (count.get(r.track) || 0) + 1); }
+    for (const r of rows) { r.track = r.kind === 'break' && !r.inner ? '' : byRoom ? r.room : split.has(name(r)) ? name(r) : ''; if (r.kind !== 'break' && r.track) count.set(r.track, (count.get(r.track) || 0) + 1); }
     return [...count.keys()].sort((a, b) => count.get(b) - count.get(a));
   }
   // 1日分を、貼り付け欄に入れる表にする。room を選べば、その会場の講演と休憩だけ
@@ -1892,6 +1899,9 @@
     if (!same || same * 2 < Math.min(a.length, b.length)) return null;
     if (at < 0) return -1;
     const cur = old[at], is = (x) => x.kind === cur.kind && x.name === cur.name;
+    if (!cur && a.length) { // 終わった後：後ろに足しただけなら続きから、そうでなければ新しいプログラムとして最初から
+      return rows.length > old.length && old.every((x, i) => x.name === rows[i].name && x.kind === rows[i].kind) ? old.length : 0;
+    }
     if (cur) {
       let i = rows.findIndex((x) => is(x) && x.start === cur.start);
       if (i < 0 && rows.filter(is).length === 1) i = rows.findIndex(is);
@@ -1923,7 +1933,7 @@ const I18N = {
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
     themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
-    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
+    indicoPh: 'Indico のイベントの URL（https://…/event/77/）', indicoGo: 'Indico から読み込む', indicoDay: '日', indicoRoom: '会場', indicoAll: 'すべて', indicoBad: 'Indico のイベントの URL を入れてください（…/event/番号/ の形）。', indicoWait: 'Indico から読み込んでいます…', indicoFail: 'Indico から直接は読めませんでした。', indicoEmpty: 'このイベントには、公開された予定表がありません。', indicoHelp: 'ログインが必要なイベントなら、次のページを開いて文字を全部コピーし、下の欄に貼り付けて「読み取る」を押してください。', indicoOpen: '予定表のデータを開く',
     progH: 'プログラム', progHow: 'Excel や Google スプレッドシートの表をコピーして貼り付けます。「10:00-10:40 山田太郎」のような文でも読めます。見出し（開始・講演者・題目・講演・質疑・予鈴1・予鈴2）があれば列の順番は自由です。予鈴は終了の何分前か、「1鈴・2鈴・3鈴」の列は開始から何分かと読みます。',
     progCommon: '書かれていない時の値（分）：', progRead: '読み取る', progFile: 'CSV ファイルを開く', progAdd: '＋ 行を追加', progClear: 'プログラムを消す', progUse: (n) => `この ${n} 件を使う`,
     progCols: ['使う', '種類', '開始', '講演者・題目', '講演', '質疑', '予鈴1', '予鈴2', ''], progTalk: '講演', progName: '講演者', progTitle: '題目（なくてもよい）',
@@ -1956,7 +1966,7 @@ const I18N = {
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
     themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
-    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
+    indicoPh: 'Indico event URL (https://…/event/77/)', indicoGo: 'Load from Indico', indicoDay: 'Day', indicoRoom: 'Room', indicoAll: 'All', indicoBad: 'Enter the URL of an Indico event (…/event/number/).', indicoWait: 'Loading from Indico…', indicoFail: 'Could not read it directly from Indico.', indicoEmpty: 'This event has no public timetable.', indicoHelp: 'If the event needs a login, open the page below, copy all of its text, paste it into the box and press Read.', indicoOpen: 'Open the timetable data',
     progH: 'Program', progHow: 'Copy the table in Excel or Google Sheets and paste it here. Lines such as "10:00-10:40 Jane Doe" work too. With a header (Start, Speaker, Title, Talk, Q&A, Warning 1, Warning 2) the columns can be in any order. Warnings are minutes before the end; columns named "Bell 1 / Bell 2 / Bell 3" are minutes from the start.',
     progCommon: 'Used when not given (min):', progRead: 'Read', progFile: 'Open a CSV file', progAdd: '＋ Add a row', progClear: 'Remove the program', progUse: (n) => `Use these ${n}`,
     progCols: ['Use', 'Type', 'Start', 'Speaker / title', 'Talk', 'Q&A', 'Warn 1', 'Warn 2', ''], progTalk: 'Talk', progName: 'Speaker', progTitle: 'Title (optional)',
@@ -2461,6 +2471,7 @@ function loadProgram() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(LS_PROG)); } catch (_) {}
   program.items = Program.clean(raw && raw.items);
+  program.src = raw && typeof raw.src === 'string' ? raw.src : '';
   program.at = raw && Number.isInteger(raw.at) ? Math.max(-1, Math.min(program.items.length, raw.at)) : 0;
   if (program.items.length && state.phase === 'idle') goProgram(program.at);
 }
@@ -2507,13 +2518,13 @@ $('progOpen').onclick = () => {
   draftDirty = false;
   const m = (s) => Math.round(s / 6) / 10;
   if ($('progQa').value === '') { $('progQa').value = m(own.qaSec); $('progW1').value = m(own.talkWarnSec); $('progW2').value = m(own.talkWarn2Sec); }
-  note(''); $('indicoHelp').hidden = $('indicoPick').hidden = true; indicoSeq++;
+  note(''); $('indicoHelp').hidden = $('indicoPick').hidden = true; draftSrc = program.src || '';
   $('progText').placeholder = lang === 'en' ? 'Start\tSpeaker\tTalk\tQ&A\tWarning 1\n10:00\tJane Doe\t30\t10\t5\n10:40\tBreak\t20' : '開始\t講演者\t講演\t質疑\t予鈴1\n10:00\t山田太郎\t30\t10\t5\n10:40\t休憩\t20';
   $('progBox').hidden = false; modal(); renderDraft();
 };
 function closeProgram(force) {
   if (!force && draftDirty && !window.confirm(t().progLost())) return;
-  $('progBox').hidden = true; modal();
+  stopIndico(); $('progBox').hidden = true; modal();
 }
 $('progClose').onclick = () => closeProgram();
 // ---- Indico ----
@@ -2530,7 +2541,12 @@ function fetchIndico(url) {
     addEventListener('message', on); document.body.append(f);
   });
 }
-let indicoDays = [], indicoSeq = 0;
+let indicoDays = [], indicoId = '', indicoWait = false;
+let draftSrc = '', draftText = null; // 一覧のもとになった Indico のイベントと日。別の日に替えた時は、同じ講演者がいても最初から始める
+// 待っている間に別のことを始めたら、後から届いた予定表で上書きしない
+function stopIndico() { if (indicoWait) { indicoWait = false; $('indicoGo').disabled = false; note(''); } }
+$('progText').addEventListener('input', stopIndico);
+['input', 'click'].forEach((k) => $('progTable').addEventListener(k, stopIndico));
 function showIndico(days) { // 日と会場を選ぶ欄を出し、今日（なければ初日）を読み取る
   indicoDays = days; $('indicoHelp').hidden = true;
   $('indicoPick').hidden = !days.length;
@@ -2543,35 +2559,39 @@ function showIndico(days) { // 日と会場を選ぶ欄を出し、今日（な�
 function pickDay() {
   const day = indicoDays[$('indicoDay').value];
   $('indicoRoomBox').hidden = !day.rooms.length;
-  $('indicoRoom').replaceChildren(...day.rooms.map((x) => new Option(x, x)));
+  $('indicoRoom').replaceChildren(...day.rooms.map((x) => new Option(x, x)), ...(day.rooms.length ? [new Option(t().indicoAll, '')] : []));
   pickRoom();
 }
 function pickRoom() {
-  const text = Program.indicoTable(indicoDays[$('indicoDay').value], $('indicoRoom').value, lang === 'en');
-  $('progText').value = text; readProgram(text);
+  const day = indicoDays[$('indicoDay').value], text = Program.indicoTable(day, $('indicoRoom').value, lang === 'en');
+  $('progText').value = text; readProgram(text, `${indicoId} ${day.date}`);
 }
 $('indicoDay').onchange = pickDay; $('indicoRoom').onchange = pickRoom;
-$('indicoForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const u = Program.indicoUrl($('indicoUrl').value), seq = ++indicoSeq;
+$('indicoForm').onsubmit = (e) => { e.preventDefault(); loadIndico(); };
+async function loadIndico() {
+  const u = Program.indicoUrl($('indicoUrl').value), ticket = {};
   if (!u) { note(t().indicoBad, true); return; }
-  $('indicoHelp').hidden = true; $('indicoGo').disabled = true; note(t().indicoWait);
+  $('indicoHelp').hidden = $('indicoPick').hidden = true; $('indicoGo').disabled = true; note(t().indicoWait); indicoWait = ticket;
   const days = Program.indico(await fetchIndico(u.jsonp));
-  $('indicoGo').disabled = false;
-  if (seq !== indicoSeq || $('progBox').hidden) return; // 待つ間に閉じた
+  if (indicoWait !== ticket) return;
+  stopIndico();
+  if ($('progBox').hidden) return;
   if (!days || !days.length) { note(days ? t().indicoEmpty : t().indicoFail, true); $('indicoPick').hidden = true; $('indicoLink').href = u.json; $('indicoHelp').hidden = false; return; }
-  showIndico(days);
-};
-function readProgram(text) {
-  if (Program.indicoUrl(text)) { $('indicoUrl').value = text.trim(); $('indicoForm').requestSubmit(); return; }
+  indicoId = u.page; showIndico(days);
+}
+function readProgram(text, src) {
+  stopIndico();
+  if (Program.indicoUrl(text)) { $('indicoUrl').value = text.trim(); loadIndico(); return; }
   const days = Program.indico(text);
-  if (days) { showIndico(days); return; }
+  if (days) { indicoId = 'json'; showIndico(days); return; }
+  if (src) draftText = text;
+  const from = text === draftText ? src || draftSrc : ''; // 質疑の分などを変えて読み直した時は、もとの情報を保つ
   const v = (id) => Math.max(0, Math.min(600, Number($(id).value) || 0)), d = t();
   const r = Program.parse(text, { qa: v('progQa'), w1: v('progW1'), w2: v('progW2') });
   const bad = r.items.filter((x) => x.notes.length).length;
   note(d.progFound(r.items.filter((x) => x.use).length, bad) + (r.dropped ? ' ' + d.progDropped(r.dropped) : ''), bad || r.dropped || !r.items.length);
   if (!r.items.length) return; // 今ある一覧は残す
-  draft = r.items; draftDirty = true; renderDraft();
+  draft = r.items; draftSrc = from; draftDirty = true; renderDraft();
 }
 function note(text, bad) { $('progNote').textContent = text; $('progNote').className = bad ? 'bad' : ''; }
 $('progRead').onclick = () => readProgram($('progText').value);
@@ -2613,6 +2633,7 @@ function renderDraft() {
   wrap.append(el('table', {}, el('thead', {}, el('tr', {}, ...d.progCols.map((c) => el('th', { textContent: c })))), body));
 }
 $('progAdd').onclick = () => {
+  stopIndico();
   const v = (id) => Math.max(0, Number($(id).value) || 0);
   draft.push({ use: true, kind: 'talk', start: null, name: '', title: '', talk: Math.round(state.talkSec / 6) / 10, qa: v('progQa'), w1: v('progW1'), w2: v('progW2'), notes: [], raw: '' });
   draftDirty = true; renderDraft(); $('progTable').querySelector('tbody').lastElementChild.querySelector('.nm').focus();
@@ -2625,12 +2646,13 @@ $('progClear').onclick = () => {
 $('progUse').onclick = () => {
   const rows = usable(), idle = state.phase === 'idle';
   let at = rows.findIndex((x) => x.cur), known = at >= 0;
-  if (at < 0 && !draft.some((x) => x.cur)) { // 読み直した一覧：直しただけなら今の位置を保つ
+  if (draftSrc && program.src && draftSrc !== program.src) at = idle ? 0 : -1; // 別の日・別のイベント
+  else if (at < 0 && !draft.some((x) => x.cur)) { // 読み直した一覧：直しただけなら今の位置を保つ
     const old = program.items[program.at], i = Program.locate(program.items, program.at, rows);
     if (i !== null) { at = i; known = !!old && !!rows[i] && rows[i].kind === old.kind && rows[i].name === old.name; }
     else at = idle ? 0 : -1;
   } else if (at < 0) at = rows.filter((x) => draft.indexOf(x) < draft.findIndex((y) => y.cur)).length - (idle ? 0 : 1); // 今の行を外した：次に来る行へ
-  program = { items: Program.clean(rows), at }; saveProgram(); closeProgram(true);
+  program = { items: Program.clean(rows), at, src: draftSrc }; saveProgram(); closeProgram(true);
   if (idle) goProgram(at);
   else if (state.kind === 'break' || known) { const who = nameAt(program.at, state.kind); cmd({ action: 'info', speaker: who.name, title: who.title }); }
   else render(); // 進行中の講演の時計はそのまま。「次へ」から新しい一覧に従う

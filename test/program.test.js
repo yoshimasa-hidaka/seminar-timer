@@ -121,6 +121,27 @@ test('Indico: parallel sessions are chosen by room, or by session when the rooms
   eq([day('', '').rooms, names(day('', ''), 'IB')], [['IA', 'IB'], ['P', 'b', 'b', 'Coffee']]);
 });
 test('Indico: other text is not mistaken for it', () => eq([P.indico('10:00 山田'), P.indico('{"a":1}'), P.indico(''), P.indico(wrap({}))], [null, null, null, []]));
+test('Indico: only what clashes is left out', () => {
+  const c = (a, b, who, room = '') => E('Contribution', a, b, 'T', { room, ...by(who) });
+  const s = (a, b, slotTitle, entries, x = {}) => E('Session', a, b, slotTitle, { slotTitle, room: '', entries: { ...entries }, ...x });
+  const day = (o) => P.indico(JSON.stringify({ results: { 1: { 20260526: o } } }))[0];
+  const names = (d, r) => P.parse(P.indicoTable(d, r), common).items.map((x) => x.name || x.title);
+  let d = day({ m: s('09:00', '09:30', 'M1', [c('09:00', '09:30', 'm1')]), n: s('09:30', '10:00', 'M2', [c('09:30', '10:00', 'm2')]), a: s('14:00', '15:00', 'A', [c('14:00', '14:30', 'a1'), c('14:30', '15:00', 'a2')]), b: s('14:00', '15:00', 'B', [c('14:00', '15:00', 'b')]) });
+  eq([d.rooms, names(d, 'A'), names(d, 'B')], [['A', 'B'], ['m1', 'm2', 'a1', 'a2'], ['m1', 'm2', 'b']]);
+  d = day({ m: s('09:00', '09:30', 'Oral', [c('09:00', '09:30', 'm1')]), p: s('10:00', '11:00', 'Posters', [c('10:00', '11:00', 'p1'), c('10:00', '11:00', 'p2'), c('10:00', '11:00', 'p3')], { isPoster: true }) });
+  eq([d.rooms, names(d, '')], [[], ['m1', 'Posters']]);
+  const k = (a, b, room) => E('Break', a, b, 'Coffee ' + room, { room });
+  d = day({ a: s('10:00', '12:00', 'A', [c('10:00', '10:30', 'a1', 'R1'), k('10:30', '10:45', 'R1'), c('10:45', '12:00', 'a2', 'R1')], { room: 'R1' }), b: s('10:00', '12:00', 'B', [c('10:00', '11:00', 'b1', 'R2'), k('11:00', '11:15', 'R2')], { room: 'R2' }), l: E('Break', '12:00', '13:00', 'Lunch', { room: 'Lobby' }) });
+  eq([names(d, 'R1'), names(d, 'R2'), names(d, '').length], [['a1', 'Coffee R1', 'a2', 'Lunch'], ['b1', 'Coffee R2', 'Lunch'], 6]);
+});
+test('a type column: a luncheon seminar is not a break', () => {
+  const r = P.parse('種別\t開始\t終了\t講演者\t質疑\nランチョンセミナー\t12:00\t12:50\t山田太郎\t10\n昼休み\t12:50\t13:30\t\t\n招待講演\t13:30\t14:10\t鈴木\t10', common).items;
+  eq(r.map((x) => [x.kind, x.talk, x.qa, x.notes.join()]), [['talk', 40, 10, 'kind'], ['break', 40, 0, ''], ['talk', 30, 10, '']]);
+});
+test('locate: after the end, only an extended program continues', () => {
+  const L = (names) => names.split(' ').map((n, i) => ({ kind: 'talk', name: n, start: 600 + i * 30 }));
+  eq([P.locate(L('a b c'), 3, L('a b c')), P.locate(L('a b c'), 3, L('b a c d')), P.locate(L('a b c'), 3, L('a b c d'))], [0, 0, 3]);
+});
 test('empty input', () => eq(P.parse('  \n', common), { items: [], dropped: 0 }));
 console.log(failed ? `${failed} failed` : 'program OK');
 process.exit(failed ? 1 : 0);

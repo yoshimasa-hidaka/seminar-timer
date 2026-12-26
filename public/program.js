@@ -123,7 +123,9 @@
     const bad = () => { if (!it.notes.includes('cell')) it.notes.push('cell'); };
     it.name = get('name'); it.title = get('title');
     const kind = get('kind');
-    if (BREAK.test(kind)) it.kind = 'break'; else if (/講演|発表|招待|一般|talk|contribution|oral/i.test(kind)) it.kind = 'talk';
+    if (BREAK.test(kind) && !kind.replace(BREAK_WORDS, '')) it.kind = 'break';
+    else if (BREAK.test(kind)) { it.kind = 'talk'; it.notes.push('kind'); } // ランチョンセミナーなど
+    else if (/講演|発表|招待|一般|talk|contribution|oral/i.test(kind)) it.kind = 'talk';
     for (const k of ['time', 'start']) {
       const v = get(k), r = v && range(v);
       if (r) { it.start = r[0]; if (r[1] !== null) it.end = r[1]; }
@@ -239,7 +241,7 @@
       else if (n.talk === undefined && guessed) notes.push('guess');
       if (out.use && slot !== null && out.talk + out.qa > slot) notes.push('over');
       if (out.use && kind === 'talk' && out.talk < 3) notes.push('short');
-      if (out.use && !label) notes.push('noName');
+      if (out.use && !label && kind === 'talk') notes.push('noName');
       return out;
     });
     return { items, dropped: Math.max(0, found.length - MAX_ROWS) };
@@ -268,9 +270,10 @@
       const add = (e, session) => rows.push({
         kind: e.entryType === 'Break' ? 'break' : e.entryType === 'Session' ? 'session' : 'talk', start: at(e.startDate), end: at(e.endDate), title: norm(e.title),
         name: list(e.presenters).map((p) => norm(p.name || [p.firstName, p.familyName].filter(Boolean).join(' '))).filter(Boolean).join(', '),
-        room: norm(e.room) || norm(session && session.room), session: session ? norm(session.slotTitle || session.title) : '' });
+        room: norm(e.room) || norm(session && session.room), session: norm(session && (session.slotTitle || session.title)), inner: !!session });
       for (const e of list(event[day])) {
-        const inner = e.entryType === 'Session' ? list(e.entries) : [];
+        let inner = e.entryType === 'Session' ? list(e.entries) : [];
+        if (e.isPoster || (inner.length > 1 && inner.every((x) => at(x.startDate) === at(inner[0].startDate)))) inner = []; // 同時に並ぶポスター
         if (inner.length) inner.forEach((x) => add(x, e)); else add(e, null); // 中身のないセッション（ポスターなど）はそれ自体を1件に
       }
       const ok = rows.filter((r) => r.start).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
@@ -285,8 +288,10 @@
     rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => { if (clash(a, b)) pairs.push([a, b]); }));
     if (!pairs.length) return [];
     const byRoom = pairs.every(([a, b]) => a.room && b.room && a.room !== b.room);
+    const name = (r) => r.session || r.title;
+    const split = new Set(pairs.flat().map(name)); // 会場で分けられない時は、重なるセッションだけを選ばせ、ほかは常に残す
     const count = new Map();
-    for (const r of rows) { r.track = r.kind === 'break' ? '' : byRoom ? r.room : r.session; if (r.track) count.set(r.track, (count.get(r.track) || 0) + 1); }
+    for (const r of rows) { r.track = r.kind === 'break' && !r.inner ? '' : byRoom ? r.room : split.has(name(r)) ? name(r) : ''; if (r.kind !== 'break' && r.track) count.set(r.track, (count.get(r.track) || 0) + 1); }
     return [...count.keys()].sort((a, b) => count.get(b) - count.get(a));
   }
   // 1日分を、貼り付け欄に入れる表にする。room を選べば、その会場の講演と休憩だけ
@@ -317,6 +322,9 @@
     if (!same || same * 2 < Math.min(a.length, b.length)) return null;
     if (at < 0) return -1;
     const cur = old[at], is = (x) => x.kind === cur.kind && x.name === cur.name;
+    if (!cur && a.length) { // 終わった後：後ろに足しただけなら続きから、そうでなければ新しいプログラムとして最初から
+      return rows.length > old.length && old.every((x, i) => x.name === rows[i].name && x.kind === rows[i].kind) ? old.length : 0;
+    }
     if (cur) {
       let i = rows.findIndex((x) => is(x) && x.start === cur.start);
       if (i < 0 && rows.filter(is).length === 1) i = rows.findIndex(is);
