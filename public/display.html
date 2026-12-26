@@ -404,7 +404,7 @@ function setupRemote() {
   if (code) { join(code); return; } // QR から来た：いつもの「タップして開始」
   const en = isEn(), $ = (id) => document.getElementById(id);
   $('ovTitle').textContent = en ? 'Enter the code' : '番号を入力';
-  $('ovHint').textContent = en ? 'Shown on the controlling device' : '「操作する」を選んだ端末に出ている8文字';
+  $('ovHint').textContent = en ? 'Shown on the controlling device' : '操作する端末に出ている8文字';
   $('codeGo').textContent = en ? 'Show the timer' : '表示する';
   $('codeBack').textContent = en ? 'Back' : '最初に戻る';
   $('codeForm').hidden = false;

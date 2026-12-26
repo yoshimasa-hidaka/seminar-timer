@@ -72,17 +72,10 @@
   /* overscroll-behavior: contain＝パネル端まで来てもスクロールがページ/フルスクリーンに伝播しない
      （iOS でスクロールするとフルスクリーンが解除される問題の対策） */
   #panel { background: #1b1d21; color: #eee; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 52vh; }
-  .phead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .lb { margin-left: 5px; }
-  @media (max-width: 860px) { .lb { display: none; } }
-  .phead .row { display: flex; gap: 6px; }
   .toggle button { padding: 7px 12px; font-size: 13px; background: #2e3238; border-radius: 8px 0 0 8px; }
   .toggle button + button { border-radius: 0 8px 8px 0; }
   .toggle button.active { background: #2e7d32; }
-  #btnSound { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
   #btnSound.on, #btnLink.on { background: #2e7d32; }
-  #btnFs, #btnDisplayWin, #btnLink { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
-  .bellbtn { flex: none; padding: 7px 11px; font-size: 13px; border-radius: 8px; background: #2e3238; }
   button { border: none; border-radius: 10px; background: #2e3238; color: #eee; cursor: pointer; font-family: inherit; }
   button:active { transform: scale(.97); }
   button:disabled { opacity: .35; cursor: not-allowed; }
@@ -124,22 +117,33 @@
   .presethead span { flex: none; width: 4.4em; text-align: center; font-size: 11px; color: #9aa; }
   .presetdel { flex: none; padding: 9px 13px; font-size: 14px; background: #2e3238; }
   .hint { color: #6b7280; font-size: 11px; line-height: 1.6; }
-  /* セッション中（走行・一時停止＝idle 以外）は時間設定 UI を隠す。idle（未開始・トーク間）だけ全展開。
-     一時停止でもレイアウトが跳ねず、ステッパー誤タップによる set リセットも防ぐ。 */
-  #panel:not(.idle) #editArea { display: none; }
-  #panel.idle #adjustArea { display: none; }
-  /* セッション中はパネルを上部（phead＝音/言語/全画面 の行＋開始/リセット/質疑へ の行）までに縮め、
-     タイマーを最大化。時間調整(adjust)・メッセージ・詳細設定はその下に隠れ、パネル内スクロールで出す。 */
-  #panel:not(.idle) { max-height: calc(135px + var(--plan, 0px)); }
-  @media (max-width: 600px) { /* スマホ：操作行が2段になるので、その分を確保する */
-    #panel { display: flex; flex-direction: column; } #panel > * { flex: none; }
-    #panel .transport { order: -1; margin-bottom: 10px; } /* 操作ボタンを一番上に */
-    .phead { flex-wrap: wrap; }
-    .phead button { padding: 9px 8px; min-width: 0; }
-    #panel .transport { flex-wrap: wrap; } #panel .transport button { flex: 1 1 40%; font-size: 15px; padding: 12px 4px; }
+  /* 準備中（idle）は時間などのカード、進行中は使うボタンだけ。細かい設定は「⋯」（#more）に集める */
+  #panel { max-height: 62vh; max-height: 62dvh; }
+  body.standby #status, body.standby #endtime { display: none; } /* 準備中：時計の場所を空ける */
+  body.standby.hasProg .card .preset { display: none; } /* 時間はプログラムが決める。変えるなら「細かく変える」 */
+  #panel:not(.idle) #editArea, #panel.idle .nudge, #panel.idle :is(#btnToQa, #btnNext, #btnReset), #panel.running #btnReset, #msgBox, .msgActive:empty { display: none; }
+  body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
+  body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
+  #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
+  .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card { background: #23262b; border-radius: 10px; padding: 10px; margin-top: 8px; }
+  .cardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; } .cardHead span { min-width: 0; } .cardHead button { flex: none; padding: 9px 14px; font-size: 14px; }
+  .card .preset { margin-top: 8px; } .card .setSummary > div { background: #1b1d21; } .card .setSummary .tot { background: #2e7d32; }
+  #timeEdit { margin-top: 8px; } #timeEdit[hidden] { display: none; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .tools { position: sticky; bottom: calc(-10px - env(safe-area-inset-bottom)); background: #1b1d21; padding: 6px 0 10px; margin-bottom: -10px; } /* 中身が長くても、下の段は常に見せる */
+  .tools button { flex: 1 1 auto; padding: 12px 10px; font-size: 14px; white-space: nowrap; } #btnMsg { flex-grow: 3 !important; } #btnMsg.active { background: #ffd21e; color: #111; font-weight: 700; } #btnMore { font-size: 18px !important; font-weight: 700; }
+  body:not(.linked) #btnLink { display: none; }
+  @media (max-width: 600px) {
+    .transport button { flex: 1 1 40% !important; font-size: 15px; padding: 14px 4px; }
     .setSummary { flex-wrap: wrap; } .setSummary > div { flex: 1 1 40%; }
     .presetrow { gap: 4px; } .presetrow input, .presethead span { width: 3.2em; } .presetrow button { min-width: 0; padding: 9px 8px; }
+    .tools { gap: 6px; } .tools button { padding: 12px 6px; font-size: 13px; }
+    #panel:not(.idle) .tools { display: grid; grid-template-columns: repeat(4, 1fr); }
   }
+  #more { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.35); } #more[hidden] { display: none; }
+  #more > div { position: absolute; top: 0; right: 0; bottom: 0; width: min(100vw, 440px); overflow-y: auto; overscroll-behavior: contain; background: #1b1d21; color: #eee; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: -8px 0 30px rgba(0,0,0,.6); }
+  #more .item { display: block; width: 100%; margin-top: 8px; padding: 13px 14px; font-size: 16px; text-align: left; } #more .item small { display: block; font-size: 12px; color: #9aa; margin-top: 3px; }
+  #more summary { color: #eee; font-size: 16px; padding: 10px 0; } #more .field { flex-wrap: wrap; } #more .field label { width: 100%; }
 
   #btnToQa.attn { animation: attn 1s ease-in-out infinite; }
   @keyframes attn { 50% { background: #e53935; } }
@@ -158,12 +162,12 @@
   }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
   #overlay.hidden, #overlay [hidden] { display: none !important; }
-  #overlay .roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 0 5vw; }
-  #overlay .roles button { flex: 1 1 260px; max-width: 360px; padding: 26px 18px; font-size: 24px; background: #2e7d32; }
+  #overlay .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; gap: 16px; padding: 0 5vw; width: 100%; }
+  #overlay .roles button { padding: 26px 20px; font-size: 22px; font-weight: 700; text-align: left; background: #2e3238; } #overlay #roleSolo { background: #2e7d32; }
   #overlay .roles small { display: block; margin-top: 8px; font-size: 14px; font-weight: 400; opacity: .85; }
-  #overlay #roleSolo { background: #2e3238; font-size: 18px; padding: 16px 24px; }
-  @media (max-height: 420px) { #overlay { gap: 10px; } #overlay h1 { font-size: 24px; } #overlay .roles button { padding: 12px; font-size: 18px; } #overlay #roleSolo { padding: 10px 20px; font-size: 16px; } }
-  #progBar { display: flex; gap: 6px; margin: 8px 0 0; }
+  @media (max-width: 560px) { #overlay .roles { grid-template-columns: 1fr; gap: 10px; } #overlay .roles button { padding: 16px; font-size: 19px; } #overlay .roles small { margin-top: 3px; } }
+  @media (max-height: 420px) { #overlay { gap: 10px; } #overlay h1 { font-size: 22px; } #overlay .roles { gap: 10px; } #overlay .roles button { padding: 12px 14px; font-size: 17px; } }
+  #progBar { display: flex; gap: 6px; } #progBar.none { display: none; }
   #progBar button { padding: 11px 14px; font-size: 14px; } #progOpen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #progAlign { width: 100%; margin-top: 6px; padding: 11px; font-size: 14px; }
   #progBox { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
@@ -190,39 +194,31 @@
   #linkUrl { font-size: 13px; color: #cdd; word-break: break-all; user-select: text; -webkit-user-select: text; }
   #linkQr { background: #fff; border-radius: 8px; padding: 6px; margin: 10px 0; max-width: 100%; }
   #linkBox button { flex: 1; padding: 12px 8px; }
-  /* 別の端末に表示している間は手元が操作専用なので、メッセージ欄まで見せる */
-  body.linked #panel:not(.idle) { max-height: 62vh; }
   @media (max-height: 480px) { /* スマホの横向き：時計の場所を先に確保する */
-    body.linked #panel:not(.idle) { max-height: calc(135px + var(--plan, 0px)); }
+    #panel { max-height: 58vh; } #panel:not(.idle) { max-height: 140px; } body.msgOpen #panel:not(.idle) { max-height: 58vh; }
+    body.linked:not(.msgOpen) #panel:not(.idle) #msgBox, body.simple:not(.msgOpen) #panel:not(.idle) #msgBox { display: none; } body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: block; }
+    .transport button { padding: 11px 6px !important; font-size: 15px !important; } .tools button { padding: 8px 8px; } #panel { padding-top: 8px; }
     #who span, body.msg #total, body.msg #status, #endtime { display: none; }
     #message { padding: 1vh 4vw; }
   }
   body.linked #clock { font-size: min(17vh, 26vw, var(--fit, 100vh)); }
   /* 予定からの遅れと、次の人（操作する端末にだけ出す） */
   #plan { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 15px; line-height: 22px; font-variant-numeric: tabular-nums; }
-  #plan:empty { display: none; } body.plan { --plan: 32px; }
+  #plan:empty { display: none; }
   #plan b.late { color: #ffb74d; } #plan b.very { color: #ff8a80; } #plan span { color: #b9c0c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  @media (max-width: 600px) { #plan { order: -1; margin: 0 0 8px; } }
   /* 座長用のかんたん画面：開始・質疑・次へ・ベル・メッセージだけを大きく */
-  body.simple #panel, body.simple #panel:not(.idle) { display: flex; flex-direction: column; max-height: 64vh; max-height: 64dvh; }
-  body.simple #panel > * { flex: none; }
-  body.simple .transport { order: -2; margin-bottom: 0; } body.simple #plan { order: -1; margin: 10px 0; font-size: 20px; line-height: 28px; }
+  body.simple #plan { margin: 10px 0 2px; font-size: 20px; line-height: 28px; }
   body.simple .transport button { padding: 20px 8px; font-size: 20px; }
-  body.simple .bellbtn { padding: 14px 22px; font-size: 18px; } body.simple .quick button { padding: 16px 6px; font-size: 17px; }
-  body.simple .phead { flex-wrap: wrap; } body.simple .phead .row:first-child { flex: 1; flex-wrap: wrap; } body.simple #btnSimple { margin-left: auto; }
-  body.simple #btnSimple .lb { display: inline; }
-  body.simple :is(#btnSound, #btnFs, #btnDisplayWin, .toggle, #editArea, #adjustArea, #msgForm, #panel > details, #panel > h2, #panel:not(.idle) #progBar, #panel.running #btnReset, #panel.idle #btnReset) { display: none; }
-  @media (max-height: 480px) { body.simple #panel, body.simple #panel:not(.idle) { max-height: 50vh; } body.simple .transport button { padding: 10px 6px; font-size: 16px; } body.simple #plan { margin: 6px 0; font-size: 15px; line-height: 20px; } }
+  body.simple .bellbtn { padding: 14px 18px; font-size: 18px; } body.simple .quick button { padding: 16px 6px; font-size: 17px; }
+  body.simple :is(#btnSound, .nudge, #msgForm, #editArea > .card:not(#progBar)) { display: none; }
   /* 発表練習：経過時間と区切り */
   #lapBox { margin-top: 10px; } #lapBox[hidden] { display: none; }
   #lapBox .now { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; font-variant-numeric: tabular-nums; } #lapNow { font-size: 24px; } #lapCur { color: #b9c0c8; } #btnLap { margin-left: auto; padding: 14px 26px; font-size: 17px; font-weight: 700; background: #2e7d32; }
   #lapList { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } #lapList:empty { display: none; }
   #lapList th { color: #9aa; font-size: 12px; font-weight: 600; } #lapList th, #lapList td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #2e3238; } #lapList .slow { color: #ffb74d; } #lapList .fast { color: #8fd0a0; }
-  body.practice #panel:not(.idle) { max-height: 48vh; }
-  @media (max-width: 600px) { #lapBox { order: -1; margin: 0 0 10px; } }
+  body.practice #lapList { display: block; max-height: 24vh; overflow-y: auto; } body.practice #lapList tr { display: grid; grid-template-columns: 3em repeat(auto-fit, minmax(4em, 1fr)); }
   .fromStart { font-size: 12px; color: #9aa; margin-top: 5px; } .fromStart input { width: 4em; margin: 0 4px; padding: 5px 2px; font-size: 16px; text-align: center; background: #fff; color: #111; border: 0; border-radius: 6px; user-select: text; -webkit-user-select: text; }
   #linkRow button { flex: 1 1 30%; padding: 11px 8px; font-size: 14px; }
-  #btnSimple { padding: 7px 12px; font-size: 13px; border-radius: 8px; background: #2e3238; flex: none; }
   #linkStat { margin: 8px 0 14px; font-weight: 700; }
   .linkok { color: #8fd0a0; } .linkng { color: #e0b34a; }
 </style>
@@ -238,43 +234,30 @@
   </div>
 
   <div id="panel">
-    <div class="phead">
-      <div class="row">
-        <button id="btnSound"></button>
-        <button class="bellbtn" data-bell="warn" title="予鈴（1鈴）">🔔1</button>
-        <button class="bellbtn" data-bell="talkEnd" title="講演終了（2鈴）">🔔2</button>
-        <button class="bellbtn" data-bell="final" title="全体終了（3鈴）">🔔3</button>
-        <button id="btnFs">⛶<span class="lb" data-i18n="lbFs"></span></button>
-        <button id="btnDisplayWin" title="表示ウィンドウを開く（プロジェクタ用）">🖥<span class="lb" data-i18n="lbWin"></span></button>
-        <button id="btnLink" title="別の端末に表示">📡</button>
-        <button id="btnSimple"></button>
-      </div>
-      <div class="toggle row">
-        <button id="langJa" class="active">日本語</button>
-        <button id="langEn">English</button>
-      </div>
-    </div>
-
     <div class="row transport">
       <button class="primary" id="btnPlayPause"></button>
-      <button class="muted" id="btnReset"></button>
       <button class="primary" id="btnToQa"></button>
       <button class="muted" id="btnNext"></button>
+      <button class="muted" id="btnReset"></button>
     </div>
-
     <div id="plan"></div>
     <div id="lapBox" hidden>
       <div class="now"><b id="lapNow"></b><span id="lapCur"></span><button id="btnLap" data-i18n="lap"></button></div>
       <table id="lapList"></table>
     </div>
-    <div id="progBar">
-      <button id="progPrev" class="muted">◀</button>
-      <button id="progOpen" class="muted"></button>
-      <button id="progSkip" class="muted">▶</button>
-    </div>
     <button id="progAlign" class="muted" hidden></button>
+    <div id="msgActive" class="msgActive"></div>
 
     <div id="editArea">
+      <div id="progBar" class="card">
+        <button id="progPrev" class="muted">◀</button>
+        <button id="progOpen" class="muted"></button>
+        <button id="progSkip" class="muted">▶</button>
+      </div>
+      <div class="card">
+        <div class="cardHead"><span id="timeSum"></span><button id="btnTime" class="muted"></button></div>
+        <div class="preset" id="presets"></div>
+        <div id="timeEdit" hidden>
       <div class="setSummary">
         <div><span data-i18n="sumTalk"></span><div class="stepRow"><button class="step" data-dim="talk" data-dir="-1">−</button><b id="valTalk">–</b><button class="step" data-dim="talk" data-dir="1">＋</button></div></div>
         <div><span data-i18n="sumQa"></span><div class="stepRow"><button class="step" data-dim="qa" data-dir="-1">−</button><b id="valQa">–</b><button class="step" data-dim="qa" data-dir="1">＋</button></div></div>
@@ -284,64 +267,81 @@
         <div><span data-i18n="sumTalkWarn"></span><div class="stepRow"><button class="step" data-dim="talkWarn" data-dir="-1">−</button><b id="valTalkWarn">–</b><button class="step" data-dim="talkWarn" data-dir="1">＋</button></div><div class="fromStart"><span data-i18n="fromStart"></span><input type="number" min="0" max="600" id="bellAt1"><span data-i18n="minU"></span></div></div>
         <div><span data-i18n="sumTalkWarn2"></span><div class="stepRow"><button class="step" data-dim="talkWarn2" data-dir="-1">−</button><b id="valTalkWarn2">–</b><button class="step" data-dim="talkWarn2" data-dir="1">＋</button></div><div class="fromStart"><span data-i18n="fromStart"></span><input type="number" min="0" max="600" id="bellAt2"><span data-i18n="minU"></span></div></div>
       </div>
-      <h2 data-i18n="presetH"></h2>
-      <div class="preset" id="presets"></div>
-      <h2 data-i18n="linkRowH"></h2>
+        </div>
+      </div>
+      <div class="card cardHead" id="screenCard"><span id="screenSum"></span><button id="btnScreen" class="muted" data-i18n="lbLink"></button></div>
+    </div>
+
+    <div class="tools">
+      <button id="btnSound"></button>
+      <button class="bellbtn" data-bell="warn" title="予鈴（1鈴）">🔔1</button>
+      <button class="bellbtn" data-bell="talkEnd" title="講演終了（2鈴）">🔔2</button>
+      <button class="bellbtn" data-bell="final" title="全体終了（3鈴）">🔔3</button>
+      <button id="btnMsg"></button>
+      <button class="nudge" data-adj="-60" data-i18n="m1"></button>
+      <button class="nudge" data-adj="60" data-i18n="p1"></button>
+      <button id="btnLink"></button>
+      <button id="btnMore">⋯</button>
+    </div>
+    <div id="msgBox">
+      <div class="quick" id="quickMsgs"></div>
+      <form class="row" id="msgForm" style="margin-top:6px"><input id="msg" maxlength="200" autocomplete="off" style="flex:1;min-width:0;padding:11px;font-size:16px"><button class="primary" style="flex:none;padding:11px 18px" data-i18n="send"></button></form>
+      <div class="row" style="margin-top:6px"><button class="muted" id="btnMsgClear" style="flex:1;padding:11px" data-i18n="clear"></button></div>
+    </div>
+  </div>
+
+  <div id="more" hidden><div>
+    <div class="pbHead"><h1 data-i18n="moreH"></h1><button id="moreClose" class="muted" data-i18n="linkClose"></button></div>
+    <button class="item" id="itemProgram"><span data-i18n="itemProgram"></span><small data-i18n="itemProgramSub"></small></button>
+    <button class="item" id="btnPractice"></button>
+    <button class="item" id="btnSimple"></button>
+    <button class="item" id="btnDisplayWin"><span data-i18n="lbWin"></span><small data-i18n="lbWinSub"></small></button>
+    <button class="item" id="btnFs" data-i18n="lbFs"></button>
+    <details><summary data-i18n="linkRowH"></summary>
       <div class="row" id="linkRow">
         <button class="muted" data-share="" data-i18n="shareTimes"></button>
         <button class="muted" data-share="chair" data-i18n="shareChair"></button>
         <button class="muted" data-share="practice" data-i18n="sharePractice"></button>
       </div>
-      <button class="muted" id="btnPractice" style="width:100%;padding:11px;margin-top:8px;font-size:14px"></button>
-    </div>
-
-    <div id="adjustArea">
-      <h2 data-i18n="adjustH"></h2>
-      <div class="adjust">
-        <button data-adj="-60" data-i18n="m1"></button>
-        <button data-adj="-10" data-i18n="s10m"></button>
-        <button data-adj="10" data-i18n="s10p"></button>
-        <button data-adj="60" data-i18n="p1"></button>
-      </div>
-    </div>
-
-    <h2 data-i18n="msgH"></h2>
-    <div class="quick" id="quickMsgs"></div>
-    <form class="row" id="msgForm" style="margin-top:6px"><input id="msg" maxlength="200" autocomplete="off" style="flex:1;min-width:0;padding:11px;font-size:16px"><button class="primary" style="flex:none;padding:11px 18px" data-i18n="send"></button></form>
-    <div class="row" style="margin-top:6px"><button class="muted" id="btnMsgClear" style="flex:1;padding:11px" data-i18n="clear"></button></div>
-    <div class="msgActive" id="msgActive"></div>
-
-    <details>
-      <summary data-i18n="moreH"></summary>
-      <h2 data-i18n="themeH"></h2>
+    </details>
+    <details><summary data-i18n="themeH"></summary>
       <div class="row" id="themes"></div>
-      <h2 data-i18n="bellSoundH"></h2>
+    </details>
+    <details><summary data-i18n="bellSoundH"></summary>
       <div class="row" id="bellSounds"></div>
       <div class="field"><label data-i18n="volLabel"></label><input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.9"><span class="val" id="volVal"></span></div>
       <div class="field"><label data-i18n="pitchLabel"></label><input type="range" id="pitchSlider" min="-12" max="12" step="1" value="0"><span class="val" id="pitchVal"></span></div>
       <div class="field"><label data-i18n="gapLabel"></label><input type="range" id="gapSlider" min="0.5" max="3" step="0.1" value="1"><span class="val" id="gapVal"></span></div>
-      <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa" style="flex:1;padding:11px"></button></div>
-      <h2 data-i18n="quickH"></h2>
+    </details>
+    <details><summary data-i18n="quickH"></summary>
       <textarea id="quickEdit" rows="4" spellcheck="false" style="width:100%;padding:10px;font:inherit;font-size:16px;line-height:1.5;resize:vertical;border:0;border-radius:8px;background:#fff;color:#111;user-select:text;-webkit-user-select:text"></textarea>
       <button class="muted" id="quickReset" style="width:100%;padding:11px;margin-top:6px" data-i18n="quickReset"></button>
       <div class="field"><label data-i18n="msgSecLabel"></label><select id="msgSec" style="flex:1;padding:10px;font:inherit;font-size:15px;border:0;border-radius:8px;background:#353a44;color:#eee"></select></div>
-      <h2 data-i18n="presetEditH"></h2>
+    </details>
+    <details><summary data-i18n="presetEditH"></summary>
+      <div class="hint" data-i18n="presetEditHint" style="margin-bottom:8px"></div>
       <div id="presetList"></div>
       <button class="muted" id="btnSavePreset" style="width:100%;padding:11px" data-i18n="savePreset"></button>
-      <h2 data-i18n="keyH"></h2>
+    </details>
+    <details><summary data-i18n="autoQaLabel"></summary>
+      <button class="muted" id="btnAutoQa" style="width:100%;padding:11px"></button>
+    </details>
+    <details><summary data-i18n="keyH"></summary>
       <div class="hint" data-i18n="keyHint"></div>
     </details>
-  </div>
+    <div class="toggle row" style="margin-top:14px;gap:0"><button id="langJa" class="active">日本語</button><button id="langEn">English</button></div>
+  </div></div>
 
   <div id="message"></div>
   <div id="overlay">
     <h1 id="ovTitle">タップして開始</h1>
     <p id="ovHint">音を鳴らすために最初に一度タップしてください</p>
     <div class="roles" id="roles" hidden>
+      <button id="roleSolo"><span data-i18n="roleSolo"></span><small data-i18n="roleSoloSub"></small></button>
       <button id="roleControl"><span data-i18n="roleControl"></span><small data-i18n="roleControlSub"></small></button>
       <button id="roleDisplay"><span data-i18n="roleDisplay"></span><small data-i18n="roleDisplaySub"></small></button>
+      <button id="rolePractice"><span data-i18n="rolePractice"></span><small data-i18n="rolePracticeSub"></small></button>
     </div>
-    <button id="roleSolo" hidden data-i18n="roleSolo"></button>
   </div>
 
   <div id="progBox" hidden><div>
@@ -397,8 +397,10 @@ const I18N = {
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
-    lbFs: '全画面', lbWin: '別ウィンドウに表示', lbLink: '別の端末に表示', simpleOn: '座長用の画面', simpleOff: '詳しい画面に戻る',
-    practiceOn: '🎤 発表練習をする（経過時間と区切りを記録）', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
+    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
+    itemProgram: '📋 プログラムを取り込む', itemProgramSub: 'Indico や Excel の表から、講演者と時間を順に切り替えます', msgBtn: '💬 メッセージ', timeEdit: '細かく変える', timeDone: '閉じる',
+    timeSum: (a, b, w) => `講演 ${a}分${b ? ` ＋ 質疑 ${b}分` : ''}${w.length ? `　予鈴 ${w.join('・')}分前` : '　予鈴なし'}`, screenNone: 'この端末だけに表示', screenWin: '✓ 表示ウィンドウに表示中', more: 'そのほかの設定',
+    practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
     linkRowH: 'この時間設定で開くリンクをコピー', shareTimes: '🔗 そのまま', shareChair: '🔗 座長用', sharePractice: '🔗 発表練習用', shareDone: '✓ コピーしました', linkTimes: 'リンクの時間設定を使うと、いまのプログラムは消えます。よいですか？',
     late: (m) => `予定より ${m}分遅れ`, early: (m) => `予定より ${m}分早い`, onTime: '予定どおり', startsAt: (h, m) => `${h} 開始予定（あと${m}分）`, nextUp: '次：', lastUp: 'これが最後です',
     rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
@@ -413,14 +415,14 @@ const I18N = {
     progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
     progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません', num: '末尾の数字は、枠の長さと合わないので名前の一部とみなしました', over: '講演と質疑の合計が、次の予定に食い込みます', short: '時間が短すぎないか確かめてください', under: '講演と質疑の合計が、枠よりかなり短いです', pre: '名前の前の数字を講演時間とみなしました', kind: '講演か休憩か確かめてください' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
-    roleTitle: '講演タイマー', roleControl: '操作する', roleControlSub: '別の端末に表示します（番号が出ます）',
-    roleDisplay: '表示する', roleDisplaySub: '操作する端末に出た番号を入力します', roleSolo: 'この端末だけで使う',
-    linkHow: '表示する端末で同じページを開き、「表示する」を選んで番号を入力（iPad なら QR でも）', linkClose: '閉じる', linkStop: '接続をやめる',
+    roleTitle: '何をしますか？', roleControl: '📡 離れた画面に映す', roleControlSub: 'この端末で操作し、別の端末に表示します',
+    roleDisplay: '🖥 表示画面になる', roleDisplaySub: '操作する端末に出た番号を入れます', roleSolo: '⏱ 講演の時間を計る', roleSoloSub: 'この端末だけで使います', rolePractice: '🎤 発表練習をする', rolePracticeSub: '区切りごとの時間を、前回と比べられます',
+    linkHow: '表示する端末で同じページを開き、「表示画面になる」を選んで番号を入力（iPad なら QR でも）', linkClose: '閉じる', linkStop: '接続をやめる',
     linkBellOn: '🔔 相手の音 オン', linkBellOff: '🔕 相手の音 オフ',
     linkNoNet: '⚠ 中継につながりません（再接続中…）', linkWait: '表示する端末を待っています…', linkN: (n) => `✓ 表示画面 ${n} 台 接続中`, clear: 'メッセージを消す',
-    moreH: '詳細設定（ベル音・プリセット編集・キーボード）',
+    moreH: 'そのほか',
     presetH: 'プリセット（講演＋質疑）',
-    presetEditH: 'プリセット編集（数値を直接書き換え。読込＝現在の設定に反映／✕＝削除）', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
+    presetEditH: 'プリセットの編集', presetEditHint: '数字を直接書き換えます。読込＝今の設定に使う、✕＝削除。', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', pitchMax: '+3 半音（卓上ベルの上限）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
     keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
@@ -434,8 +436,10 @@ const I18N = {
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
-    lbFs: 'Full screen', lbWin: 'Display window', lbLink: 'Another device', simpleOn: 'Chair view', simpleOff: 'Full view',
-    practiceOn: '🎤 Practice a talk (records elapsed time and laps)', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
+    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
+    itemProgram: '📋 Import a program', itemProgramSub: 'Step through speakers and times from Indico or a spreadsheet', msgBtn: '💬 Message', timeEdit: 'Fine-tune', timeDone: 'Close',
+    timeSum: (a, b, w) => `Talk ${a} min${b ? ` + Q&A ${b} min` : ''}${w.length ? `, warning ${w.join(' and ')} min before the end` : ', no warning'}`, screenNone: 'Shown on this device only', screenWin: '✓ Shown in the display window', more: 'More settings',
+    practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
     linkRowH: 'Copy a link that opens with these times', shareTimes: '🔗 Plain', shareChair: '🔗 For the chair', sharePractice: '🔗 For practice', shareDone: '✓ Copied', linkTimes: 'Using the times in the link removes the current program. Go on?',
     late: (m) => `${m} min behind schedule`, early: (m) => `${m} min ahead of schedule`, onTime: 'On schedule', startsAt: (h, m) => `Starts at ${h} (in ${m} min)`, nextUp: 'Next: ', lastUp: 'This is the last one',
     rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
@@ -450,14 +454,14 @@ const I18N = {
     progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
     progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name', num: 'The last number does not fit the slot, so it was kept as part of the name', over: 'Talk plus Q&A runs into the next item', short: 'Very short: please check the time', under: 'Talk plus Q&A is much shorter than the slot', pre: 'The number before the name was taken as the length', kind: 'Please check whether this is a talk or a break' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
-    roleTitle: 'Seminar Timer', roleControl: 'Control', roleControlSub: 'Show the timer on another device (you get a code)',
-    roleDisplay: 'Display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: 'Use this device alone',
-    linkHow: 'On the display device, open this same page, choose "Display", and enter the code (or scan the QR)', linkClose: 'Close', linkStop: 'Disconnect',
+    roleTitle: 'What would you like to do?', roleControl: '📡 Show on another screen', roleControlSub: 'Control from here, display on another device',
+    roleDisplay: '🖥 Be the display', roleDisplaySub: 'Enter the code shown on the controlling device', roleSolo: '⏱ Time a talk', roleSoloSub: 'On this device alone', rolePractice: '🎤 Practice a talk', rolePracticeSub: 'Compare each part with your last run',
+    linkHow: 'On the display device, open this same page, choose "Be the display", and enter the code (or scan the QR)', linkClose: 'Close', linkStop: 'Disconnect',
     linkBellOn: '🔔 Its sound ON', linkBellOff: '🔕 Its sound OFF',
     linkNoNet: '⚠ Cannot reach the relays (reconnecting…)', linkWait: 'Waiting for a display…', linkN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`, clear: 'Clear message',
-    moreH: 'More (bell sound, edit presets, keyboard)',
+    moreH: 'More',
     presetH: 'Presets (talk + Q&A)',
-    presetEditH: 'Edit presets (type the numbers; Load = apply to current settings, ✕ = delete)', loadBtn: 'Load', savePreset: '＋ Add current as new', presetFull: 'Up to 12 presets',
+    presetEditH: 'Edit presets', presetEditHint: 'Type the numbers. Load = use them now, ✕ = delete.', loadBtn: 'Load', savePreset: '＋ Add current as new', presetFull: 'Up to 12 presets',
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', pitchMax: '+3 semitones (desk bell limit)', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
     keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
@@ -619,9 +623,11 @@ function renderLink() {
   const s = $('linkStat');
   s.textContent = !relaysUp ? d.linkNoNet : n ? d.linkN(n) : d.linkWait;
   s.className = ok ? 'linkok' : 'linkng';
+  $('screenSum').textContent = link ? s.textContent : displayWin && !displayWin.closed ? d.screenWin : d.screenNone;
+  $('screenSum').className = link ? s.className : '';
   const b = $('btnLink');
   b.textContent = !link ? '📡' : ok ? '📡 ' + n : '📡 ⚠';
-  b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: d.lbLink }));
+  b.title = d.lbLink; $('btnScreen').textContent = link ? '📡' : d.lbLink;
   b.classList.toggle('on', ok);
   document.body.classList.toggle('linked', !!link || !!(displayWin && !displayWin.closed)); // 時計は別の画面に出ている＝手元は操作を広く
   $('linkBell').textContent = state.ipadBell ? d.linkBellOn : d.linkBellOff;
@@ -670,6 +676,8 @@ function fitMessage() {
   document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
 }
 window.addEventListener('resize', fitMessage);
+// 操作部の高さが変わって表示部が伸び縮みした時も、メッセージを合わせ直す（時計を押し出さない）
+new ResizeObserver(() => fitMessage()).observe(document.getElementById('display'));
 // 時計の字は、割り当てられた高さにも収める
 new ResizeObserver(([e]) => document.body.style.setProperty('--fit', Math.floor(e.contentRect.height) + 'px')).observe(document.getElementById('clock'));
 function render() {
@@ -720,7 +728,7 @@ function render() {
   if (msgFit !== st.message + st.phase) { msgFit = st.message + st.phase; fitMessage(); }
   syncMessageSettings(st);
   document.querySelectorAll('#quickMsgs button').forEach((b) => b.classList.toggle('active', b.textContent === st.message)); // もう一度押すと消える
-  $('msgActive').textContent = st.message ? (en ? 'Showing: ' : '表示中: ') + st.message + (st.msgAck ? d.acked : '') : '';
+  $('msgActive').textContent = st.message ? (st.msgAck ? d.acked.trim() + '　' : '') + (en ? 'Showing: ' : '表示中: ') + st.message : '';
   $('msgActive').style.color = st.msgAck ? '#8fd0a0' : '';
 
   // 操作部の状態
@@ -754,7 +762,7 @@ function render() {
   $('valTalk').textContent = m(st.talkSec); $('valQa').textContent = m(st.qaSec);
   $('valTotal').textContent = m(st.talkSec + st.qaSec);
   for (const [id, w] of [['bellAt1', st.talkWarnSec], ['bellAt2', st.talkWarn2Sec]]) if (document.activeElement !== $(id)) $(id).value = w > 0 && w < st.talkSec ? Math.round((st.talkSec - w) / 6) / 10 : '';
-  renderPractice();
+  renderPractice(); renderCards(st, d);
   $('valTalkWarn').textContent = m(st.talkWarnSec); $('valTalkWarn2').textContent = m(st.talkWarn2Sec);
 
   // ベル音ボタン・スライダー
@@ -896,7 +904,7 @@ $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
-$('btnLink').onclick = () => { startLink(); showLink(true); };
+$('btnLink').onclick = $('btnScreen').onclick = () => { startLink(); showLink(true); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
 $('linkBell').onclick = () => { cmd({ action: 'setIpadBell', on: !state.ipadBell }); renderLink(); };
@@ -973,6 +981,7 @@ document.addEventListener('keydown', (e) => {
   if (!$('overlay').classList.contains('hidden')) { if ((resumed || direct) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 役割を選ぶまでは効かせない
   if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
+  if (!$('more').hidden && e.key === 'Escape') { showMore(false); return; }
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
   if (tag === 'select') { e.target.dataset.keys = 1; return; }
   if (e.repeat && /^(Space|Key[RQTN])$/.test(e.code) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return; } // 押しっぱなしで開始と停止を繰り返さない
@@ -1029,8 +1038,7 @@ function untilNext() {
 }
 function renderProgram() {
   const d = t(), n = program.items.length, it = program.items[program.at], idle = state.phase === 'idle';
-  $('progPrev').hidden = $('progSkip').hidden = !n;
-  $('progPrev').style.display = $('progSkip').style.display = n ? '' : 'none';
+  $('progBar').classList.toggle('none', !n); // 取り込むまでは「⋯」の中だけ
   $('progPrev').disabled = !idle || program.at <= 0;
   $('progSkip').disabled = !idle || program.at >= n;
   const times = it && (it.qa ? `${it.talk}+${it.qa}` : `${it.talk}`) + d.minU;
@@ -1059,13 +1067,32 @@ function renderPlan() {
 const LS_SIMPLE = 'seminar-timer-simple';
 let simple = false;
 try { simple = localStorage.getItem(LS_SIMPLE) === '1'; } catch (_) {}
+function itemText(b, text, sub) { if (b.dataset.key === text + sub) return; b.dataset.key = text + sub; b.textContent = text; if (sub) b.append(Object.assign(document.createElement('small'), { textContent: sub })); }
 function renderSimple() {
   document.body.classList.toggle('simple', simple);
-  const b = $('btnSimple'); b.textContent = '👤'; b.title = simple ? t().simpleOff : t().simpleOn;
-  b.append(Object.assign(document.createElement('span'), { className: 'lb', textContent: b.title }));
+  itemText($('btnSimple'), simple ? t().simpleOff : t().simpleOn, simple ? '' : t().simpleSub);
 }
 function setSimple(on) { if (on && practice && run.phase !== 'idle') return; if (on && practice) setPractice(false); simple = on; try { localStorage.setItem(LS_SIMPLE, on ? '1' : '0'); } catch (_) {} renderSimple(); }
-$('btnSimple').onclick = () => { setSimple(!simple); $('panel').scrollTop = 0; };
+$('btnSimple').onclick = () => { setSimple(!simple); $('panel').scrollTop = 0; showMore(false); };
+// 「⋯」：細かい設定。開いている間も時計とキー操作は生きている
+function showMore(on) { $('more').hidden = !on; }
+$('btnMore').onclick = () => showMore(true); $('moreClose').onclick = () => showMore(false);
+$('more').onclick = (e) => { if (e.target === $('more')) showMore(false); };
+$('itemProgram').onclick = () => { showMore(false); $('progOpen').onclick(); };
+let msgOpen = false, timeOpen = false;
+const LS_TIME = 'seminar-timer-time-open'; // 細かく変える人は、次からも開いたまま
+try { timeOpen = localStorage.getItem(LS_TIME) === '1'; } catch (_) {}
+$('btnMsg').onclick = () => { msgOpen = !msgOpen; render(); };
+$('btnTime').onclick = () => { timeOpen = !timeOpen; try { localStorage.setItem(LS_TIME, timeOpen ? '1' : '0'); } catch (_) {} render(); };
+function renderCards(st, d) {
+  const m = (x) => Math.round(x / 6) / 10;
+  $('timeSum').textContent = d.timeSum(m(st.talkSec), m(st.qaSec), [st.talkWarnSec, st.talkWarn2Sec].filter((x) => x > 0).map(m));
+  $('timeEdit').hidden = !timeOpen; $('btnTime').textContent = timeOpen ? d.timeDone : d.timeEdit;
+  document.body.classList.toggle('msgOpen', msgOpen);
+  document.body.classList.toggle('standby', st.phase === 'idle'); document.body.classList.toggle('hasProg', program.items.length > 0);
+  $('btnMsg').textContent = d.msgBtn; $('btnMsg').classList.toggle('active', !!st.message);
+  $('btnMore').title = d.more; $('btnMore').setAttribute('aria-label', d.more);
+}
 // 発表練習の画面
 const mmss = (x) => { const s = Math.floor(x / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 function setPractice(on) {
@@ -1076,13 +1103,13 @@ function setPractice(on) {
   trackRun(); render();
 }
 function doLap() { if (!practice) return; trackRun(); if (Practice.lap(run)) { saveSession(); render(); } }
-$('btnPractice').onclick = () => setPractice(!practice);
+$('btnPractice').onclick = () => { setPractice(!practice); showMore(false); };
 $('btnLap').onclick = doLap;
 let lapKey = '';
 function renderPractice() {
   const d = t(), idle = run.phase === 'idle', prev = run.prev;
   document.body.classList.toggle('practice', practice);
-  $('btnPractice').textContent = practice ? d.practiceOff : d.practiceOn;
+  itemText($('btnPractice'), practice ? d.practiceOff : d.practiceOn, practice ? '' : d.rolePracticeSub);
   $('lapBox').hidden = !practice;
   $('btnSimple').disabled = practice && !idle; // 練習の途中で切り替えると、記録が消えてしまう
   if (!practice) return;
@@ -1344,16 +1371,17 @@ function enter() {
 // 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
 function modal() {
   const box = !$('linkBox').hidden || !$('progBox').hidden, on = box || !$('overlay').classList.contains('hidden');
-  $('display').inert = on; $('panel').inert = on;
+  $('display').inert = on; $('panel').inert = on; $('more').inert = on;
 }
 function showLink(on) { $('linkBox').hidden = !on; modal(); if (!on) runLink(); }
 if (LINKABLE) { // 最初に役割を選ぶ
-  $('ovHint').hidden = true; $('roles').hidden = false; $('roleSolo').hidden = false; $('overlay').style.cursor = 'default';
-  $('roleControl').onclick = () => { enter(); startLink(); showLink(true); };
+  $('ovHint').hidden = true; $('roles').hidden = false; $('overlay').style.cursor = 'default';
+  $('roleControl').onclick = () => { setPractice(false); enter(); startLink(); showLink(true); };
   $('roleDisplay').onclick = () => { location.href = 'display.html?r'; };
-  $('roleSolo').onclick = () => { stopLink(); enter(); goFullscreen(); };
+  $('roleSolo').onclick = () => { stopLink(); setPractice(false); enter(); goFullscreen(); };
+  $('rolePractice').onclick = () => { stopLink(); setPractice(true); enter(); goFullscreen(); };
 } else {
-  $('btnLink').style.display = 'none';
+  $('btnScreen').style.display = 'none';
   $('overlay').onclick = () => { enter(); goFullscreen(); };
 }
 modal();
@@ -1372,7 +1400,7 @@ try {
 } catch (_) {}
 loadProgram();
 if ((resumed || direct) && LINKABLE) { // 進行中に再読み込みした：役割は選び直させず、一度触れるだけで戻る（音の解錠に必要）
-  $('roles').hidden = true; $('roleSolo').hidden = true; $('ovHint').hidden = false;
+  $('roles').hidden = true; $('ovHint').hidden = false;
   $('overlay').onclick = enter;
 }
 applyLang();   // render も呼ぶ
