@@ -144,8 +144,7 @@
 
   <div class="row">
     <button class="big" id="btnPlayPause"></button>
-    <button class="big muted" id="btnReset" data-i18n="reset"></button>
-    <button class="primary big" id="btnToQa"></button>
+        <button class="primary big" id="btnToQa"></button>
     <button class="big muted" id="btnNext"></button>
   </div>
 
@@ -232,7 +231,7 @@
     </div>
     <h2 data-i18n="themeH"></h2>
     <div class="row" id="themes"></div>
-    <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa"></button></div>
+    <div class="field"><label data-i18n="autoQaLabel"></label><button class="muted" id="btnAutoQa"></button> <button class="muted" id="btnQaNow"></button></div>
     <div id="setRunNote" class="setSummaryHint" data-i18n="setHintRunning" style="display:none"></div>
 
     <h2 data-i18n="quickH"></h2>
@@ -292,7 +291,7 @@ const I18N = {
     bellH: 'ベル確認', bellWarn: '1鈴（予鈴）', bellTalkEnd: '2鈴（講演終了）', bellFinal: '3鈴（全体終了）',
     connH: 'iPad の接続（QR）', keyH: 'キーボード操作（PC）',
     connCtlH: '別の PC から操作する（QR）', connCtlHint: '同じ Wi-Fi の PC やスマホでこの URL を開くと、ここと同じ操作画面になります（何台でも同期）',
-    keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　←/→＝±10秒　↑/↓＝±1分',
+    keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ・T＝講演に戻す（手動の設定の時）　←/→＝±10秒　↑/↓＝±1分',
     macBellOn: '🔔 PC音 オン', macBellOff: '🔕 PC音 オフ',
     ipadBellOn: '🔔 iPad音 オン', ipadBellOff: '🔕 iPad音 オフ',
     connPrefix: '📱 iPad で開く', connTapHint: '（タップで QR）',
@@ -303,7 +302,7 @@ const I18N = {
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
     scopeLabel: 'iPad の大きい表示', scopePhase: '現フェーズ', scopeTotal: '全体',
     setHint: '−／＋ または プリセットで時間を設定',
-    setHintRunning: '講演の途中は時間設定できません（「次の講演へ」で待機に戻すと変更できます）',
+    setHintRunning: '講演の途中は時間設定できません（「リセット」で待機に戻すと変更できます）',
     lockMsg: '一時停止してから操作してください',
     running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答',
     endRun: '終了予定', endIdle: '開始すると終了予定を表示',
@@ -332,7 +331,7 @@ const I18N = {
     bellH: 'Bell check', bellWarn: '1 bell (warning)', bellTalkEnd: '2 bells (talk end)', bellFinal: '3 bells (end)',
     connH: 'iPad connection (QR)', keyH: 'Keyboard (PC)',
     connCtlH: 'Control from another PC (QR)', connCtlHint: 'Open this URL on any PC or phone on the same Wi-Fi to get this same control screen (all stay in sync)',
-    keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   ←/→ = ±10 s   ↑/↓ = ±1 min',
+    keyHint: 'Space = start/pause   R = reset   Q = to Q&A, T = back to talk (when set to manual)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     macBellOn: '🔔 PC sound ON', macBellOff: '🔕 PC sound OFF',
     ipadBellOn: '🔔 iPad sound ON', ipadBellOff: '🔕 iPad sound OFF',
     connPrefix: '📱 Open on iPad', connTapHint: '(tap for QR)',
@@ -647,12 +646,6 @@ document.getElementById('btnPlayPause').onclick = () => {
   const running = lastState && lastState.phase === 'running';
   cmd({ action: running ? 'pause' : 'start' });
 };
-// リセット：進行中は不可（一時停止/待機でのみ）。合間＝次の講演準備で使う想定。
-function doReset() {
-  if (lastState && lastState.phase === 'running') return;
-  cmd({ action: 'reset' });
-}
-document.getElementById('btnReset').onclick = doReset;
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
 let segClickAt = 0, segShown = null, phaseShown = '';
 document.getElementById('btnToQa').onclick = () => {
@@ -660,11 +653,11 @@ document.getElementById('btnToQa').onclick = () => {
   segClickAt = Date.now();
   cmd({ action: 'segment', to: lastState.segment === 'qa' ? 'talk' : 'qa' });
 };
-// 次の講演へ：同じ時間設定の待機状態に。講演の途中だけは、誤操作を防ぐため2度押し
+// リセット：同じ時間設定の待機状態に。時間が残っている間は、誤操作を防ぐため2度押し
 let nextArmedAt = 0;
 function doNext() {
   if (!lastState || lastState.phase === 'idle') return;
-  const midTalk = lastState.segment === 'talk' && lastState.remainingSec > 0;
+  const midTalk = lastState.remainingSec > 0; // 質疑の途中も含む
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) {
     nextArmedAt = Date.now();
@@ -675,6 +668,7 @@ function doNext() {
   cmd({ action: 'reset' });
 }
 document.getElementById('btnNext').onclick = doNext;
+document.getElementById('btnQaNow').onclick = () => cmd({ action: 'segment', to: lastState && lastState.segment === 'qa' ? 'talk' : 'qa' }); // 講演が早く終わった時
 document.getElementById('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !(lastState && lastState.autoQa) });
 
 document.querySelectorAll('[data-adj]').forEach(b =>
@@ -721,10 +715,9 @@ document.addEventListener('keydown', (e) => {
   let handled = true;
   switch (e.code) {
     case 'Space': cmd({ action: ph === 'running' ? 'pause' : 'start' }); break;
-    case 'KeyR': doReset(); break;
-    case 'KeyQ': cmd({ action: 'segment', to: 'qa' }); break;
-    case 'KeyT': cmd({ action: 'segment', to: 'talk' }); break;
-    case 'KeyN': if (!e.repeat) doNext(); break;
+    case 'KeyR': case 'KeyN': if (!e.repeat) doNext(); break;
+    case 'KeyQ': if (!(lastState && lastState.autoQa)) cmd({ action: 'segment', to: 'qa' }); break; // 自動で移る設定では、うっかり押しても移らない
+    case 'KeyT': if (!(lastState && lastState.autoQa)) cmd({ action: 'segment', to: 'talk' }); break;
     case 'ArrowRight': cmd({ action: 'adjust', deltaSec: 10 }); break;
     case 'ArrowLeft': cmd({ action: 'adjust', deltaSec: -10 }); break;
     case 'ArrowUp': cmd({ action: 'adjust', deltaSec: 60 }); break;
@@ -829,7 +822,6 @@ function renderState(st) {
   pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + (st.phase === 'paused' ? d.resume : d.start));
   pp.classList.toggle('primary', !running);
   pp.classList.toggle('muted', running);
-  document.getElementById('btnReset').disabled = running; // 進行中はリセット不可
   const inQa = st.segment === 'qa';
   if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = 0; }
   if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動や別の操作画面で移った直後の1秒も、押し間違いを防ぐ
@@ -837,11 +829,13 @@ function renderState(st) {
   const tq = document.getElementById('btnToQa');
   tq.textContent = inQa ? d.toTalk : d.toQa;
   tq.disabled = !hasQa || st.phase === 'idle';
+  tq.style.display = st.autoQa ? 'none' : ''; // 時間で質疑へ移るなら出さない（うっかり押させない）。早く終わった時は詳細設定から
+  const qn = document.getElementById('btnQaNow'); qn.textContent = tq.textContent; qn.disabled = tq.disabled; qn.style.display = st.autoQa ? '' : 'none';
   tq.classList.toggle('primary', !inQa);
   tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
   const nx = document.getElementById('btnNext');
   const armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
-  nx.textContent = armed ? d.nextSure : d.next;
+  nx.textContent = armed ? d.nextSure : d.reset;
   nx.classList.toggle('confirm', armed);
   nx.disabled = st.phase === 'idle';
   const aq = document.getElementById('btnAutoQa');
