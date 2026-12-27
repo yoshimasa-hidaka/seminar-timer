@@ -39,14 +39,14 @@
 
 ## Chair view and messages
 
-- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, reset, bells, messages (quick ones and your own text) and ±1 min. The clock is kept small enough to leave room for the buttons, as it is while the timer is shown on another device, and before the start on a single device. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on another device".
+- Chair view: "👤 Use the chair view", under "⋯", leaves only large buttons for start, reset, bells, messages (quick ones and your own text) and ±1 min. The clock is kept small enough to leave room for the buttons, as it is while the timer is shown on another device, and before the start on a single device. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on another device".
 - A quick-phrase button turns yellow while its message is showing; press it again to clear.
 - From the PC, flash a message such as "5 minutes left" large across the top of the iPad (quick phrases and free text).
 - The message currently showing also appears on the control screen, so you don't forget to clear it.
 
 ## Importing a program (public page)
 
-- **Indico**: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
+- Indico: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
 - Open "📋 Import a program" under "⋯" and paste a table copied from Excel or Google Sheets. CSV files work too (UTF-8 and Shift_JIS), and so do lines such as `10:00-10:40 Jane Doe`.
 - Headers: Start, End, Speaker, Title, Talk, Q&A, Warning 1, Warning 2, in any order; any of them may be missing. Blank Q&A and warnings use the common values.
 - Bell times can be written two ways: "Warning 1 / Warning 2" are minutes before the end of the talk; "Bell 1 / Bell 2 / Bell 3" are minutes from the start (bell 2 = end of the talk, bell 3 = end of Q&A).
@@ -54,14 +54,14 @@
 - "Next talk" moves to the next row: speaker, title, durations, and warnings. In standby, ◀ ▶ step back and forth. The list can be edited during a talk without touching the running clock.
 - A break shows a blue countdown with the next speaker and ends with one bell. If the next row has a start time, "Resume at 14:00" aligns the countdown to it.
 - The list is kept in that browser. With two devices, only the current entry (during a break, the next speaker) is sent to the display. A link such as "For the chair", however, contains the names and titles of the list, so mind who receives it (titles are left out of long lists).
-- **Ready-made link**: "🔗 Copy a ready-made link" next to the Indico day gives a link for the chair or the room staff. It opens with that day's program loaded, including the room, Q&A and warning settings. If a row needs a look, or another program is already loaded, the list is shown first.
-- **Behind or ahead of schedule**: with start times in the program, the controlling device (never the display) shows e.g. "7 min behind schedule" and who is next, assuming the current talk uses its planned time.
+- Ready-made link: "🔗 Copy a ready-made link" next to the Indico day gives a link for the chair or the room staff. It opens with that day's program loaded, including the room, Q&A and warning settings. If a row needs a look, or another program is already loaded, the list is shown first.
+- Behind or ahead of schedule: with start times in the program, the controlling device (never the display) shows e.g. "7 min behind schedule" and who is next, assuming the current talk uses its planned time.
 
 ## Links and practice (public page)
 
-- **Links**: "Copy a link for someone", under "⋯", puts the talk, Q&A and warning times in a link. If a program is loaded, it goes into the link too (except "For practice"). "For the chair" opens in the chair view, "For practice" in the practice view.
-- **Warnings counted from the start**: under "Change times", the field below each warning shows it as minutes from the start, and can be typed in (25 in a 30-min talk = 5 min before the end).
-- **Practice**: "🎤 Practice a talk", under "⋯", shows the elapsed time without pauses. Press "Lap" (L key) at each change of section; the next run shows the difference from the last one. Only the last run is kept, on the device.
+- Links: "Copy a link for someone", under "⋯", puts the talk, Q&A and warning times in a link. If a program is loaded, it goes into the link too (except "For practice"). "For the chair" opens in the chair view, "For practice" in the practice view.
+- Warnings counted from the start: under "Change times", the field below each warning shows it as minutes from the start, and can be typed in (25 in a 30-min talk = 5 min before the end).
+- Practice: "🎤 Practice a talk", under "⋯", shows the elapsed time without pauses. Press "Lap" (L key) at each change of section; the next run shows the difference from the last one. Only the last run is kept, on the device.
 
 ## Times and keyboard
 

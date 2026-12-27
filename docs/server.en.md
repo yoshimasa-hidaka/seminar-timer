@@ -2,9 +2,9 @@
 
 [Back to the README](../README.en.md) | [日本語](server.md)
 
-A small server on a PC (Mac, Windows, or Linux) shows the timer on an iPad. They need the same Wi-Fi, not the internet. The PC needs Node.js; no extra packages.
+This version runs a small server on a PC and shows the timer on an iPad connected to the same Wi-Fi network. No internet connection is needed. The PC can run Mac, Windows, or Linux and must have Node.js installed; no other packages are required.
 
-## Once, before the first use
+## First-time preparation
 
 - All platforms: install Node.js. If it isn't installed, the start script shows a notice (and warns if the version is too old). Install the LTS version from [nodejs.org](https://nodejs.org/) and start again. To quit, press `Ctrl + C` in the black terminal window or close it.
 - Mac:
