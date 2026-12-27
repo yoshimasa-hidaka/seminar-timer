@@ -25,22 +25,26 @@
   /* 状態が届いたら、タップする前から時計を見せる（音にはタップが要る） */
   body.live #overlay { background: transparent; justify-content: flex-end; gap: 0; padding-bottom: 3vh; } body.live #overlay :is(#ovTitle, #ovHint) { background: rgba(0,0,0,.72); color: #fff; opacity: 1; padding: 1vh 4vw; } body.live #overlay #ovTitle { font-size: 4.5vh; } body.live:not(.local) #overlay :is(#ovTitle, #ovHint) { display: none; } /* 赤い「タップで音声をON」が案内する */
   body.msg #endtime { display: none; } body.msg #segment { font-size: 4vh; padding-top: .5vh; } /* メッセージ中も、講演か質疑かは見せる */
+  body.qa { --bg: #5b2a9d; } /* 質疑応答は、講演と違う色 */
   body.warn { --bg: #a87600; }
   body.rest { --bg: #1d4f80; }
   body.over { --bg: #b3151f; }
   body.over.blink { --bg: #6e0d14; }
   /* 配色のモード（timer-core.js の THEMES）。標準は上の色。display.html と solo.html で同じ値にする */
   [data-theme="dark"] body { --bg: #000; --fg: #4ade80; }
+  [data-theme="dark"] body.qa { --bg: #000; --fg: #d0a8ff; }
   [data-theme="dark"] body.warn { --bg: #000; --fg: #ffd21e; }
   [data-theme="dark"] body.rest { --bg: #000; --fg: #8cc4ff; }
   [data-theme="dark"] body.over { --bg: #000; --fg: #ff6b6b; }
   [data-theme="dark"] body.over.blink { --bg: #4a0508; --fg: #fff; }
   [data-theme="light"] body { --bg: #fff; --fg: #0a6b2b; }
+  [data-theme="light"] body.qa { --bg: #fff; --fg: #6a1fb0; }
   [data-theme="light"] body.warn { --bg: #fff; --fg: #8a5a00; }
   [data-theme="light"] body.rest { --bg: #fff; --fg: #1d4f80; }
   [data-theme="light"] body.over { --bg: #fff; --fg: #b3151f; }
   [data-theme="light"] body.over.blink { --bg: #ffd0d0; --fg: #b3151f; }
   [data-theme="safe"] body { --bg: #0b5394; --fg: #fff; }
+  [data-theme="safe"] body.qa { --bg: #fff; --fg: #0b3d91; --chip: rgba(0,0,0,.12); }
   [data-theme="safe"] body.warn { --bg: #f0a30a; --fg: #111; }
   [data-theme="safe"] body.rest { --bg: #4b5563; --fg: #fff; }
   [data-theme="safe"] body.over { --bg: #111; --fg: #fff; }
@@ -87,6 +91,19 @@
     text-align: center; padding-bottom: 1.5vh; font-size: 3.4vh; opacity: .7;
     font-variant-numeric: tabular-nums; min-height: 4vh;
   }
+  /* 質疑まで含めた時間を使い切った：画面いっぱいに「時間切れ」。1.2 秒で1往復の点滅（光過敏に配慮し、これより速くしない） */
+  body.up { --bg: #e00012; --fg: #fff; --chip: transparent; transition: none; }
+  body.up.blink { --bg: #ffe600; --fg: #111; }
+  [data-theme="dark"] body.up { --bg: #000; --fg: #ff3b3b; }
+  [data-theme="dark"] body.up.blink { --bg: #e00012; --fg: #fff; }
+  [data-theme="light"] body.up { --bg: #fff; --fg: #d00010; }
+  [data-theme="light"] body.up.blink { --bg: #e00012; --fg: #fff; }
+  [data-theme="safe"] body.up { --bg: #111; --fg: #ffe600; }
+  [data-theme="safe"] body.up.blink { --bg: #ffe600; --fg: #111; }
+  body.qa:not(.msg) #segment { font-size: min(9vh, 11vw); }
+  body.up #segment { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; font-size: min(34vh, 22vw); line-height: 1; letter-spacing: 0; white-space: nowrap; }
+  body.up:lang(en) #segment { font-size: min(34vh, 18.5vw); } body.up.msg #segment { font-size: min(18vh, 20vw); } body.up #segment .badge { padding: 0; }
+  body.up #clock { flex: none; font-size: min(17vh, 18vw); } body.up :is(#who, #status) { display: none; }
   #ack { display: none; flex: none; align-self: center; margin: .5vh 0 2vh; padding: 1.2vh 9vw; font: inherit; font-size: 4.5vh; font-weight: 700; color: inherit; background: var(--chip, rgba(255,255,255,.18)); border: .4vh solid currentColor; border-radius: 2vh; cursor: pointer; }
   body.msg #ack.on { display: block; } #ack:disabled { border-color: transparent; opacity: .8; }
   #message {
@@ -232,9 +249,10 @@ function render(st) {
 
   // 色分け：緑→黄→赤。講演は予鈴以下で黄、質疑は残り60秒以下で黄（質疑はベルなし・色だけ）。
   const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60;
-  document.body.classList.remove('warn', 'over');
+  const up = TimerCore.timeUp(st); // 全体の時間切れか、時間が来て入った質疑か
+  document.body.classList.remove('warn', 'over'); document.body.classList.toggle('up', up === 'end'); document.body.classList.toggle('qa', st.segment === 'qa' && !rest && up !== 'end');
   document.body.classList.toggle('rest', rest);
-  if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') {
+  if (rest || up === 'end') { /* 色は上で決めた */ } else if (scopeTotal && st.segment === 'talk') {
     if (st.remainingSec <= 0) document.body.classList.add('over'); // 全体表示でも、講演が延びたら赤、予鈴後は黄
     else if (warnSec > 0 && st.remainingSec <= warnSec) document.body.classList.add('warn');
   } else {
@@ -245,7 +263,7 @@ function render(st) {
   const en = st.lang === 'en';
   const hasQa = st.qaSec > 0;
   const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : scopeTotal ? (en ? 'Talk + Q&A ' + (over ? 'over' : 'left') : '講演＋質疑 ' + (over ? '超過' : 'のこり')) : (en ? 'Talk' : '講演'); // 大きい数字が全体の時は、そう書く
-  document.querySelector('#segment .badge').textContent = segLabel;
+  document.querySelector('#segment .badge').textContent = up === 'end' ? (en ? 'TIME UP' : '時間切れ') : segLabel;
 
   showWho(st, en);
 
@@ -260,6 +278,9 @@ function render(st) {
       totalEl.textContent = (en ? 'Total ' : '全体のこり ') + (tot.over ? '+' : '') + tot.body
         + (en ? ' (incl. Q&A)' : '（質疑応答こみ）');
     }
+    totalEl.style.visibility = 'visible';
+  } else if (up === 'qa') { // 話し続けている講演者にも、いまが質疑の時間だと分かるように
+    totalEl.textContent = en ? 'The talk time is over' : '講演時間は終わりました';
     totalEl.style.visibility = 'visible';
   } else {
     totalEl.style.visibility = 'hidden';
@@ -320,7 +341,7 @@ function render(st) {
 
 // 超過時の点滅
 setInterval(() => {
-  if (document.body.classList.contains('over')) {
+  if (document.body.matches('.over, .up')) {
     blinkOn = !blinkOn;
     document.body.classList.toggle('blink', blinkOn);
   } else {

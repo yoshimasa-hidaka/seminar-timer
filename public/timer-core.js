@@ -213,6 +213,15 @@
     state.remainingSec = state.talkSec;
   }
 
+  // 時間が過ぎたことの見せ方：'end'＝質疑まで含めた全体の時間を使い切った（画面いっぱいに「時間切れ」）、
+  // 'qa'＝講演時間が来て質疑に入っている（控えめに知らせる）、''＝それ以外。
+  // 質疑中も talkLeftSec は進み続ける。早めに質疑へ移った時は、後で講演の時刻が来ても何も出さない
+  function timeUp(s) {
+    if (s.kind === 'break' || s.phase === 'idle') return '';
+    if (s.phase === 'running' && totalLeft(s) <= 0) return 'end';
+    return s.segment === 'qa' && s.talkLeftSec <= 0 && s.remainingSec - s.qaSec >= s.talkLeftSec ? 'qa' : '';
+  }
+
   // 届いた情報がどれだけ滞留していたかの推定（ms）。相手の時計は合っていないので、最近いちばん速く届いたものを基準にする
   function clockSync() {
     let cur = Infinity, prev = Infinity, since = null;
@@ -363,5 +372,5 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
+  return { timeUp, MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
 });

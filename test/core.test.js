@@ -264,6 +264,17 @@ test('autoQa: on by default, saved; an old saved "manual" was only the default o
   const old = T.defaultState(); T.applyConfig(old, { autoQa: false }); eq([old.autoQa, old.rev], [true, 2]);
   const now = T.defaultState(); T.applyConfig(now, { autoQa: false, rev: 2 }); eq(now.autoQa, false);
 });
+test('timeUp: quiet when the Q&A begins, loud when the whole time is used up', () => {
+  const s = running({ remainingSec: 1, qaSec: 60, autoQa: true }); eq(T.timeUp(s), '');
+  T.tick(s, T0 + 1000); eq([s.segment, T.timeUp(s)], ['qa', 'qa']);
+  T.tick(s, T0 + 60000); eq(T.timeUp(s), 'qa'); T.tick(s, T0 + 61000); eq(T.timeUp(s), 'end'); T.tick(s, T0 + 200000); eq(T.timeUp(s), 'end');
+  T.applyCommand(s, { action: 'reset' }, T0 + 200000); eq(T.timeUp(s), '');
+  const e = running({ remainingSec: 5, autoQa: true }); T.applyCommand(e, { action: 'segment', to: 'qa' }, T0); T.tick(e, T0 + 8000); eq([e.segment, T.timeUp(e)], ['qa', '']);
+  const m = running({ remainingSec: 1, qaSec: 60 }); T.tick(m, T0 + 3000); eq([m.segment, T.timeUp(m)], ['talk', '']); T.tick(m, T0 + 62000); eq(T.timeUp(m), 'end');
+  const n = running({ remainingSec: 1, qaSec: 0 }); T.tick(n, T0 + 1000); eq(T.timeUp(n), 'end');
+  const b = running({ remainingSec: 1, kind: 'break', qaSec: 0 }); T.tick(b, T0 + 3000); eq(T.timeUp(b), '');
+  eq(T.timeUp({ phase: 'running', segment: 'qa', remainingSec: 10, qaSec: 10 }), ''); // 古い操作側から届いた状態
+});
 test('practice stays on the talk and counts the overtime', () => {
   const s = running({ remainingSec: 1, autoQa: true, stayTalk: true }); T.tick(s, T0 + 5000); eq([s.segment, s.remainingSec], ['talk', -4]);
 });

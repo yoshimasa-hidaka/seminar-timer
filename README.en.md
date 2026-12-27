@@ -103,7 +103,8 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 ### Bells
 - A warning bell can sound a few minutes before the talk ends. You can set two (warning 1 and warning 2, e.g. 5 min and 1 min before); warning 2 is off by default (0 disables it).
 - Two bells at talk end, three bells at Q&A end (the whole session). Overtime, in the talk or the Q&A, blinks red.
-- The color goes green (normal) → amber → red + blink (overtime). It turns amber within the warning time during the talk, and in the last 60 seconds during Q&A (Q&A is color-only, no bell).
+- On moving to the Q&A the screen turns purple, with a large "Q&A" and a small "The talk time is over"; nothing flashes. When the whole time including the Q&A is used up, "TIME UP" fills the screen and flashes red and yellow until you reset. Without a Q&A this happens at the end of the talk.
+- The color goes green (talk) or purple (Q&A) → amber → red + blink (overtime). It turns amber within the warning time during the talk, and in the last 60 seconds during Q&A (Q&A is color-only, no bell).
 - You can ring the manual bells 🔔1 / 🔔2 / 🔔3 anytime, from the control screen (① PC) and the iPad-only app (②).
 
 ### Bell sound (synthesized — no audio files)
