@@ -22,14 +22,22 @@ If the venue has no internet and you still want two devices, you can run a small
 
 1. On your Mac or PC, open the [timer page](https://yoshimasa-hidaka.github.io/seminar-timer/) and choose "With two devices", then "Controlling". A QR code and an eight-character code appear.
 2. Scan the QR code with the camera of the iPad that will face the speaker. On a device without a camera, open the same page, choose "With two devices", then "Showing the speaker", and type the code.
-3. Tap the iPad screen once. Browsers do not allow a page to play sound until it has been tapped.
+3. Tap the iPad screen once. Until then, the iPad cannot play the bells.
 4. On your own device, choose the talk and Q&A times and press "Start". For example, "25+5" means a 25-minute talk followed by 5 minutes of Q&A.
 
-Both devices remember their role and the code, so next time you can press "Same as last time" on each.
+Next time, just press "Same as last time" on both devices.
 
-The two devices communicate through public relay servers. These come with no guarantee, and some venue networks block them. Before the session, connect at the venue and check that your screen shows "📡 1", that "🔔1" rings on the iPad, and that a message appears there. If the devices do not connect, try a phone hotspot or use the iPad on its own.
+### Before the session
 
-The traffic is encrypted, but anyone who knows the code can see the display, so do not leave the code on a screen the audience can see. Keep the controlling page open while the timer is in use.
+The two devices communicate through public relay servers, which are not guaranteed to work everywhere. Connect the devices once at the venue and check three things.
+
+- Your screen shows "📡 1".
+- Pressing "🔔1" on your device rings the bell on the iPad.
+- A message you send appears on the iPad.
+
+If they do not connect, try a phone hotspot or use the iPad on its own.
+
+Keep the controlling page open while the timer is in use. Anyone who knows the code can see the display, so do not leave the code where the audience can see it.
 
 The current version has been tested in Chrome. It has not yet been tested on a physical iPad.
 
