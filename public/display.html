@@ -412,7 +412,7 @@ function setupRemote() {
   $('ovTitle').textContent = en ? 'Enter the code' : '番号を入力';
   $('ovHint').textContent = en ? 'Shown on the controlling device' : '操作する端末に出ている8文字';
   $('codeGo').textContent = en ? 'Show the timer' : '表示する';
-  $('codeBack').textContent = en ? 'Back' : '最初に戻る';
+  $('codeBack').textContent = en ? 'Back to the controls' : '操作画面に戻る';
   $('codeForm').hidden = false;
   try { $('code').value = Link.normalize(localStorage.getItem('seminar-timer-shown')); } catch (_) {} // 前回の番号
   $('audiowarn').style.display = 'none';
