@@ -26,6 +26,7 @@
     font-size: 64px; padding: 10px; border-radius: 12px; margin-bottom: 4px;
     background: #0a7d32; transition: background-color .3s;
   }
+  .clock.qa { background: #5b2a9d; }
   .clock.warn { background: #a87600; }
   .clock.over { background: #b3151f; }
   .sub { text-align: center; color: #9aa; margin-bottom: 4px; min-height: 0; }
@@ -786,7 +787,7 @@ function renderState(st) {
   const bigSec = scopeTotal ? totalRem : st.remainingSec;
   const c = document.getElementById('clock');
   c.textContent = fmt(bigSec);
-  c.classList.remove('warn', 'over');
+  c.classList.remove('warn', 'over'); c.classList.toggle('qa', st.segment === 'qa');
   const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60; // 質疑は残り60秒で黄
   if (st.remainingSec <= 0) c.classList.add('over');
   else if (warnSec > 0 && st.remainingSec <= warnSec) c.classList.add('warn');
