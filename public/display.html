@@ -244,7 +244,7 @@ function render(st) {
 
   const en = st.lang === 'en';
   const hasQa = st.qaSec > 0;
-  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : scopeTotal ? (en ? 'Talk + Q&A left' : '講演＋質疑 のこり') : (en ? 'Talk' : '講演'); // 大きい数字が全体の時は、そう書く
+  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : scopeTotal ? (en ? 'Talk + Q&A ' + (over ? 'over' : 'left') : '講演＋質疑 ' + (over ? '超過' : 'のこり')) : (en ? 'Talk' : '講演'); // 大きい数字が全体の時は、そう書く
   document.querySelector('#segment .badge').textContent = segLabel;
 
   showWho(st, en);
@@ -334,7 +334,7 @@ let lastConnectAt = 0;
 let es = null;
 const sync = TimerCore.clockSync();
 let lateMs = 0; // この情報が途中で滞留していた時間（スリープや通信の停滞）
-function received(st) { if (REMOTE && !document.body.classList.contains('live')) try { localStorage.setItem('seminar-timer-shown', Link.normalize(location.hash)); } catch (_) {}
+function received(st) { if (REMOTE && !document.body.classList.contains('live')) try { const c = Link.normalize(location.hash); if (localStorage.getItem('seminar-timer-link-last') !== c) localStorage.setItem('seminar-timer-shown', c); } catch (_) {} // この端末が操作側なら覚えない
   document.body.classList.add('live'); document.body.classList.toggle('local', LOCAL); lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
 setInterval(() => {
   const now = Date.now();
@@ -407,8 +407,12 @@ if (REMOTE) {
 function setupRemote() {
   document.getElementById('recode').onclick = () => { try { localStorage.removeItem('seminar-timer-shown'); } catch (_) {} history.replaceState(null, '', location.pathname + '?r'); location.reload(); };
   const code = Link.available() ? Link.normalize(location.hash) : '';
-  if (code) { join(code); return; } // QR から来た：いつもの「タップして開始」
   const en = isEn(), $ = (id) => document.getElementById(id);
+  if (code) { // QR か「前回と同じ画面につなぐ」から来た
+    $('ovTitle').textContent = en ? 'Connecting…' : 'つないでいます…';
+    $('ovHint').textContent = en ? 'Waiting for the controlling device. Tap once to enable the bell sound' : '操作する端末を待っています。音を鳴らすために一度タップしてください';
+    join(code); return;
+  }
   $('ovTitle').textContent = en ? 'Enter the code' : '番号を入力';
   $('ovHint').textContent = en ? 'Shown on the controlling device' : '操作する端末に出ている8文字';
   $('codeGo').textContent = en ? 'Show the timer' : '表示する';
@@ -481,7 +485,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { acquireWakeLock(); if (window.Bell) Bell.unlock(); }
 });
 // 画面のどこを触っても：音声を有効化＋スリープ防止を取り直す
-document.addEventListener('pointerdown', () => { unlockAudio(); acquireWakeLock(); });
+for (const ev of ['pointerdown', 'pointerup', 'click']) document.addEventListener(ev, () => { unlockAudio(); acquireWakeLock(); }); // iPad は指を離した時でないと音を許さない
 
 // 音声が一度でも有効になるまで赤バナーで促す（有効化後はラッチして二度と出さない＝誤警告防止）
 const audiowarn = document.getElementById('audiowarn');

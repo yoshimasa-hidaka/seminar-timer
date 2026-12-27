@@ -128,7 +128,7 @@
   body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
   body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
   #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
-  body.settle :is(#panel, #display), body.justEnded #btnPlayPause { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
+  body.settle :is(#panel, #display), body.justEnded :is(#btnPlayPause, #btnScreen) { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
   .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-height: 481px) { body.linked #panel:not(.idle) .msgActive:empty, body.simple #panel:not(.idle) .msgActive:empty { display: block; } } /* 同じく、行の場所を空けておく */
   body.standby.msgOpen :is(#modeRow, .card .preset) { display: none; } /* メッセージを開いても「開始」を隠さない */
@@ -170,7 +170,7 @@
   }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
   #overlay.hidden, #overlay [hidden] { display: none !important; }
-  #btnScreen { background: #2e3238; color: #cfe3ff; font-size: 16px; } #panel.idle #btnPlayPause { flex: 1.8; } body:not(.practice) #goPractice, body.again #btnScreen { display: none; } body.again #goDisplay { background: #1d4f80; border-color: #1d4f80; color: #fff; font-size: 18px; padding: 16px 6px; } #panel:not(.idle) #btnScreen, body.linked #btnScreen, body.practice #btnScreen, body:not(.linked) #screenCard, body:not(.remote) #btnScreenInfo { display: none; }
+  #btnScreen { background: #2e3238; color: #cfe3ff; font-size: 16px; } #panel.idle #btnPlayPause { flex: 1.8; } body:not(.practice) #goPractice, body.again:not(.simple):not(.msgOpen) #btnScreen { display: none; } body.again #goDisplay { background: #1d4f80; border-color: #1d4f80; color: #fff; font-size: 18px; padding: 16px 6px; } #panel:not(.idle) #btnScreen, body.linked #btnScreen, body.practice #btnScreen, body:not(.linked) #screenCard, body:not(.remote) #btnScreenInfo { display: none; }
   @media (max-width: 600px) { #btnScreen { font-size: 14px !important; padding: 14px 2px !important; } #modeRow button { flex-basis: 100%; } }
   #modeRow { margin-top: 8px; flex-wrap: wrap; } #modeRow button { flex: 1; padding: 10px 6px; font-size: 13px; background: transparent; border: 1px solid #353a44; color: #b9c0c8; } body.linked #goDisplay, body.practice #goDisplay, body.simple #modeRow, body:not(.again) #goControl { display: none; }
   #progBar { display: flex; gap: 6px; } #progBar.none { display: none; }
@@ -2120,7 +2120,7 @@ const I18N = {
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
-    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', linkNewSure: 'いまつながっている画面は切れます。番号を新しくしますか？', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
+    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', linkNewSure: 'いまの番号は使えなくなり、つないだ端末はつなぎ直しが必要です。番号を新しくしますか？', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
     itemProgram: '📋 プログラムを取り込む', itemProgramSub: 'Indico や Excel の表から、講演者と時間を順に切り替えます', msgBtn: '💬 メッセージ', timeEdit: '時間を変える', timeDone: '閉じる',
     timeSum: (a, b, w) => `講演 ${a}分${b ? ` ＋ 質疑 ${b}分` : ''}${w.length ? `　予鈴 ${w.join('・')}分前` : '　予鈴なし'}`, breakSum: (a) => `休憩 ${a}分`, screenNone: 'この端末だけに表示', screenWin: '✓ 表示ウィンドウに表示中', more: 'そのほかの設定',
     pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
@@ -2148,7 +2148,7 @@ const I18N = {
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', pitchMax: '+3 半音（卓上ベルの上限）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
     keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
-    running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', talkAll: '講演＋質疑 のこり', qa: '質疑応答', over: '超過',
+    running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', talkAll: '講演＋質疑 のこり', talkAllOver: '講演＋質疑 超過', qa: '質疑応答', over: '超過',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
@@ -2157,7 +2157,7 @@ const I18N = {
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
-    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', linkNewSure: 'The connected screen will be cut off. Get a new code?', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
+    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', linkNewSure: 'The present code stops working, and connected devices must be connected again. Get a new code?', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
     itemProgram: '📋 Import a program', itemProgramSub: 'Step through speakers and times from Indico or a spreadsheet', msgBtn: '💬 Message', timeEdit: 'Change times', timeDone: 'Close',
     timeSum: (a, b, w) => `Talk ${a} min${b ? ` + Q&A ${b} min` : ''}${w.length ? `, warning ${w.join(' and ')} min before the end` : ', no warning'}`, breakSum: (a) => `Break ${a} min`, screenNone: 'Shown on this device only', screenWin: '✓ Shown in the display window', more: 'More settings',
     pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
@@ -2185,7 +2185,7 @@ const I18N = {
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', pitchMax: '+3 semitones (desk bell limit)', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
     keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
-    running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', talkAll: 'Talk + Q&A left', qa: 'Q&A', over: 'OVERTIME',
+    running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', talkAll: 'Talk + Q&A left', talkAllOver: 'Talk + Q&A over', qa: 'Q&A', over: 'OVERTIME',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
     quick: ['5 minutes left', '1 minute left', 'Please wrap up', 'Time is up'],
   },
@@ -2436,7 +2436,7 @@ function render() {
   else if (warnSec > 0 && st.remainingSec <= warnSec) disp.classList.add('warn');
 
   const hasQa = st.qaSec > 0;
-  document.querySelector('#segment .badge').textContent = rest ? d.rest : st.segment === 'qa' ? d.qa : scopeTotal ? d.talkAll : d.talk;
+  document.querySelector('#segment .badge').textContent = rest ? d.rest : st.segment === 'qa' ? d.qa : scopeTotal ? (over ? d.talkAllOver : d.talkAll) : d.talk;
   showWho(st, en);
 
   const totalEl = $('total');
@@ -2495,7 +2495,7 @@ function render() {
   panel.classList.toggle('idle', st.phase === 'idle');
   if (lastRenderPhase && wasIdle !== (st.phase === 'idle')) { document.body.classList.add('settle'); clearTimeout(settling); settling = setTimeout(() => document.body.classList.remove('settle'), 500);
     document.body.classList.toggle('justEnded', st.phase === 'idle');
-    if (st.phase === 'idle') { setTimeout(() => document.body.classList.remove('justEnded'), 1000); } } // ボタンが入れ替わった直後の二度押しで、別のボタンを押させない
+    if (st.phase === 'idle') { msgOpen = false; setTimeout(() => document.body.classList.remove('justEnded'), 1000); } } // ボタンが入れ替わった直後の二度押しで、別のボタンを押させない
   lastRenderPhase = st.phase;
 
   // サマリー値
@@ -2650,7 +2650,7 @@ $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
 $('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { closeOnJoin = !viewers.size; startLink(); showLink(true); };
-$('linkNew').onclick = () => { if (viewers.size && !confirm(t().linkNewSure)) return; stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
+$('linkNew').onclick = () => { if (!confirm(t().linkNewSure)) return; stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
 $('linkBell').onclick = () => { cmd({ action: 'setIpadBell', on: !state.ipadBell }); renderLink(); };
@@ -2921,6 +2921,8 @@ $('progOpen').onclick = () => {
 function closeProgram(force) {
   if (!force && draftDirty && !window.confirm(t().progLost())) return;
   stopIndico(); $('progBox').hidden = true; dropLink(); modal();
+  const w = linkView; linkView = null;
+  if (w && force) applyView(w); else if (w) relink();
 }
 $('progClose').onclick = () => closeProgram();
 // ---- Indico ----
@@ -3043,14 +3045,20 @@ window.addEventListener('hashchange', () => {
   runLink();
 });
 // リンクのプログラムを読み込む。迷う所がなく、別のプログラムを消さない時だけ、確認なしで使う
+// リンクが指定する画面の種類。中身を受け入れた時にだけ変える
+let linkView = null;
+function applyView(w) {
+  if (practice && w.q.get('practice') !== '1') setPractice(false);
+  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') { stopLink(); setPractice(true); } // 練習を会場の画面に流さない
+}
+function relink() { try { if (LINKABLE && !link && sessionStorage.getItem(LINK_KEY)) startLink(); } catch (_) {} }
 async function runLink() {
   const w = wanted;
   if (!w || !$('overlay').classList.contains('hidden') || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
-  if (state.phase !== 'idle' || !linkAllowed(w)) { dropLink(); return; } // 進行中の講演を邪魔しない
-  if (practice && w.q.get('practice') !== '1') setPractice(false);
-  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') { stopLink(); setPractice(true); } // 練習を会場の画面に流さない
-  if (w.times || w.items) { if (w.items) useProgram(w.items); else useTimes(w.q); dropLink(); return; }
+  if (state.phase !== 'idle' || !linkAllowed(w)) { dropLink(); relink(); return; } // 進行中の講演を邪魔しない
+  if (w.times || w.items) { applyView(w); if (w.items) useProgram(w.items); else useTimes(w.q); dropLink(); return; }
+  linkView = w;
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }
   $('indicoUrl').value = w.url;
@@ -3162,7 +3170,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function goFullscreen() { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
 $('btnFs').onclick = goFullscreen;
 for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { entered = true; }, true);
-document.addEventListener('pointerdown', () => { if (window.Bell) Bell.unlock(); acquireWakeLock(); });
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => { if (window.Bell) Bell.unlock(); acquireWakeLock(); }, true); // iPad・iPhone は、指を離した時（pointerup・click）でないと音を許さない
 function enter() {
   entered = true;
   if (window.Bell) Bell.unlock(); // 解錠のみ（確認音は鳴らさない＝接続時に鳴ってうるさいため）
@@ -3187,8 +3195,7 @@ try {
 } catch (_) {}
 loadRun(resumed);
 try {
-  if (!resumed && wanted && wanted.q.get('practice') === '1') stopLink(); // 発表練習を、前につないだ会場の画面へ出さない
-  if (LINKABLE && sessionStorage.getItem(LINK_KEY)) startLink(); // 再読み込み：同じ番号でつなぎ直す
+  if (resumed || !wanted || wanted.q.get('practice') !== '1') relink(); // 再読み込み：同じ番号でつなぎ直す。発表練習のリンクなら、やめた時だけ（練習を会場の画面へ出さない）
 } catch (_) {}
 loadProgram();
 if (resumed) { // 進行中に再読み込みした：一度触れると戻る（音の解錠に必要）

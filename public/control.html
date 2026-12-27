@@ -580,7 +580,7 @@ document.getElementById('btnMacBell').onclick = () => {
   b.classList.toggle('on', macBell);
 };
 // どの操作でも一度オーディオを解錠（自動再生制限の回避）
-document.addEventListener('pointerdown', () => { if (macBell && window.Bell) Bell.unlock(); });
+for (const ev of ['pointerdown', 'pointerup', 'click']) document.addEventListener(ev, () => { if (macBell && window.Bell) Bell.unlock(); }); // iPad は指を離した時でないと音を許さない
 
 // 音量スライダー：ドラッグ中はローカル即反映、離したらサーバ保存＋その音量で試聴
 const volSlider = document.getElementById('volSlider');
