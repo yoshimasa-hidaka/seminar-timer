@@ -15,7 +15,7 @@
 
   // 既定状態（server.js / solo.html 共通の素の状態。bellEvent/lanIp/port 等の環境固有は呼び出し側が付ける）
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
-  const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'clearbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
   const THEMES = ['color', 'dark', 'light', 'safe']; // 画面の配色：標準・暗い・明るい・色覚に配慮
 
