@@ -128,7 +128,7 @@
   body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
   body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
   #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
-  body.settle :is(#panel, #display), body.justEnded #panel { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
+  body.settle :is(#panel, #display), body.justEnded #panel, body.picked :is(#choose, #panel, #display, #linkBox) { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
   .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-height: 481px) { body.linked #panel:not(.idle) .msgActive:empty, body.simple #panel:not(.idle) .msgActive:empty { display: block; } } /* 同じく、行の場所を空けておく */
   body.standby.msgOpen :is(#modeRow, .card .preset) { display: none; } body.standby.msgOpen :is(#timeCard, #screenCard) { display: none; } /* メッセージを開いても「開始」を隠さない */
@@ -472,7 +472,7 @@
 
   // 既定状態（server.js / solo.html 共通の素の状態。bellEvent/lanIp/port 等の環境固有は呼び出し側が付ける）
   // 音色の許可リスト（bell.js の ORDER と同じ並び。server.js と solo.html の設定復元が参照する）
-  const SOUNDS = ['deskbell', 'deskbell2', 'deskbell3', 'clearbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const SOUNDS = ['clearbell', 'deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
 
   const THEMES = ['color', 'dark', 'light', 'safe']; // 画面の配色：標準・暗い・明るい・色覚に配慮
 
@@ -502,7 +502,7 @@
       quick: null,          // 定型メッセージ（null＝言語ごとの既定）
       lang: 'ja',           // 'ja' | 'en'
       clockScope: 'phase',  // 'phase' | 'total'（全体=質疑込み）
-      bellSound: 'deskbell', // SOUNDS のいずれか（bell.js の ORDER と一致）
+      bellSound: 'clearbell', // SOUNDS のいずれか（bell.js の ORDER と一致）
       ipadBell: true,       // iPad でベルを鳴らすか
       theme: 'color',       // THEMES のいずれか
       volume: 0.9,          // 0–1
@@ -981,7 +981,7 @@
   const rendered = {}; // 音色 → { key, buf }。高さの設定が変わった時だけ作り直す
   const BELL_PITCH_MAX = 1.19; // 主な響きが 8〜11 kHz にあるので、+3 半音より上げると聞こえなくなる
   function bellBuffer(ctx, name) {
-    const rate = Math.min(pitch, BELL_PITCH_MAX), key = ctx.sampleRate + '/' + rate, old = rendered[name];
+    const rate = /^deskbell/.test(name) ? Math.min(pitch, BELL_PITCH_MAX) : pitch, key = ctx.sampleRate + '/' + rate, old = rendered[name];
     if (old && old.key === key) return old.buf;
     const data = renderBell(BELLS[name], ctx.sampleRate, rate), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
     buf.getChannelData(0).set(data);
@@ -1091,7 +1091,7 @@
     deskbell: deskBell('deskbell'), deskbell2: deskBell('deskbell2'), deskbell3: deskBell('deskbell3'), clearbell: deskBell('clearbell', 0.5, 0.8), timer: voiceTimer, alarm: voiceAlarm, school: voiceSchool, doorbell: voiceDoorbell, chime: voiceChime,
     bell: voiceBell, gong: voiceGong, marimba: voiceMarimba, beep: voiceBeep, buzzer: voiceBuzzer,
   };
-  const ORDER = ['deskbell', 'deskbell2', 'deskbell3', 'clearbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const ORDER = ['clearbell', 'deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
   const LABELS = {
     deskbell: { ja: '卓上ベル1', en: 'Desk bell 1' },
     deskbell2: { ja: '卓上ベル2', en: 'Desk bell 2' },
@@ -1108,7 +1108,7 @@
     beep:     { ja: 'ビープ', en: 'Beep' },
     buzzer:   { ja: 'ブザー', en: 'Buzzer' },
   };
-  const DEFAULT = 'deskbell'; // 研究会で最も標準的な合図（呼び鈴）
+  const DEFAULT = 'clearbell'; // 研究会で最も標準的な合図（呼び鈴）
 
   const N = { G4: 392.0, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0 };
   const SEQ = {
@@ -2714,7 +2714,7 @@ $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
-$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { if (mode === 'one') setMode('two'); closeOnJoin = !viewers.size; startLink(); showLink(true); };
+$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { if (mode !== 'two') setMode('two'); closeOnJoin = !viewers.size; startLink(); showLink(true); };
 $('linkNew').onclick = () => { if (!confirm(t().linkNewSure)) return; stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
@@ -2904,7 +2904,11 @@ let shownBefore = ''; try { shownBefore = Link.normalize(localStorage.getItem('s
 // ---- 使い方：この1台で（one）／2台で（two）／リンクなどで来て聞いていない（any） ----
 const SS_MODE = 'seminar-timer-mode', LS_MODE = 'seminar-timer-mode-last';
 let mode = '', chRole = false;
+// 選んだ直後の二度押しで、次に出たボタンまで押させない
+let picking = 0;
+function picked() { document.body.classList.add('picked'); clearTimeout(picking); picking = setTimeout(() => document.body.classList.remove('picked'), 600); }
 function setMode(m) {
+  if (!$('choose').hidden) picked();
   mode = m; try { sessionStorage.setItem(SS_MODE, m); if (m !== 'any') localStorage.setItem(LS_MODE, m); } catch (_) {}
   $('choose').hidden = true; document.body.classList.toggle('one', mode === 'one'); modal();
 }
@@ -2912,7 +2916,7 @@ function showChoose() { chRole = false; showMore(false); $('choose').hidden = fa
 function renderChoose() {
   document.body.classList.toggle('one', mode === 'one');
   if ($('choose').hidden) return;
-  const d = t(); let last = ''; try { last = shownBefore ? 'show' : localStorage.getItem(LS_MODE) || ''; } catch (_) {}
+  const d = t(); let last = ''; try { last = localStorage.getItem(LS_MODE) || (shownBefore ? 'show' : ''); } catch (_) {}
   $('chHead').textContent = chRole ? d.chRole : d.chTitle; $('chFirst').hidden = chRole; $('chSecond').hidden = !chRole;
   $('chAgain').hidden = last !== 'show' && last !== 'two'; $('chAgain').className = 'last';
   $('chAgainSub').textContent = last === 'show' ? d.chAgainShow : d.chAgainControl;
@@ -2921,15 +2925,17 @@ function renderChoose() {
 }
 function control() { setMode('two'); $('btnScreen').onclick(); }
 function display(code) {
-  try { localStorage.setItem('seminar-timer-lang', lang); sessionStorage.removeItem(SS_MODE); } catch (_) {}
+  try { localStorage.setItem('seminar-timer-lang', lang); sessionStorage.removeItem(SS_MODE); localStorage.setItem(LS_MODE, 'show'); } catch (_) {}
   stopLink(); location.href = 'display.html?r' + (code ? '#' + code : '');
 }
-$('chOne').onclick = () => { stopLink(); setMode('one'); };
-$('chTwo').onclick = () => { chRole = true; renderChoose(); };
-$('chBack').onclick = () => { chRole = false; renderChoose(); };
+$('chOne').onclick = () => { stopLink(); if (simple) setSimple(false); setMode('one'); }; // 講演者も見る画面なので、座長用のままにしない
+$('chTwo').onclick = () => { chRole = true; renderChoose(); picked(); };
+$('chBack').onclick = () => { chRole = false; renderChoose(); picked(); };
 $('chControl').onclick = control;
 $('chShow').onclick = () => display('');
-$('chAgain').onclick = () => { if (shownBefore) display(shownBefore); else control(); };
+$('chAgain').onclick = () => { let last = ''; try { last = localStorage.getItem(LS_MODE); } catch (_) {} if (last === 'show' || (!last && shownBefore)) display(shownBefore); else control(); };
+// 表示画面から「戻る」で帰ってきた：覚えた番号などが古いままなので、開き直す
+window.addEventListener('pageshow', (e) => { try { if (e.persisted && !sessionStorage.getItem(SS_MODE)) location.reload(); } catch (_) {} });
 $('chLang').onclick = () => setLang(lang === 'en' ? 'ja' : 'en');
 $('itemMode').onclick = showChoose;
 $('itemLink').onclick = () => { showMore(false); $('btnScreen').onclick(); };

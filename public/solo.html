@@ -125,7 +125,7 @@
   body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
   body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
   #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
-  body.settle :is(#panel, #display), body.justEnded #panel { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
+  body.settle :is(#panel, #display), body.justEnded #panel, body.picked :is(#choose, #panel, #display, #linkBox) { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
   .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-height: 481px) { body.linked #panel:not(.idle) .msgActive:empty, body.simple #panel:not(.idle) .msgActive:empty { display: block; } } /* 同じく、行の場所を空けておく */
   body.standby.msgOpen :is(#modeRow, .card .preset) { display: none; } body.standby.msgOpen :is(#timeCard, #screenCard) { display: none; } /* メッセージを開いても「開始」を隠さない */
@@ -993,7 +993,7 @@ $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
-$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { if (mode === 'one') setMode('two'); closeOnJoin = !viewers.size; startLink(); showLink(true); };
+$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { if (mode !== 'two') setMode('two'); closeOnJoin = !viewers.size; startLink(); showLink(true); };
 $('linkNew').onclick = () => { if (!confirm(t().linkNewSure)) return; stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
@@ -1183,7 +1183,11 @@ let shownBefore = ''; try { shownBefore = Link.normalize(localStorage.getItem('s
 // ---- 使い方：この1台で（one）／2台で（two）／リンクなどで来て聞いていない（any） ----
 const SS_MODE = 'seminar-timer-mode', LS_MODE = 'seminar-timer-mode-last';
 let mode = '', chRole = false;
+// 選んだ直後の二度押しで、次に出たボタンまで押させない
+let picking = 0;
+function picked() { document.body.classList.add('picked'); clearTimeout(picking); picking = setTimeout(() => document.body.classList.remove('picked'), 600); }
 function setMode(m) {
+  if (!$('choose').hidden) picked();
   mode = m; try { sessionStorage.setItem(SS_MODE, m); if (m !== 'any') localStorage.setItem(LS_MODE, m); } catch (_) {}
   $('choose').hidden = true; document.body.classList.toggle('one', mode === 'one'); modal();
 }
@@ -1191,7 +1195,7 @@ function showChoose() { chRole = false; showMore(false); $('choose').hidden = fa
 function renderChoose() {
   document.body.classList.toggle('one', mode === 'one');
   if ($('choose').hidden) return;
-  const d = t(); let last = ''; try { last = shownBefore ? 'show' : localStorage.getItem(LS_MODE) || ''; } catch (_) {}
+  const d = t(); let last = ''; try { last = localStorage.getItem(LS_MODE) || (shownBefore ? 'show' : ''); } catch (_) {}
   $('chHead').textContent = chRole ? d.chRole : d.chTitle; $('chFirst').hidden = chRole; $('chSecond').hidden = !chRole;
   $('chAgain').hidden = last !== 'show' && last !== 'two'; $('chAgain').className = 'last';
   $('chAgainSub').textContent = last === 'show' ? d.chAgainShow : d.chAgainControl;
@@ -1200,15 +1204,17 @@ function renderChoose() {
 }
 function control() { setMode('two'); $('btnScreen').onclick(); }
 function display(code) {
-  try { localStorage.setItem('seminar-timer-lang', lang); sessionStorage.removeItem(SS_MODE); } catch (_) {}
+  try { localStorage.setItem('seminar-timer-lang', lang); sessionStorage.removeItem(SS_MODE); localStorage.setItem(LS_MODE, 'show'); } catch (_) {}
   stopLink(); location.href = 'display.html?r' + (code ? '#' + code : '');
 }
-$('chOne').onclick = () => { stopLink(); setMode('one'); };
-$('chTwo').onclick = () => { chRole = true; renderChoose(); };
-$('chBack').onclick = () => { chRole = false; renderChoose(); };
+$('chOne').onclick = () => { stopLink(); if (simple) setSimple(false); setMode('one'); }; // 講演者も見る画面なので、座長用のままにしない
+$('chTwo').onclick = () => { chRole = true; renderChoose(); picked(); };
+$('chBack').onclick = () => { chRole = false; renderChoose(); picked(); };
 $('chControl').onclick = control;
 $('chShow').onclick = () => display('');
-$('chAgain').onclick = () => { if (shownBefore) display(shownBefore); else control(); };
+$('chAgain').onclick = () => { let last = ''; try { last = localStorage.getItem(LS_MODE); } catch (_) {} if (last === 'show' || (!last && shownBefore)) display(shownBefore); else control(); };
+// 表示画面から「戻る」で帰ってきた：覚えた番号などが古いままなので、開き直す
+window.addEventListener('pageshow', (e) => { try { if (e.persisted && !sessionStorage.getItem(SS_MODE)) location.reload(); } catch (_) {} });
 $('chLang').onclick = () => setLang(lang === 'en' ? 'ja' : 'en');
 $('itemMode').onclick = showChoose;
 $('itemLink').onclick = () => { showMore(false); $('btnScreen').onclick(); };

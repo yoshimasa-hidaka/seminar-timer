@@ -156,7 +156,7 @@
   const rendered = {}; // 音色 → { key, buf }。高さの設定が変わった時だけ作り直す
   const BELL_PITCH_MAX = 1.19; // 主な響きが 8〜11 kHz にあるので、+3 半音より上げると聞こえなくなる
   function bellBuffer(ctx, name) {
-    const rate = Math.min(pitch, BELL_PITCH_MAX), key = ctx.sampleRate + '/' + rate, old = rendered[name];
+    const rate = /^deskbell/.test(name) ? Math.min(pitch, BELL_PITCH_MAX) : pitch, key = ctx.sampleRate + '/' + rate, old = rendered[name];
     if (old && old.key === key) return old.buf;
     const data = renderBell(BELLS[name], ctx.sampleRate, rate), buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
     buf.getChannelData(0).set(data);
@@ -266,7 +266,7 @@
     deskbell: deskBell('deskbell'), deskbell2: deskBell('deskbell2'), deskbell3: deskBell('deskbell3'), clearbell: deskBell('clearbell', 0.5, 0.8), timer: voiceTimer, alarm: voiceAlarm, school: voiceSchool, doorbell: voiceDoorbell, chime: voiceChime,
     bell: voiceBell, gong: voiceGong, marimba: voiceMarimba, beep: voiceBeep, buzzer: voiceBuzzer,
   };
-  const ORDER = ['deskbell', 'deskbell2', 'deskbell3', 'clearbell', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
+  const ORDER = ['clearbell', 'deskbell', 'deskbell2', 'deskbell3', 'timer', 'alarm', 'school', 'doorbell', 'chime', 'bell', 'gong', 'marimba', 'beep', 'buzzer'];
   const LABELS = {
     deskbell: { ja: '卓上ベル1', en: 'Desk bell 1' },
     deskbell2: { ja: '卓上ベル2', en: 'Desk bell 2' },
@@ -283,7 +283,7 @@
     beep:     { ja: 'ビープ', en: 'Beep' },
     buzzer:   { ja: 'ブザー', en: 'Buzzer' },
   };
-  const DEFAULT = 'deskbell'; // 研究会で最も標準的な合図（呼び鈴）
+  const DEFAULT = 'clearbell'; // 研究会で最も標準的な合図（呼び鈴）
 
   const N = { G4: 392.0, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0 };
   const SEQ = {
