@@ -1,7 +1,7 @@
 {
   "name": "研究会 講演タイマー",
   "short_name": "講演タイマー",
-  "description": "研究会・セミナーの講演時間タイマー（iPad 単体・オフライン）",
+  "description": "研究会・セミナーの講演時間タイマー",
   "start_url": "solo.html",
   "scope": "./",
   "display": "standalone",
