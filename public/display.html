@@ -22,7 +22,9 @@
     display: flex; flex-direction: column;
     height: 100vh; height: 100dvh; padding-top: var(--msg, 0); padding-bottom: var(--net, 0);
   }
-  body.msg #segment, body.msg #endtime { display: none; }
+  /* 状態が届いたら、タップする前から時計を見せる（音にはタップが要る） */
+  body.live #overlay { background: transparent; justify-content: flex-end; gap: 0; padding-bottom: 3vh; } body.live #overlay :is(#ovTitle, #ovHint) { background: rgba(0,0,0,.72); color: #fff; opacity: 1; padding: 1vh 4vw; } body.live #overlay #ovTitle { font-size: 4.5vh; } body.live:not(.local) #overlay :is(#ovTitle, #ovHint) { display: none; } /* 赤い「タップで音声をON」が案内する */
+  body.msg #endtime { display: none; } body.msg #segment { font-size: 4vh; padding-top: .5vh; } /* メッセージ中も、講演か質疑かは見せる */
   body.warn { --bg: #a87600; }
   body.rest { --bg: #1d4f80; }
   body.over { --bg: #b3151f; }
@@ -55,7 +57,7 @@
   }
   #segment {
     text-align: center; padding-top: 1vh;
-    font-size: 6vh; font-weight: 800; letter-spacing: .04em;
+    font-size: min(6vh, 8vw); font-weight: 800; letter-spacing: .04em;
   }
   #segment .badge {
     display: inline-block; padding: .2em .8em; border-radius: 999px;
@@ -197,9 +199,10 @@ function showWho(st, en) {
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
-  el.style.fontSize = '';
+  el.style.fontSize = el.style.maxHeight = '';
   const max = innerHeight * 0.4;
   for (let px = parseFloat(getComputedStyle(el).fontSize); px > 12 && el.offsetHeight > max; px *= 0.9) el.style.fontSize = px + 'px';
+  if (el.offsetHeight > max) el.style.maxHeight = max + 'px'; // 長くても、時計の場所は残す
   document.body.classList.toggle('msg', on);
   document.body.style.setProperty('--msg', on ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px');
 }
@@ -228,7 +231,7 @@ function render(st) {
   clock.classList.toggle('long', body.length > 5);
 
   // 色分け：緑→黄→赤。講演は予鈴以下で黄、質疑は残り60秒以下で黄（質疑はベルなし・色だけ）。
-  const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60;
+  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60;
   document.body.classList.remove('warn', 'over');
   document.body.classList.toggle('rest', rest);
   if (rest) { /* 色は変えない */ } else if (scopeTotal && st.segment === 'talk') {
@@ -241,8 +244,7 @@ function render(st) {
 
   const en = st.lang === 'en';
   const hasQa = st.qaSec > 0;
-  // バッジはフェーズ名のみ（範囲は下の「全体のこり…（質疑応答こみ）」で伝わる）
-  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : (en ? 'Talk' : '講演');
+  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : scopeTotal ? (en ? 'Talk + Q&A ' + (over ? 'over' : 'left') : '講演＋質疑 ' + (over ? '超過' : 'のこり')) : (en ? 'Talk' : '講演'); // 大きい数字が全体の時は、そう書く
   document.querySelector('#segment .badge').textContent = segLabel;
 
   showWho(st, en);
@@ -332,7 +334,8 @@ let lastConnectAt = 0;
 let es = null;
 const sync = TimerCore.clockSync();
 let lateMs = 0; // この情報が途中で滞留していた時間（スリープや通信の停滞）
-function received(st) { lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
+function received(st) { if (REMOTE && !document.body.classList.contains('live')) try { const c = Link.normalize(location.hash); if (localStorage.getItem('seminar-timer-link-last') !== c) localStorage.setItem('seminar-timer-shown', c); } catch (_) {} // この端末が操作側なら覚えない
+  document.body.classList.add('live'); document.body.classList.toggle('local', LOCAL); lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
 setInterval(() => {
   const now = Date.now();
   if (now - lastMsgAt < (REMOTE ? 10000 : 5000) || (REMOTE && !link)) return;
@@ -346,8 +349,8 @@ setInterval(() => {
     ? (en ? '⚠ No update from the control window — this time is not current' : '⚠ 操作ウィンドウから更新がありません（この時間は止まっています）')
     : (en ? '⚠ Connection lost — this time is not current. Reconnecting…' : '⚠ 接続が切れました（この時間は止まっています）再接続中…');
   const again = document.getElementById('recode'); // 番号の打ち間違い：入れ直せるようにする
-  again.hidden = !REMOTE || !!lastSt;
-  again.textContent = en ? 'Re-enter the code' : '番号を入れ直す';
+  again.hidden = !REMOTE;
+  again.textContent = en ? 'Enter another code' : '番号を入れ直す';
   w.style.display = 'block';
   if (!LOCAL && !REMOTE && now - lastConnectAt > 5000) connect();
 }, 1000);
@@ -367,7 +370,9 @@ if (!LOCAL && !REMOTE) {
   ping(); setInterval(ping, 3000);
 }
 
-function isEn() { return lastSt ? lastSt.lang === 'en' : !/^ja/.test(navigator.language); }
+let chosenLang = ''; // 操作の画面で選んだ言語（つながるまでの案内に使う）
+try { chosenLang = (REMOTE && localStorage.getItem('seminar-timer-lang')) || ''; } catch (_) {}
+function isEn() { return lastSt ? lastSt.lang === 'en' : chosenLang ? chosenLang === 'en' : !/^ja/.test(navigator.language); }
 
 // ---- 別の端末から操作するモード ----
 // 再読み込みしても同じ1台と数えてもらうための印
@@ -377,6 +382,7 @@ function join(code) {
   if (link) return;
   linkCode = code;
   lastMsgAt = Date.now();
+  document.getElementById('status').textContent = isEn() ? 'Connecting… waiting for the controlling device' : 'つないでいます…（操作する端末を待っています）';
   link = Link.open(code, 'display', {
     onstatus: (n, up) => { if (up) link.postMessage({ type: 'hello', id: viewerId }); },
     onmessage: (m) => {
@@ -399,15 +405,20 @@ if (REMOTE) {
   window.addEventListener('hashchange', () => location.reload());
 }
 function setupRemote() {
-  document.getElementById('recode').onclick = () => { history.replaceState(null, '', location.pathname + '?r'); location.reload(); };
+  document.getElementById('recode').onclick = () => { try { localStorage.removeItem('seminar-timer-shown'); } catch (_) {} history.replaceState(null, '', location.pathname + '?r'); location.reload(); };
   const code = Link.available() ? Link.normalize(location.hash) : '';
-  if (code) { join(code); return; } // QR から来た：いつもの「タップして開始」
   const en = isEn(), $ = (id) => document.getElementById(id);
+  if (code) { // QR か「前回と同じ画面につなぐ」から来た
+    $('ovTitle').textContent = en ? 'Connecting…' : 'つないでいます…';
+    $('ovHint').textContent = en ? 'Waiting for the controlling device. Tap once to enable the bell sound' : '操作する端末を待っています。音を鳴らすために一度タップしてください';
+    join(code); return;
+  }
   $('ovTitle').textContent = en ? 'Enter the code' : '番号を入力';
-  $('ovHint').textContent = en ? 'Shown on the controlling device' : '「操作する」を選んだ端末に出ている8文字';
+  $('ovHint').textContent = en ? 'Shown on the controlling device' : '操作する端末に出ている8文字';
   $('codeGo').textContent = en ? 'Show the timer' : '表示する';
-  $('codeBack').textContent = en ? 'Back' : '最初に戻る';
+  $('codeBack').textContent = en ? 'Back to the controls' : '操作画面に戻る';
   $('codeForm').hidden = false;
+  try { $('code').value = Link.normalize(localStorage.getItem('seminar-timer-shown')); } catch (_) {} // 前回の番号
   $('audiowarn').style.display = 'none';
   if (!Link.available()) $('codeErr').textContent = en ? 'Not available here. Open the public (https) page' : 'このページでは使えません。公開ページ（https）を開いてください';
   $('codeForm').onsubmit = (e) => {
@@ -431,6 +442,7 @@ function connect() {
       if (m.type !== 'state' || !m.state) return;
       if (localSource !== m.from && localSource !== null && Date.now() - lastMsgAt < 4000) return;
       localSource = m.from;
+      localBc.postMessage({ type: 'here', to: m.from });
       received(m.state);
     };
     localBc.postMessage({ type: 'hello' }); // 操作側に現在の状態を要求
@@ -473,7 +485,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { acquireWakeLock(); if (window.Bell) Bell.unlock(); }
 });
 // 画面のどこを触っても：音声を有効化＋スリープ防止を取り直す
-document.addEventListener('pointerdown', () => { unlockAudio(); acquireWakeLock(); });
+for (const ev of ['pointerdown', 'pointerup', 'click']) document.addEventListener(ev, () => { unlockAudio(); acquireWakeLock(); }); // iPad は指を離した時でないと音を許さない
 
 // 音声が一度でも有効になるまで赤バナーで促す（有効化後はラッチして二度と出さない＝誤警告防止）
 const audiowarn = document.getElementById('audiowarn');

@@ -580,7 +580,7 @@ document.getElementById('btnMacBell').onclick = () => {
   b.classList.toggle('on', macBell);
 };
 // どの操作でも一度オーディオを解錠（自動再生制限の回避）
-document.addEventListener('pointerdown', () => { if (macBell && window.Bell) Bell.unlock(); });
+for (const ev of ['pointerdown', 'pointerup', 'click']) document.addEventListener(ev, () => { if (macBell && window.Bell) Bell.unlock(); }); // iPad は指を離した時でないと音を許さない
 
 // 音量スライダー：ドラッグ中はローカル即反映、離したらサーバ保存＋その音量で試聴
 const volSlider = document.getElementById('volSlider');
@@ -794,7 +794,7 @@ function renderState(st) {
   const c = document.getElementById('clock');
   c.textContent = fmt(bigSec);
   c.classList.remove('warn', 'over');
-  const warnSec = st.segment === 'talk' ? Math.max(st.talkWarnSec || 0, st.talkWarn2Sec || 0) : 60; // 質疑は残り60秒で黄
+  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60; // 質疑は残り60秒で黄
   if (st.remainingSec <= 0) c.classList.add('over');
   else if (warnSec > 0 && st.remainingSec <= warnSec) c.classList.add('warn');
 

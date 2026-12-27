@@ -316,6 +316,9 @@ test('messages: cleared after the chosen time, also in standby; seen by the spea
   T.tick(s, T0 + 9e6 + 30000); eq([s.message, s.msgAck], ['', false]);
   c({ action: 'message', text: 'c' }, T0 + 1e7); T.tick(s, T0); eq(s.message, 'c'); T.tick(s, T0 + 30000); eq(s.message, '');
 });
+test('a message for the talk does not stay into the Q&A', () => {
+  const s = running({ message: 'x' }); T.applyCommand(s, { action: 'segment', to: 'qa' }, T0); eq([s.segment, s.message], ['qa', '']);
+});
 test('quick messages: cleaned, limited, empty means the defaults', () => {
   const s = T.defaultState(), q = (list) => { T.applyCommand(s, { action: 'setQuick', list }, T0); return s.quick; };
   eq(q([' a ', '', 5, 'b'.repeat(300)]), ['a', 'b'.repeat(80)]); eq(q(Array(50).fill('x')).length, 12); eq(q(['', ' ']), null); eq(q('x'), null);
@@ -336,6 +339,21 @@ test('info: names can be corrected while the clock runs', () => {
   T.applyCommand(s, { action: 'start' }, T0);
   T.applyCommand(s, { action: 'info', speaker: '佐藤', title: 'x' }, T0 + 5000);
   eq([s.kind, s.speaker, s.title, s.remainingSec, s.phase], ['break', '佐藤', 'x', 595, 'running']);
+});
+test('bells skipped by a long sleep stay skipped after pause and resume', () => {
+  const s = T.defaultState(); T.applyCommand(s, { action: 'set', talkMin: 1, qaMin: 2, talkWarnMin: 0, talkWarn2Min: 0 }, 0);
+  T.applyCommand(s, { action: 'start' }, 0);
+  assert.deepStrictEqual(T.tick(s, 121000), []);
+  T.applyCommand(s, { action: 'pause' }, 123000);
+  assert.deepStrictEqual(T.applyCommand(s, { action: 'start' }, 125000).bells, []);
+  assert.deepStrictEqual(T.tick(s, 185000), ['final']); // これから来るベルは鳴る
+});
+test('a timed message keeps its age and acknowledgment across a restart', () => {
+  const s = T.defaultState(); s.msgSec = 15;
+  T.applyCommand(s, { action: 'start' }, 0); T.applyCommand(s, { action: 'message', text: 'x' }, 1000); T.applyCommand(s, { action: 'ack', id: 1000 }, 2000);
+  const r = T.defaultState(); r.msgSec = 15;
+  assert.ok(T.restoreSession(r, T.saveSession(s, 9000), 9000)); assert.strictEqual(r.msgAck, true);
+  T.tick(r, 15900); assert.strictEqual(r.message, 'x'); T.tick(r, 16000); assert.strictEqual(r.message, '');
 });
 console.log(failed ? `${failed} failed` : 'core OK');
 process.exit(failed ? 1 : 0);

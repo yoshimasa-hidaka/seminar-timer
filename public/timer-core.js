@@ -51,7 +51,7 @@
       volume: 0.9,          // 0–1
       pitch: 1.0,           // 周波数倍率
       bellGap: 1.0,         // 2鈴・3鈴の間隔の倍率（0.5–3）
-      presets: [[10, 5, 3, 0], [15, 5, 3, 0], [25, 5, 5, 0], [30, 10, 5, 0], [45, 15, 5, 0]],
+      presets: [[10, 5, 3, 0], [15, 5, 3, 0], [20, 5, 5, 0], [25, 5, 5, 0], [30, 10, 5, 0], [45, 15, 5, 0]],
     };
   }
 
@@ -113,6 +113,7 @@
   function enterQa(state) {
     state.talkLeftSec = state.remainingSec;
     state.segment = 'qa';
+    say(state, ''); // 講演中の「あと5分です」を、質疑に持ち越さない
     const undo = state.qaUndo;
     const away = undo ? undo.talk - state.talkLeftSec : -1; // 講演に戻していた秒数
     const undone = away >= 0 && away <= 30;
@@ -136,7 +137,8 @@
     state.tickAt += d * 1000;
     if (state.segment === 'qa') state.talkLeftSec -= d; // 「講演に戻す」に備えて講演側も進める
     const bells = advance(state, d);
-    return d > LATE_BELL_SEC ? [] : emit(state, bells);
+    const rung = emit(state, bells); // 鳴らさない時も、知らせたことにする（一時停止→再開で今さら鳴るのを防ぐ）
+    return d > LATE_BELL_SEC ? [] : rung;
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
@@ -148,7 +150,7 @@
   const DURATIONS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
   function saveSession(state, now = Date.now()) {
     const out = { savedAt: now };
-    for (const k of ['kind', 'speaker', 'title', 'phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'tickAt', ...DURATIONS]) out[k] = state[k];
+    for (const k of ['kind', 'speaker', 'title', 'phase', 'segment', 'remainingSec', 'talkLeftSec', 'qaUndo', 'talkEndRung', 'finalRung', 'message', 'msgAt', 'msgAck', 'tickAt', ...DURATIONS]) out[k] = state[k];
     return out;
   }
   function restoreSession(state, s, now = Date.now()) {
@@ -164,6 +166,8 @@
     state.talkEndRung = !!s.talkEndRung;
     state.finalRung = !!s.finalRung;
     say(state, s.message, now);
+    if (Number.isInteger(s.msgAt) && s.msgAt <= now) state.msgAt = s.msgAt; // 自動で消えるまでの時間も続きから
+    state.msgAck = !!s.msgAck;
     setInfo(state, s);
     return true;
   }
