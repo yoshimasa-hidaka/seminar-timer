@@ -349,6 +349,7 @@
   <div id="more" hidden><div>
     <div class="pbHead"><h1 data-i18n="moreH"></h1><button id="moreClose" class="muted" data-i18n="linkClose"></button></div>
     <div class="toggle row" style="margin-top:4px;gap:0"><button id="langJa" class="active">日本語</button><button id="langEn">English</button></div>
+    <button class="item" id="itemQa"></button>
     <button class="item" id="itemProgram"><span data-i18n="itemProgram"></span><small data-i18n="itemProgramSub"></small></button>
     <button class="item" id="btnPractice"></button>
     <button class="item" id="btnSimple"></button>
@@ -494,7 +495,9 @@
       finalRung: false,     // 全体終了のベルを実際に鳴らしたか
       fracMs: 0,            // 一時停止した時の、1秒に満たない経過分
       tickAt: 0,            // どの時刻（ms）まで時計を進めたか
-      autoQa: false,        // 講演終了で自動的に質疑へ移るか（false＝超過を数えて手動で移る）
+      autoQa: true,         // 講演時間が来たら自動で質疑へ移る（false＝超過を数えて手動で移る）
+      stayTalk: false,      // 発表練習：autoQa でも移らず、超過を数える（保存しない）
+      rev: 2,               // 保存した設定の版。2 で autoQa の標準が「自動」になった
       message: '',
       msgAt: 0,             // メッセージを出した時刻（ms）。「了解」がどのメッセージへのものかの目印も兼ねる
       msgAck: false,        // 表示側で「了解」が押されたか
@@ -542,7 +545,7 @@
       if (after > 0 && [state.talkWarnSec, state.talkWarn2Sec].some((w) => w > 0 && crossed(w))) bells.push('warn');
       if (state.qaSec > 0 && crossed(0)) {
         bells.push('talkEnd');
-        if (state.autoQa && state.phase === 'running') undone = enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
+        if (state.autoQa && !state.stayTalk && state.phase === 'running') undone = enterQa(state); // 手動の設定なら、講演のまま超過を数え、「質疑応答へ」で移る
       }
       if (crossed(-state.qaSec)) bells.push('final'); // 質疑の時間まで使い切った（質疑なしなら講演終了）
     }
@@ -599,7 +602,7 @@
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme', 'msgSec', 'quick'];
+  const CONFIG_KEYS = ['rev', 'talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme', 'msgSec', 'quick'];
   const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme', 'setMsgSec', 'setQuick']);
 
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
@@ -658,7 +661,8 @@
     for (const k of DURATIONS) { num(k, k === 'talkSec' ? 1 : 0, MAX_SEC); state[k] = Math.round(state[k]); }
     num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3); num('msgSec', 0, 600);
     if (c.quick) state.quick = normalizeQuick(c.quick);
-    for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
+    if (typeof c.ipadBell === 'boolean') state.ipadBell = c.ipadBell;
+    if (typeof c.autoQa === 'boolean' && c.rev >= 2) state.autoQa = c.autoQa; // 古い保存の「手動」は、選んだものでなく当時の標準
     if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
     if (THEMES.includes(c.theme)) state.theme = c.theme;
     if (['ja', 'en'].includes(c.lang)) state.lang = c.lang;
@@ -693,7 +697,7 @@
         state.tickAt = now - state.fracMs;
         if (state.remainingSec <= 0) {
           bells.push(...emit(state, due(state)));
-          if (state.autoQa && state.segment === 'talk' && state.qaSec > 0 && bells.length) enterQa(state);
+          if (state.autoQa && !state.stayTalk && state.segment === 'talk' && state.qaSec > 0 && bells.length) enterQa(state);
         }
         break;
       case 'pause':
@@ -2181,7 +2185,7 @@
 const I18N = {
   ja: {
     start: '開始', resume: '再開', pause: '一時停止', reset: 'リセット', toQa: '質疑応答へ', toTalk: '講演に戻す', next: '次の講演へ', nextSure: 'もう一度押す',
-    autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
+    itemQaSub: '講演が早く終わった時（時間が来れば自動で移ります）', autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
     lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', linkNewSure: 'いまの番号は使えなくなり、つないだ端末はつなぎ直しが必要です。番号を新しくしますか？', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
@@ -2210,7 +2214,7 @@ const I18N = {
     presetH: 'プリセット（講演＋質疑）',
     presetEditH: 'プリセットの編集', presetEditHint: '数字を直接書き換えます。読込＝今の設定に使う、✕＝削除。', loadBtn: '読込', savePreset: '＋ 今の設定で新規追加', presetFull: 'プリセットは12個までです',
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', pitchMax: '+3 半音（卓上ベルの上限）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
-    keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
+    keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ・T＝講演に戻す（手動の設定の時）　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
     running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', talkAll: '講演＋質疑 のこり', talkAllOver: '講演＋質疑 超過', qa: '質疑応答', over: '超過',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
@@ -2218,7 +2222,7 @@ const I18N = {
   },
   en: {
     start: 'Start', resume: 'Resume', pause: 'Pause', reset: 'Reset', toQa: 'Go to Q&A', toTalk: 'Back to talk', next: 'Next talk', nextSure: 'Press again',
-    autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
+    itemQaSub: 'If the talk ends early (it moves by itself when the time is up)', autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
     lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', linkNewSure: 'The present code stops working, and connected devices must be connected again. Get a new code?', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
@@ -2247,7 +2251,7 @@ const I18N = {
     presetH: 'Presets (talk + Q&A)',
     presetEditH: 'Edit presets', presetEditHint: 'Type the numbers. Load = use them now, ✕ = delete.', loadBtn: 'Load', savePreset: '＋ Add current as new', presetFull: 'Up to 12 presets',
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', pitchMax: '+3 semitones (desk bell limit)', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
-    keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
+    keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A, T = back to talk (when set to manual)   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
     running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', talkAll: 'Talk + Q&A left', talkAllOver: 'Talk + Q&A over', qa: 'Q&A', over: 'OVERTIME',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
@@ -2536,6 +2540,7 @@ function render() {
   pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + (st.phase === 'paused' ? d.resume : d.start));
   pp.classList.toggle('primary', !running); pp.classList.toggle('muted', running);
   $('btnReset').disabled = running;            // 進行中はリセット不可
+  $('btnReset').style.display = program.items.length ? '' : 'none'; // プログラムがなければ、隣のボタンが「リセット」
   const inQa = st.segment === 'qa';
   if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = 0; }
   if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動で移った直後も、押し間違いを防ぐ
@@ -2543,12 +2548,15 @@ function render() {
   const tq = $('btnToQa');
   tq.textContent = inQa ? d.toTalk : d.toQa;
   tq.disabled = !hasQa || st.phase === 'idle';
-  tq.style.display = hasQa ? '' : 'none'; // 質疑のない講演では出さない
+  const autoMove = st.autoQa && !practice; // 時間で質疑へ移るなら、主な列には出さない（早く終わった時は「⋯」から）
+  tq.style.display = hasQa && !autoMove ? '' : 'none'; // 質疑のない講演でも出さない
+  $('itemQa').style.display = hasQa && autoMove && st.phase !== 'idle' ? '' : 'none';
+  itemText($('itemQa'), inQa ? d.toTalk : d.toQa, inQa ? '' : d.itemQaSub);
   tq.classList.toggle('primary', !inQa); tq.classList.toggle('muted', inQa);
   tq.classList.toggle('attn', running && !inQa && hasQa && st.remainingSec <= 0); // 講演が延びている＝次に押すボタン
   const nx = $('btnNext'), armed = st.phase !== 'idle' && Date.now() - nextArmedAt <= 3000;
   const after = program.items[program.at + 1];
-  nx.textContent = armed ? d.nextSure : !program.items.length ? (practice ? d.practiceEnd : d.next) : !after ? d.nextEnd : after.kind === 'break' ? d.nextBreak : d.next;
+  nx.textContent = armed ? d.nextSure : !program.items.length ? (practice ? d.practiceEnd : d.reset) : !after ? d.nextEnd : after.kind === 'break' ? d.nextBreak : d.next;
   renderProgram();
   nx.classList.toggle('confirm', armed);
   nx.disabled = st.phase === 'idle';
@@ -2695,6 +2703,7 @@ $('btnPlayPause').onclick = () => cmd({ action: state.phase === 'running' ? 'pau
 function toStandby() { if (program.items[program.at]) { goProgram(program.at); return; } cmd({ action: 'reset' }); if (!program.items.length) loadOwn(); }
 $('btnReset').onclick = () => { if (state.phase !== 'running') toStandby(); };
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
+$('itemQa').onclick = () => { showMore(false); cmd({ action: 'segment', to: state.segment === 'qa' ? 'talk' : 'qa' }); };
 $('btnToQa').onclick = () => {
   if (Date.now() - segClickAt < 600) return;
   segClickAt = Date.now();
@@ -2703,7 +2712,7 @@ $('btnToQa').onclick = () => {
 // 次の講演へ：同じ時間設定の待機状態に。講演の途中だけは、誤操作を防ぐため2度押し
 function doNext() {
   if (state.phase === 'idle') return;
-  const midTalk = state.segment === 'talk' && state.remainingSec > 0;
+  const midTalk = state.remainingSec > 0; // 質疑の途中も含む
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
@@ -2809,9 +2818,9 @@ document.addEventListener('keydown', (e) => {
   let handled = true;
   switch (e.code) {
     case 'Space': cmd({ action: state.phase === 'running' ? 'pause' : 'start' }); break;
-    case 'KeyR': if (state.phase !== 'running') toStandby(); break;
-    case 'KeyQ': cmd({ action: 'segment', to: 'qa' }); break;
-    case 'KeyT': cmd({ action: 'segment', to: 'talk' }); break;
+    case 'KeyR': if (!program.items.length) doNext(); else if (state.phase !== 'running') toStandby(); break;
+    case 'KeyQ': if (!state.autoQa || practice) cmd({ action: 'segment', to: 'qa' }); break; // 自動で移る設定では、うっかり押しても移らない
+    case 'KeyT': if (!state.autoQa || practice) cmd({ action: 'segment', to: 'talk' }); break;
     case 'KeyN': if (!e.repeat) doNext(); break;
     case 'KeyL': if (!e.repeat) doLap(); break;
     case 'ArrowRight': cmd({ action: 'adjust', deltaSec: 10 }); break;
@@ -2963,7 +2972,7 @@ function setPractice(on) {
   if (on && simple) setSimple(false);
   if (on !== practice) { if (run.phase !== 'idle') Practice.finish(run); const prev = run.prev; // 途中でやめても、そこまでの記録は残す
     run = Practice.clean({ prev }); practice = true; saveRun(); }
-  practice = on;
+  practice = state.stayTalk = on; // 練習では、延びた時間を数える
   try { sessionStorage.setItem(LS_PRACTICE, on ? '1' : '0'); } catch (_) {}
   trackRun(); render();
 }

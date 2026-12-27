@@ -37,7 +37,9 @@
       finalRung: false,     // 全体終了のベルを実際に鳴らしたか
       fracMs: 0,            // 一時停止した時の、1秒に満たない経過分
       tickAt: 0,            // どの時刻（ms）まで時計を進めたか
-      autoQa: false,        // 講演終了で自動的に質疑へ移るか（false＝超過を数えて手動で移る）
+      autoQa: true,         // 講演時間が来たら自動で質疑へ移る（false＝超過を数えて手動で移る）
+      stayTalk: false,      // 発表練習：autoQa でも移らず、超過を数える（保存しない）
+      rev: 2,               // 保存した設定の版。2 で autoQa の標準が「自動」になった
       message: '',
       msgAt: 0,             // メッセージを出した時刻（ms）。「了解」がどのメッセージへのものかの目印も兼ねる
       msgAck: false,        // 表示側で「了解」が押されたか
@@ -85,7 +87,7 @@
       if (after > 0 && [state.talkWarnSec, state.talkWarn2Sec].some((w) => w > 0 && crossed(w))) bells.push('warn');
       if (state.qaSec > 0 && crossed(0)) {
         bells.push('talkEnd');
-        if (state.autoQa && state.phase === 'running') undone = enterQa(state); // 既定は手動＝講演のまま超過を数え、「質疑応答へ」で移る
+        if (state.autoQa && !state.stayTalk && state.phase === 'running') undone = enterQa(state); // 手動の設定なら、講演のまま超過を数え、「質疑応答へ」で移る
       }
       if (crossed(-state.qaSec)) bells.push('final'); // 質疑の時間まで使い切った（質疑なしなら講演終了）
     }
@@ -142,7 +144,7 @@
   }
 
   // 設定永続化の対象キー（走行中の時計＝phase/segment/remainingSec/message は保存しない）
-  const CONFIG_KEYS = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme', 'msgSec', 'quick'];
+  const CONFIG_KEYS = ['rev', 'talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec', 'bellSound', 'ipadBell', 'volume', 'pitch', 'bellGap', 'presets', 'lang', 'clockScope', 'autoQa', 'theme', 'msgSec', 'quick'];
   const CONFIG_ACTIONS = new Set(['set', 'setBellSound', 'setIpadBell', 'setVolume', 'setPitch', 'setBellGap', 'setPresets', 'setLang', 'setClockScope', 'setAutoQa', 'setTheme', 'setMsgSec', 'setQuick']);
 
   // 進行中の時計の記録と復元（サーバの再起動・ページの再読み込み用）。止まっていた時間も tick が数える
@@ -201,7 +203,8 @@
     for (const k of DURATIONS) { num(k, k === 'talkSec' ? 1 : 0, MAX_SEC); state[k] = Math.round(state[k]); }
     num('volume', 0, 1); num('pitch', 0.25, 4); num('bellGap', 0.5, 3); num('msgSec', 0, 600);
     if (c.quick) state.quick = normalizeQuick(c.quick);
-    for (const k of ['ipadBell', 'autoQa']) if (typeof c[k] === 'boolean') state[k] = c[k];
+    if (typeof c.ipadBell === 'boolean') state.ipadBell = c.ipadBell;
+    if (typeof c.autoQa === 'boolean' && c.rev >= 2) state.autoQa = c.autoQa; // 古い保存の「手動」は、選んだものでなく当時の標準
     if (SOUNDS.includes(c.bellSound)) state.bellSound = c.bellSound;
     if (THEMES.includes(c.theme)) state.theme = c.theme;
     if (['ja', 'en'].includes(c.lang)) state.lang = c.lang;
@@ -236,7 +239,7 @@
         state.tickAt = now - state.fracMs;
         if (state.remainingSec <= 0) {
           bells.push(...emit(state, due(state)));
-          if (state.autoQa && state.segment === 'talk' && state.qaSec > 0 && bells.length) enterQa(state);
+          if (state.autoQa && !state.stayTalk && state.segment === 'talk' && state.qaSec > 0 && bells.length) enterQa(state);
         }
         break;
       case 'pause':

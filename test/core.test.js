@@ -11,7 +11,7 @@ function test(name, fn) {
 }
 // 走行中のタイマー（講演20分・質疑10分・予鈴5分前）を作る
 function running(over = {}) {
-  const s = Object.assign(T.defaultState(), over);
+  const s = Object.assign(T.defaultState(), { autoQa: false }, over); // 手動の動きを調べるテストが多い
   T.applyCommand(s, { action: 'start' }, T0);
   return s;
 }
@@ -23,7 +23,7 @@ test('one second at a time: warn at 5:00, 2 bells at 0', () => {
   for (let i = 1; i <= 1200; i++) for (const b of T.tick(s, T0 + i * 1000)) rung.push([i, b]);
   eq(rung, [[900, 'warn'], [1200, 'talkEnd']]);
 });
-test('manual (default): the talk overruns visibly instead of switching to Q&A', () => {
+test('manual: the talk overruns visibly instead of switching to Q&A', () => {
   const s = running({ remainingSec: 1 });
   eq(T.tick(s, T0 + 1000), ['talkEnd']);
   eq(T.tick(s, T0 + 84000), []);
@@ -149,7 +149,7 @@ test('saved settings: wrong types keep the defaults, short talks survive', () =>
     eq(s, d);
   }
   T.applyConfig(s, null);
-  T.applyConfig(s, { talkSec: 30, ipadBell: false, autoQa: true });
+  T.applyConfig(s, { talkSec: 30, ipadBell: false, autoQa: true, rev: 2 });
   eq([s.talkSec, s.remainingSec, s.ipadBell, s.autoQa], [30, 30, false, true]);
 });
 test('a restored session brings its own durations and rejects impossible times', () => {
@@ -255,12 +255,17 @@ test('start while running does not lose the current second', () => {
   T.tick(s, T0 + 1000);
   eq(s.remainingSec, 1199);
 });
-test('autoQa is a saved setting, off by default', () => {
+test('autoQa: on by default, saved; an old saved "manual" was only the default of its time', () => {
   const s = T.defaultState();
-  eq(s.autoQa, false);
-  eq(T.applyCommand(s, { action: 'setAutoQa', on: true }, T0).persist, true);
   eq(s.autoQa, true);
-  assert.ok(T.CONFIG_KEYS.includes('autoQa'));
+  eq(T.applyCommand(s, { action: 'setAutoQa', on: false }, T0).persist, true);
+  eq(s.autoQa, false);
+  assert.ok(T.CONFIG_KEYS.includes('autoQa') && T.CONFIG_KEYS.includes('rev'));
+  const old = T.defaultState(); T.applyConfig(old, { autoQa: false }); eq([old.autoQa, old.rev], [true, 2]);
+  const now = T.defaultState(); T.applyConfig(now, { autoQa: false, rev: 2 }); eq(now.autoQa, false);
+});
+test('practice stays on the talk and counts the overtime', () => {
+  const s = running({ remainingSec: 1, autoQa: true, stayTalk: true }); T.tick(s, T0 + 5000); eq([s.segment, s.remainingSec], ['talk', -4]);
 });
 test('load: a program entry sets the times and the names, only in standby', () => {
   const s = T.defaultState();

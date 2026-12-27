@@ -37,7 +37,7 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
-The page first asks "On this device only" or "With two devices". With one device the timer appears at once; for two, see the next section. To choose again, use "↩ Choose again how to use it" under "⋯". Set the times (buttons such as `25+5`, or "Change times"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
+The page first asks "On this device only" or "With two devices". With one device the timer appears at once; for two, see the next section. To choose again, use "↩ Choose again how to use it" under "⋯". Set the times (buttons such as `25+5`, or "Change times"), and press Start. While running, only pause, reset, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
 
 ## Two devices with the public page (③ prototype)
 
@@ -74,10 +74,10 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 
 ### Timer (two phases)
 - Manage the talk and the Q&A separately (e.g. a 20-min talk + 10-min Q&A).
-- When the talk time runs out, the timer stays on the talk and counts the overtime in red (e.g. +01:23). Press "Go to Q&A" when the talk ends. The overtime is deducted from the Q&A, so the overall end time does not move (if the overtime uses up the whole Q&A, 3 bells ring at that point).
-- If the talk ends early, press "Go to Q&A" as well. Pressed it by mistake? "Back to talk", in the same place, resumes where the talk would have been.
-- With nobody at the controls, set "When the talk time is up" in the details ("⋯" in the single-iPad and public versions) to "Go to Q&A automatically".
-- "Next talk" returns to standby with the same durations and clears the message. In the middle of a talk it takes two presses, to prevent accidents.
+- When the talk time is up, two bells ring and the timer moves on to the Q&A by itself. In practice mode it stays on the talk and counts the overtime.
+- If the talk ends early, use "Go to Q&A" under "⋯" (in the details in the server version). It is not among the main buttons, nor on the Q key, so that it is not pressed by accident. Pressed it by mistake? "Back to talk", in the same place, resumes where the talk would have been.
+- To wait until the talk really ends, set "When the talk time is up" in the details ("⋯" in the single-iPad and public versions) to "Show overtime (go to Q&A manually)". The timer then counts the overtime in red (e.g. +01:23) until you press "Go to Q&A". The overtime is deducted from the Q&A, so the overall end time does not move.
+- "Reset" returns to standby with the same durations and clears the message. While time remains it takes two presses, to prevent accidents. With a program loaded the button reads "Next talk".
 - The iPad shows the current phase (Talk / Q&A) and a large remaining time.
 - Press the big number to switch between the remaining time in the current phase and the total remaining (including Q&A) — synced between the iPad and the control screen.
 - The projected end time is shown while running (e.g. "Ends ~ 14:35").
@@ -90,7 +90,7 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 ### Importing a program (② and ③)
 - **Ready-made link**: "🔗 Copy a ready-made link" next to the Indico day gives a link for the chair or the room staff. It opens with that day's program loaded, including the room, Q&A and warning settings. If a row needs a look, or another program is already loaded, the list is shown first.
 - **Behind or ahead of schedule**: with start times in the program, the controlling device (never the display) shows e.g. "7 min behind schedule" and who is next, assuming the current talk uses its planned time.
-- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells, messages (quick ones and your own text) and ±1 min. The clock is kept small enough to leave room for the buttons, as it is while the timer is shown on another device, and before the start on a single device. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on another device".
+- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, reset, bells, messages (quick ones and your own text) and ±1 min. The clock is kept small enough to leave room for the buttons, as it is while the timer is shown on another device, and before the start on a single device. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on another device".
 - **Indico**: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
 - Open "📋 Import a program" under "⋯" and paste a table copied from Excel or Google Sheets. CSV files work too (UTF-8 and Shift_JIS), and so do lines such as `10:00-10:40 Jane Doe`.
 - Headers: Start, End, Speaker, Title, Talk, Q&A, Warning 1, Warning 2, in any order; any of them may be missing. Blank Q&A and warnings use the common values.
@@ -120,8 +120,8 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 ### Control screen (PC)
 - Apply a preset (e.g. 10+5 / 15+5 / 20+5 / 25+5 / 30+10 / 45+15) with one tap. In "Edit presets" under the details section you can type the talk, Q&A, warning 1, and warning 2 minutes directly, and add or delete rows.
 - Time settings apply instantly (input fields and −/+ steppers).
-- Keyboard: Space = start/pause, R = reset, Q = to Q&A, T = to Talk, N = next talk, ←/→ = ±10 s, ↑/↓ = ±1 min.
-- To prevent mistakes, time settings and presets are disabled during a talk (also while paused), reset is disabled while running, and deleting a preset asks for confirmation.
+- Keyboard: Space = start/pause, R = reset, Q = to Q&A and T = to Talk (when set to manual), N = next talk, ←/→ = ±10 s, ↑/↓ = ±1 min.
+- To prevent mistakes, time settings and presets are disabled during a talk (also while paused), reset takes two presses while time remains, and deleting a preset asks for confirmation.
 - Switch between 日本語 / English (the control screen, iPad display, and messages all follow).
 
 ### iPad display

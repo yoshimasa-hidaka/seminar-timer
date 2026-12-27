@@ -135,7 +135,8 @@ async function run(port) {
   const saved = () => JSON.parse(fs.readFileSync(session, 'utf8'));
   await request(port, 'POST', '/api/cmd', { action: 'adjust', deltaSec: 1 - (await firstEvent(port)).remainingSec });
   await sleep(1600);
-  assert.ok(saved().remainingSec <= 0, `saved on the bell: ${saved().remainingSec}`);
+  assert.ok(saved().segment === 'qa', `saved on the bell: ${JSON.stringify(saved())}`); // 標準では、時間で質疑へ移る
+  await request(port, 'POST', '/api/cmd', { action: 'segment', to: 'talk' });
   await request(port, 'POST', '/api/cmd', { action: 'adjust', deltaSec: 1200 });
 
   // 進行中に落ちても続きから：残り時間・メッセージが戻り、止まっていた時間も数える
