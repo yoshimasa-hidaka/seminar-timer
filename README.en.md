@@ -37,14 +37,14 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
-The timer appears as soon as the page opens. Set the times (buttons such as `25+5`, or "Change times"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
+The page first asks "On this device only" or "With two devices". With one device the timer appears at once; for two, see the next section. To choose again, use "↩ Choose again how to use it" under "⋯". Set the times (buttons such as `25+5`, or "Change times"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
 
 ## Two devices with the public page (③ prototype)
 
 No installation: one device controls, the other displays. Any PC or iPad works, and they need not share a Wi-Fi network as long as both are online.
 
-1. On the controlling device, open the public page and press "📡 Show on another device". An 8-character code and a QR appear.
-2. On the display device, open the same page, press "🖥 Use this device as a display only" at the bottom, and enter the code (or just scan the QR on an iPad). A device connected before remembers the code, so next time you only press "🖥 Connect as last time".
+1. On the controlling device, open the public page and choose "With two devices", then "Controlling". An 8-character code and a QR appear.
+2. Scan the QR with the device shown to the speaker (such as an iPad). Without a camera, open the same page there, choose "With two devices", then "Showing the speaker", and enter the code. Both devices remember their role and the code, so next time you only press "Same as last time".
 3. Start, pause, messages, and bells on the controlling device reach the display. The 📡 button shows the code and the connection status.
 
 - Keep the control page open. If you reload it by accident, it resumes in the same tab (tap once to get the controls back).
