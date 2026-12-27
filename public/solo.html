@@ -125,10 +125,10 @@
   body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
   body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
   #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
-  body.settle :is(#panel, #display), body.justEnded :is(#btnPlayPause, #btnScreen) { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
+  body.settle :is(#panel, #display), body.justEnded #panel, body.picked :is(#choose, #panel, #display, #linkBox) { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
   .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-height: 481px) { body.linked #panel:not(.idle) .msgActive:empty, body.simple #panel:not(.idle) .msgActive:empty { display: block; } } /* 同じく、行の場所を空けておく */
-  body.standby.msgOpen :is(#modeRow, .card .preset) { display: none; } body.standby.msgOpen:is(.linked, .simple) :is(#timeCard, #screenCard) { display: none; } /* メッセージを開いても「開始」を隠さない */
+  body.standby.msgOpen :is(#modeRow, .card .preset) { display: none; } body.standby.msgOpen :is(#timeCard, #screenCard) { display: none; } /* メッセージを開いても「開始」を隠さない */
   .card { background: #23262b; border-radius: 10px; padding: 10px; margin-top: 8px; }
   .cardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; } .cardHead span { min-width: 0; } .cardHead button { flex: none; padding: 9px 14px; font-size: 14px; }
   .card .preset { margin-top: 8px; } .card .setSummary > div { background: #1b1d21; } .card .setSummary .tot { background: #2e7d32; }
@@ -165,11 +165,23 @@
     position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center;
     flex-direction: column; gap: 4vh; cursor: pointer; z-index: 10; overflow-y: auto; justify-content: safe center;
   }
+  /* 開いた時：1台で使うか、2台で使うか */
+  #choose { position: fixed; inset: 0; z-index: 9; background: #15171a; color: #fff; overflow-y: auto; display: flex; }
+  #choose[hidden], #choose [hidden] { display: none !important; }
+  #choose > div { margin: auto; width: min(92vw, 620px); padding: 16px 0; text-align: center; }
+  #choose h1 { font-size: clamp(20px, 4vh, 32px); margin: 0 0 2.5vh; }
+  #choose button { display: block; width: 100%; margin: 0 0 14px; padding: clamp(14px, 3vh, 28px) 16px; border-radius: 16px; background: #2e3238; color: #fff; border: 2px solid #454b55; text-align: center; }
+  #choose button b { font-size: clamp(20px, 3.6vh, 30px); } #choose button i { font-style: normal; font-size: 13px; margin-left: 10px; padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.2); vertical-align: middle; }
+  #choose button small { display: block; margin-top: 6px; font-size: clamp(13px, 2vh, 17px); font-weight: 400; color: #d5dae2; }
+  #choose button.last { background: #2e7d32; border-color: #2e7d32; } #choose button.last small { color: #fff; }
+  #choose button:not(.last) i { display: none; }
+  #choose button.plain { width: auto; margin: 4px auto 0; padding: 12px 20px; background: none; border: 0; color: #b9c0c8; font-size: 16px; }
+  @media (max-height: 480px) { #choose > div { width: min(94vw, 780px); padding: 8px 0; } #chFirst, #chSecond { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #choose h1 { margin-bottom: 8px; } #choose button:not(.plain) { flex: 1 1 40%; margin: 0; padding: 12px; } #chAgain { flex-basis: 100% !important; } #choose button.plain { margin: 0 auto; padding: 8px 16px; } }
   #overlay h1 { font-size: 7vh; } #overlay p { font-size: 3vh; opacity: .7; text-align: center; padding: 0 6vw; }
   #overlay.hidden, #overlay [hidden] { display: none !important; }
-  #btnScreen { background: #2e3238; color: #cfe3ff; font-size: 16px; } #panel.idle #btnPlayPause { flex: 1.8; } body:not(.practice) #goPractice, body.again:not(.simple):not(.msgOpen) #btnScreen { display: none; } body.again #goDisplay { background: #1d4f80; border-color: #1d4f80; color: #fff; font-size: 18px; padding: 16px 6px; } #panel:not(.idle) #btnScreen, body.linked #btnScreen, body.practice #btnScreen, body:not(.linked) #screenCard, body:not(.remote) #btnScreenInfo { display: none; }
+  #btnScreen { background: #2e3238; color: #cfe3ff; font-size: 16px; } #panel.idle #btnPlayPause { flex: 1.8; } body:not(.practice) #goPractice, body.one #btnScreen, body:not(.standby) #itemMode { display: none; } #panel:not(.idle) #btnScreen, body.linked #btnScreen, body.practice #btnScreen, body:not(.linked) #screenCard, body:not(.remote) #btnScreenInfo { display: none; }
   @media (max-width: 600px) { #btnScreen { font-size: 14px !important; padding: 14px 2px !important; } #modeRow button { flex-basis: 100%; } }
-  #modeRow { margin-top: 8px; flex-wrap: wrap; } #modeRow button { flex: 1; padding: 10px 6px; font-size: 13px; background: transparent; border: 1px solid #353a44; color: #b9c0c8; } body.linked #goDisplay, body.practice #goDisplay, body.simple #modeRow, body:not(.again) #goControl { display: none; }
+  #modeRow { margin-top: 8px; flex-wrap: wrap; } #modeRow button { flex: 1; padding: 10px 6px; font-size: 13px; background: transparent; border: 1px solid #353a44; color: #b9c0c8; } body:not(.practice) #modeRow { display: none; }
   #progBar { display: flex; gap: 6px; } #progBar.none { display: none; }
   #progBar button { padding: 11px 14px; font-size: 14px; } #progOpen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #progAlign { width: 100%; margin-top: 6px; padding: 11px; font-size: 14px; }
@@ -204,7 +216,7 @@
     #who span, body.msg :is(#total, #status, #segment), #endtime { display: none; }
     #message { padding: 1vh 4vw; }
     #timeCard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; } #timeCard .cardHead { flex: none; gap: 10px; } #timeCard #presets { display: flex; flex: 1; margin: 0; overflow-x: auto; min-width: 0; } #timeCard #presets button { flex: none; padding: 9px 11px; } #timeEdit { flex-basis: 100%; } /* 時間の行を1段にして、下のボタンを隠さない */
-    #panel.idle #btnPlayPause { padding: 11px 6px; } #modeRow { margin-top: 5px; } #modeRow button, body.again #goDisplay { padding: 9px 6px; }
+    #panel.idle #btnPlayPause { padding: 11px 6px; } #modeRow { margin-top: 5px; } #modeRow button { padding: 9px 6px; }
   }
   body.linked #clock { font-size: min(17vh, 26vw, var(--fit, 100vh)); }
   /* 予定からの遅れと、次の人（操作する端末にだけ出す） */
@@ -216,36 +228,36 @@
   body.simple .transport button { padding: 20px 8px; font-size: 20px; }
   body.simple .bellbtn { padding: 14px 18px; font-size: 18px; } body.simple .quick button { padding: 16px 6px; font-size: 17px; }
   body.simple :is(#btnSound, #editArea > .card:not(#progBar)) { display: none; }
-  /* 操作する端末（別の画面に映している時と、座長用の画面）：時計は手元で読める大きさにして、ボタンを広く。高さは決めておく（メッセージの出し入れでボタンを動かさない） */
+  /* 操作する端末（別の画面に映している時と、座長用の画面。1台だけの時も、開始前はここに入る）：時計は手元で読める大きさにして、ボタンを広く。高さは決めておく（メッセージの出し入れでボタンを動かさない） */
   @media (min-height: 481px) {
-    body:is(.linked, .simple) #display { flex: none; height: clamp(150px, 27vh, 250px); }
-    body:is(.linked, .simple) #panel { flex: 1; max-height: none; }
-    body:is(.linked, .simple) #clock { font-size: min(13vh, 20vw, var(--fit, 100vh)); }
-    body:is(.linked, .simple) :is(#segment, #total, #status, #endtime) { font-size: clamp(14px, 2.4vh, 20px); min-height: 0; line-height: 1.35; }
-    body:is(.linked, .simple) #message { font-size: clamp(18px, 4vh, 32px); padding: 1.2vh 4vw; }
-    body:is(.linked, .simple).msg :is(#total, #status) { display: none; }
+    body:is(.linked, .simple, .standby) #display { flex: none; height: clamp(150px, 27vh, 250px); }
+    body:is(.linked, .simple, .standby) #panel { flex: 1; max-height: none; }
+    body:is(.linked, .simple, .standby) #clock { font-size: min(13vh, 20vw, var(--fit, 100vh)); }
+    body:is(.linked, .simple, .standby) :is(#segment, #total, #status, #endtime) { font-size: clamp(14px, 2.4vh, 20px); min-height: 0; line-height: 1.35; }
+    body:is(.linked, .simple, .standby) #message { font-size: clamp(18px, 4vh, 32px); padding: 1.2vh 4vw; }
+    body:is(.linked, .simple, .standby).msg :is(#total, #status) { display: none; }
   }
   @media (max-width: 600px) and (min-height: 481px) and (max-height: 700px) { /* 小さいスマホ：入力欄まで1画面に収める */
-    body:is(.linked, .simple) #panel:not(.idle) .transport button { flex: 1 1 28% !important; padding: 12px 4px; font-size: 15px; }
-    body:is(.linked, .simple) #panel:not(.idle) .tools button { padding: 9px 4px; font-size: 14px; }
-    body:is(.linked, .simple) .quick button { padding: 9px 4px; font-size: 14px; }
+    body:is(.linked, .simple, .standby) #panel:not(.idle) .transport button { flex: 1 1 28% !important; padding: 12px 4px; font-size: 15px; }
+    body:is(.linked, .simple, .standby) #panel:not(.idle) .tools button { padding: 9px 4px; font-size: 14px; }
+    body:is(.linked, .simple, .standby) .quick button { padding: 9px 4px; font-size: 14px; }
   }
   @media (min-height: 701px) { /* 空いた高さは、押しやすさと文字の大きさに使う */
-    body:is(.linked, .simple) #panel:not(.idle) .transport button { min-height: 8vh; font-size: 18px; }
-    body:is(.linked, .simple) #panel:not(.idle) .tools button { min-height: 6.5vh; font-size: 16px; }
-    body:is(.linked, .simple) .quick button { min-height: 7vh; font-size: 16px; }
-    body:is(.linked, .simple) #msgActive { font-size: 15px; }
-    body:is(.linked, .simple) #btnMsgClear { font-size: 15px; }
+    body:is(.linked, .simple, .standby) #panel:not(.idle) .transport button { min-height: 8vh; font-size: 18px; }
+    body:is(.linked, .simple, .standby) #panel:not(.idle) .tools button { min-height: 6.5vh; font-size: 16px; }
+    body:is(.linked, .simple, .standby) .quick button { min-height: 7vh; font-size: 16px; }
+    body:is(.linked, .simple, .standby) #msgActive { font-size: 15px; }
+    body:is(.linked, .simple, .standby) #btnMsgClear { font-size: 15px; }
   }
   @media (min-height: 701px) and (min-width: 601px) {
-    body:is(.linked, .simple) #panel:not(.idle) .transport button { min-height: 14vh; font-size: 26px; }
-    body:is(.linked, .simple) #panel:not(.idle) .tools button { min-height: 9vh; font-size: 19px; }
-    body:is(.linked, .simple) .quick button { min-height: 8.5vh; font-size: 20px; }
-    body:is(.linked, .simple) #msgForm :is(input, button) { font-size: 18px !important; }
-    body:is(.linked, .simple) #panel.idle .transport button { min-height: 13vh; font-size: 26px; }
-    body:is(.linked, .simple) #panel.idle .tools button { min-height: 8vh; font-size: 17px; }
-    body:is(.linked, .simple) .cardHead { font-size: 20px; } body:is(.linked, .simple) .cardHead button { font-size: 17px; padding: 12px 18px; }
-    body:is(.linked, .simple) .preset button { min-height: 7vh; font-size: 19px; }
+    body:is(.linked, .simple, .standby) #panel:not(.idle) .transport button { min-height: 14vh; font-size: 26px; }
+    body:is(.linked, .simple, .standby) #panel:not(.idle) .tools button { min-height: 9vh; font-size: 19px; }
+    body:is(.linked, .simple, .standby) .quick button { min-height: 8.5vh; font-size: 20px; }
+    body:is(.linked, .simple, .standby) #msgForm :is(input, button) { font-size: 18px !important; }
+    body:is(.linked, .simple, .standby) #panel.idle .transport button { min-height: 13vh; font-size: 26px; }
+    body:is(.linked, .simple, .standby) #panel.idle .tools button { min-height: 8vh; font-size: 17px; }
+    body:is(.linked, .simple, .standby) .cardHead { font-size: 20px; } body:is(.linked, .simple, .standby) .cardHead button { font-size: 17px; padding: 12px 18px; }
+    body:is(.linked, .simple, .standby) .preset button { min-height: 7vh; font-size: 19px; }
   }
   /* 発表練習：経過時間と区切り */
   #lapBox { margin-top: 10px; } #lapBox[hidden] { display: none; }
@@ -310,7 +322,7 @@
         </div>
       </div>
       <div class="card cardHead" id="screenCard"><span id="screenSum"></span><button id="btnScreenInfo" class="muted" data-i18n="linkShow"></button></div>
-      <div class="row" id="modeRow"><button id="goPractice" class="muted"></button><button id="goDisplay" class="muted"></button><button id="goControl" class="muted" data-i18n="lbLink"></button></div>
+      <div class="row" id="modeRow"><button id="goPractice" class="muted"></button></div>
     </div>
 
     <div class="tools">
@@ -337,6 +349,7 @@
     <button class="item" id="itemProgram"><span data-i18n="itemProgram"></span><small data-i18n="itemProgramSub"></small></button>
     <button class="item" id="btnPractice"></button>
     <button class="item" id="btnSimple"></button>
+    <button class="item" id="itemMode"><span data-i18n="itemMode"></span><small data-i18n="itemModeSub"></small></button>
     <button class="item" id="itemLink" data-i18n="lbLink"></button>
     <button class="item" id="btnDisplayWin"><span data-i18n="lbWin"></span><small data-i18n="lbWinSub"></small></button>
     <button class="item" id="btnFs" data-i18n="lbFs"></button>
@@ -377,6 +390,20 @@
   </div></div>
 
   <div id="message"></div>
+  <div id="choose" hidden><div>
+    <h1 id="chHead"></h1>
+    <div id="chFirst">
+      <button id="chAgain"><b data-i18n="chAgain"></b><small id="chAgainSub"></small></button>
+      <button id="chOne"><b data-i18n="chOne"></b><i data-i18n="chLast"></i><small data-i18n="chOneSub"></small></button>
+      <button id="chTwo"><b data-i18n="chTwo"></b><small data-i18n="chTwoSub"></small></button>
+    </div>
+    <div id="chSecond">
+      <button id="chControl"><b data-i18n="chControl"></b><small data-i18n="chControlSub"></small></button>
+      <button id="chShow"><b data-i18n="chShow"></b><small data-i18n="chShowSub"></small></button>
+      <button id="chBack" class="plain" data-i18n="chBack"></button>
+    </div>
+    <button id="chLang" class="plain"></button>
+  </div></div>
   <div id="overlay" class="hidden">
     <h1 id="ovTitle">タップして開始</h1>
     <p id="ovHint">音を鳴らすために最初に一度タップしてください</p>
@@ -454,8 +481,8 @@ const I18N = {
     progXlsx: 'Excel のファイル（xlsx）は直接読めません。表をコピーして貼り付けるか、CSV で保存してください。', progDropped: (n) => `多すぎるため、後ろの ${n} 行は読んでいません。`, progLost: (n) => `まだ使われていない変更があります。閉じて捨てますか？`, progClearAsk: 'プログラムを消しますか？',
     progWhy: { noTime: '時間が分からないため外しました。使うなら分を入れてください', guess: '次の行の開始時刻から推測した時間です', cell: '読めない欄があります', warn: '予鈴が講演時間以上なので鳴りません', noName: '名前がありません', num: '末尾の数字は、枠の長さと合わないので名前の一部とみなしました', over: '講演と質疑の合計が、次の予定に食い込みます', short: '時間が短すぎないか確かめてください', under: '講演と質疑の合計が、枠よりかなり短いです', pre: '名前の前の数字を講演時間とみなしました', kind: '講演か休憩か確かめてください' }, progRaw: '元の行：',
     resumeTitle: 'タップして続ける', resumeHint: '時計は続きから戻っています（画面に触れるか、キーを押してください）',
-    goDisplay: '🖥 この端末は表示だけに使う（iPad など）', goAgain: '🖥 前回と同じ画面につなぐ', practiceSub: '区切りごとの時間を、前回と比べられます',
-    linkHow: '映す端末（iPad など）のカメラで QR を読み取ります。前にもつないだ端末なら、同じページを開いて「前回と同じ画面につなぐ」を押すだけです。', linkClose: '閉じる', linkStop: '接続をやめる',
+    chTitle: '使い方を選んでください', chOne: 'この1台で使う', chOneSub: 'この画面で時間を計り、講演者にも見せます', chTwo: '2台で使う', chTwoSub: '手元の端末で操作し、別の端末を講演者に見せます', chRole: 'この端末は？', chControl: '操作する', chControlSub: '開始・ベル・メッセージを手元で操作します（Mac など）', chShow: '講演者に見せる', chShowSub: '残り時間を大きく映します（iPad など）', chAgain: '前回と同じ', chAgainControl: '2台で使う・この端末で操作する', chAgainShow: '2台で使う・この端末を講演者に見せる', chLast: '前回', chBack: '← 戻る', itemMode: '↩ 使い方を選び直す', itemModeSub: '1台で使うか、2台で使うか', practiceSub: '区切りごとの時間を、前回と比べられます',
+    linkHow: '映す端末（iPad など）のカメラで QR を読み取ります。カメラがなければ、同じページで「2台で使う」→「講演者に見せる」を選び、番号を入れます。前にもつないだ端末なら「前回と同じ」を押すだけです。', linkClose: '閉じる', linkStop: '接続をやめる',
     linkBellOn: '🔔 映した端末の音 オン', linkBellOff: '🔕 映した端末の音 オフ',
     linkTrying: '接続しています…', linkNoNet: '⚠ 中継につながりません（再接続中…）', linkWait: '映す端末を待っています…', linkN: (n) => `✓ 別の端末 ${n} 台に表示中`, clear: 'メッセージを消す',
     moreH: 'そのほか',
@@ -491,8 +518,8 @@ const I18N = {
     progXlsx: 'Excel files (xlsx) cannot be read directly. Copy and paste the table, or save it as CSV.', progDropped: (n) => `Too long: the last ${n} rows were not read.`, progLost: () => 'Discard the changes you have not used yet?', progClearAsk: 'Remove the program?',
     progWhy: { noTime: 'No time found, so it is switched off. Enter the minutes to use it', guess: 'Time guessed from the start of the next row', cell: 'Some cells could not be read', warn: 'The warning is not shorter than the talk, so it will not ring', noName: 'No name', num: 'The last number does not fit the slot, so it was kept as part of the name', over: 'Talk plus Q&A runs into the next item', short: 'Very short: please check the time', under: 'Talk plus Q&A is much shorter than the slot', pre: 'The number before the name was taken as the length', kind: 'Please check whether this is a talk or a break' }, progRaw: 'Original: ',
     resumeTitle: 'Tap to continue', resumeHint: 'The timer kept its state (touch the screen or press any key)',
-    goDisplay: '🖥 Use this device as a display only (iPad etc.)', goAgain: '🖥 Connect as last time', practiceSub: 'Compare each part with your last run',
-    linkHow: 'Scan the QR with the camera of the other device (such as an iPad). If it was connected before, just open the same page there and press "Connect as last time".', linkClose: 'Close', linkStop: 'Disconnect',
+    chTitle: 'How will you use it?', chOne: 'On this device only', chOneSub: 'Time the talk here; the speaker sees this screen too', chTwo: 'With two devices', chTwoSub: 'Control on one, and show the other to the speaker', chRole: 'What is this device for?', chControl: 'Controlling', chControlSub: 'Start, bells and messages at hand (such as a Mac)', chShow: 'Showing the speaker', chShowSub: 'The time left, in large digits (such as an iPad)', chAgain: 'Same as last time', chAgainControl: 'Two devices, controlling on this one', chAgainShow: 'Two devices, showing the speaker on this one', chLast: 'last time', chBack: '← Back', itemMode: '↩ Choose again how to use it', itemModeSub: 'On one device, or with two', practiceSub: 'Compare each part with your last run',
+    linkHow: 'Scan the QR with the camera of the other device (such as an iPad). Without a camera, open the same page there, choose "With two devices", then "Showing the speaker", and enter the code. If it was connected before, just press "Same as last time".', linkClose: 'Close', linkStop: 'Disconnect',
     linkBellOn: '🔔 Display sound ON', linkBellOff: '🔕 Display sound OFF',
     linkTrying: 'Connecting…', linkNoNet: '⚠ Cannot reach the relays (reconnecting…)', linkWait: 'Waiting for a display…', linkN: (n) => `✓ ${n} display${n > 1 ? 's' : ''} connected`, clear: 'Clear message',
     moreH: 'More',
@@ -847,6 +874,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
   $('btnReset').textContent = d.reset;
+  renderChoose();
   $('ovTitle').textContent = d.resumeTitle; $('ovHint').textContent = d.resumeHint;
   $('msg').placeholder = d.msgPh;
   renderLink();
@@ -965,7 +993,7 @@ $('btnNext').onclick = doNext;
 $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
-$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { closeOnJoin = !viewers.size; startLink(); showLink(true); };
+$('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { if (mode !== 'two') setMode('two'); closeOnJoin = !viewers.size; startLink(); showLink(true); };
 $('linkNew').onclick = () => { if (!confirm(t().linkNewSure)) return; stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
@@ -1048,6 +1076,7 @@ document.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'SELE
 document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' && !e.target.dataset.keys) e.target.blur(); });
 document.addEventListener('keydown', (e) => {
   if (!$('overlay').classList.contains('hidden')) { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); enter(); } return; } // 再読み込みの後は、まず戻る
+  if (!$('choose').hidden) { if (e.key === 'Escape' && chRole) { chRole = false; renderChoose(); } return; } // 選ぶまでは、裏の時計を動かさない
   if (!$('progBox').hidden) { if (e.key === 'Escape') closeProgram(); return; }
   if (!$('linkBox').hidden) { if (e.key === 'Escape') showLink(false); return; }
   if (!$('more').hidden) { if (e.key === 'Escape') showMore(false); return; } // 開いている間は、裏の時計を動かさない
@@ -1151,8 +1180,43 @@ for (const id of ['btnDisplayWin', 'btnFs']) $(id).addEventListener('click', () 
 $('goPractice').onclick = () => $('btnPractice').onclick();
 // 前回は表示する側だった端末：同じ番号へ1回でつなぐ。操作する側として使ったら忘れる
 let shownBefore = ''; try { shownBefore = Link.normalize(localStorage.getItem('seminar-timer-shown')); } catch (_) {}
-$('goControl').onclick = () => $('btnScreen').onclick();
-$('goDisplay').onclick = () => { try { localStorage.setItem('seminar-timer-lang', lang); } catch (_) {} location.href = 'display.html?r' + (shownBefore ? '#' + shownBefore : ''); };
+// ---- 使い方：この1台で（one）／2台で（two）／リンクなどで来て聞いていない（any） ----
+const SS_MODE = 'seminar-timer-mode', LS_MODE = 'seminar-timer-mode-last';
+let mode = '', chRole = false;
+// 選んだ直後の二度押しで、次に出たボタンまで押させない
+let picking = 0;
+function picked() { document.body.classList.add('picked'); clearTimeout(picking); picking = setTimeout(() => document.body.classList.remove('picked'), 600); }
+function setMode(m) {
+  if (!$('choose').hidden) picked();
+  mode = m; try { sessionStorage.setItem(SS_MODE, m); if (m !== 'any') localStorage.setItem(LS_MODE, m); } catch (_) {}
+  $('choose').hidden = true; document.body.classList.toggle('one', mode === 'one'); modal();
+}
+function showChoose() { chRole = false; showMore(false); $('choose').hidden = false; renderChoose(); modal(); }
+function renderChoose() {
+  document.body.classList.toggle('one', mode === 'one');
+  if ($('choose').hidden) return;
+  const d = t(); let last = ''; try { last = localStorage.getItem(LS_MODE) || (shownBefore ? 'show' : ''); } catch (_) {}
+  $('chHead').textContent = chRole ? d.chRole : d.chTitle; $('chFirst').hidden = chRole; $('chSecond').hidden = !chRole;
+  $('chAgain').hidden = last !== 'show' && last !== 'two'; $('chAgain').className = 'last';
+  $('chAgainSub').textContent = last === 'show' ? d.chAgainShow : d.chAgainControl;
+  $('chOne').classList.toggle('last', last === 'one');
+  $('chLang').textContent = lang === 'en' ? '日本語' : 'English';
+}
+function control() { setMode('two'); $('btnScreen').onclick(); }
+function display(code) {
+  try { localStorage.setItem('seminar-timer-lang', lang); sessionStorage.removeItem(SS_MODE); localStorage.setItem(LS_MODE, 'show'); } catch (_) {}
+  stopLink(); location.href = 'display.html?r' + (code ? '#' + code : '');
+}
+$('chOne').onclick = () => { stopLink(); if (simple) setSimple(false); setMode('one'); }; // 講演者も見る画面なので、座長用のままにしない
+$('chTwo').onclick = () => { chRole = true; renderChoose(); picked(); };
+$('chBack').onclick = () => { chRole = false; renderChoose(); picked(); };
+$('chControl').onclick = control;
+$('chShow').onclick = () => display('');
+$('chAgain').onclick = () => { let last = ''; try { last = localStorage.getItem(LS_MODE); } catch (_) {} if (last === 'show' || (!last && shownBefore)) display(shownBefore); else control(); };
+// 表示画面から「戻る」で帰ってきた：覚えた番号などが古いままなので、開き直す
+window.addEventListener('pageshow', (e) => { try { if (e.persisted && !sessionStorage.getItem(SS_MODE)) location.reload(); } catch (_) {} });
+$('chLang').onclick = () => setLang(lang === 'en' ? 'ja' : 'en');
+$('itemMode').onclick = showChoose;
 $('itemLink').onclick = () => { showMore(false); $('btnScreen').onclick(); };
 $('itemProgram').onclick = () => { showMore(false); $('progOpen').onclick(); };
 let msgOpen = false, timeOpen = false;
@@ -1195,7 +1259,7 @@ function renderPractice() {
   document.body.classList.toggle('practice', practice);
   itemText($('btnPractice'), practice ? d.practiceOff : d.practiceOn, practice ? '' : d.practiceSub);
   $('goPractice').textContent = practice ? d.practiceOff : d.practiceOn;
-  $('goDisplay').textContent = shownBefore ? d.goAgain : d.goDisplay; document.body.classList.toggle('again', !!shownBefore && !link);
+
   $('lapBox').hidden = !practice;
   $('btnSimple').disabled = practice && !idle; // 練習の途中で切り替えると、記録が消えてしまう
   if (!practice) return;
@@ -1358,6 +1422,7 @@ let wanted = readLink();
 function dropLink() { wanted = null; if (readLink()) try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
 window.addEventListener('hashchange', () => {
   wanted = readLink() || wanted;
+  if (wanted && !$('choose').hidden) setMode('any'); // リンクで来たら、使い方は聞かない
   runLink();
 });
 // リンクのプログラムを読み込む。迷う所がなく、別のプログラムを消さない時だけ、確認なしで使う
@@ -1370,7 +1435,7 @@ function applyView(w) {
 function relink() { try { if (LINKABLE && !link && sessionStorage.getItem(LINK_KEY)) startLink(); } catch (_) {} }
 async function runLink() {
   const w = wanted;
-  if (!w || !$('overlay').classList.contains('hidden') || !$('linkBox').hidden || !$('progBox').hidden) return;
+  if (!w || !$('choose').hidden || !$('overlay').classList.contains('hidden') || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
   if (state.phase !== 'idle' || !linkAllowed(w)) { dropLink(); relink(); return; } // 進行中の講演を邪魔しない
   if (w.times || w.items) { applyView(w); if (w.items) useProgram(w.items); else useTimes(w.q); dropLink(); return; }
@@ -1496,11 +1561,11 @@ function enter() {
 }
 // 前に画面が重なっている間は、後ろのボタンをキーボードからも押せないようにする
 function modal() {
-  const box = !$('linkBox').hidden || !$('progBox').hidden, on = box || !$('overlay').classList.contains('hidden');
+  const box = !$('linkBox').hidden || !$('progBox').hidden || !$('choose').hidden, on = box || !$('overlay').classList.contains('hidden');
   $('display').inert = $('panel').inert = on || !$('more').hidden; $('more').inert = on;
 }
 function showLink(on) { $('linkBox').hidden = !on; modal(); if (!on) runLink(); }
-if (!LINKABLE) $('btnScreen').style.display = $('itemLink').style.display = $('goDisplay').style.display = 'none';
+if (!LINKABLE) $('btnScreen').style.display = $('itemLink').style.display = $('itemMode').style.display = 'none';
 modal();
 
 // ---- 起動 ----
@@ -1517,7 +1582,12 @@ loadProgram();
 if (resumed) { // 進行中に再読み込みした：一度触れると戻る（音の解錠に必要）
   $('overlay').classList.remove('hidden'); $('overlay').onclick = enter; modal();
 }
+// 使い方を聞くのは、ふつうに開いた時だけ（リンク・再読み込み・つなげない環境では聞かない）
+try { mode = sessionStorage.getItem(SS_MODE) || ''; } catch (_) {}
+if (!mode && !LINKABLE) mode = 'one';
+else if (!mode && (resumed || wanted || link || starting)) setMode('any');
 applyLang();   // render も呼ぶ
+if (!mode) showChoose();
 acquireWakeLock();
 setTimeout(runLink, 0);
 

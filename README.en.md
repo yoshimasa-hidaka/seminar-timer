@@ -37,14 +37,14 @@ If port 8080 is in use, it falls back to 8081, and so on. The actual port is sho
 
 Open the live page [https://yoshimasa-hidaka.github.io/seminar-timer/solo.html](https://yoshimasa-hidaka.github.io/seminar-timer/solo.html) in Safari on the iPad and choose "Add to Home Screen" from the Share menu. From then on, launch it from the Home Screen icon; it runs fully offline, even at a venue.
 
-The timer appears as soon as the page opens. Set the times (buttons such as `25+5`, or "Change times"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
+The page first asks "On this device only" or "With two devices". With one device the timer appears at once; for two, see the next section. To choose again, use "↩ Choose again how to use it" under "⋯". Set the times (buttons such as `25+5`, or "Change times"), and press Start. While running, only pause, Q&A, next, the manual bells (🔔1/🔔2/🔔3), messages, sound on/off, and ±1 min are shown. Everything else — colors, bell sounds, quick messages, program import — is under "⋯". For a projector connected to the computer, choose "🖥 Open a display window" under "⋯", put that window full screen on the projector, and control from the main window (no server; synced within the same browser; the sound comes from the main window). Settings such as durations, warnings, bell sound, and presets are saved on the device (localStorage) and restored next time.
 
 ## Two devices with the public page (③ prototype)
 
 No installation: one device controls, the other displays. Any PC or iPad works, and they need not share a Wi-Fi network as long as both are online.
 
-1. On the controlling device, open the public page and press "📡 Show on another device". An 8-character code and a QR appear.
-2. On the display device, open the same page, press "🖥 Use this device as a display only" at the bottom, and enter the code (or just scan the QR on an iPad). A device connected before remembers the code, so next time you only press "🖥 Connect as last time".
+1. On the controlling device, open the public page and choose "With two devices", then "Controlling". An 8-character code and a QR appear.
+2. Scan the QR with the device shown to the speaker (such as an iPad). Without a camera, open the same page there, choose "With two devices", then "Showing the speaker", and enter the code. Both devices remember their role and the code, so next time you only press "Same as last time".
 3. Start, pause, messages, and bells on the controlling device reach the display. The 📡 button shows the code and the connection status.
 
 - Keep the control page open. If you reload it by accident, it resumes in the same tab (tap once to get the controls back).
@@ -90,7 +90,7 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 ### Importing a program (② and ③)
 - **Ready-made link**: "🔗 Copy a ready-made link" next to the Indico day gives a link for the chair or the room staff. It opens with that day's program loaded, including the room, Q&A and warning settings. If a row needs a look, or another program is already loaded, the list is shown first.
 - **Behind or ahead of schedule**: with start times in the program, the controlling device (never the display) shows e.g. "7 min behind schedule" and who is next, assuming the current talk uses its planned time.
-- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells, messages (quick ones and your own text) and ±1 min. The clock is kept small enough to leave room for the buttons, as it is while the timer is shown on another device. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on another device".
+- **Chair view**: "👤 Use the chair view", under "⋯", leaves only large buttons for start, Q&A, next, bells, messages (quick ones and your own text) and ±1 min. The clock is kept small enough to leave room for the buttons, as it is while the timer is shown on another device, and before the start on a single device. "🔗 Copy a link for the chair" opens in this view. To show the timer on another device, press "📡 Show on another device".
 - **Indico**: enter the event URL (`https://…/event/77/`) and press "Load from Indico" to read its public timetable, then choose the day and, for parallel sessions, the room. Indico slots include the discussion, so the common Q&A time is taken out of each slot. For events that need a login, open the page shown in the dialog, copy all of its text, and paste it.
 - Open "📋 Import a program" under "⋯" and paste a table copied from Excel or Google Sheets. CSV files work too (UTF-8 and Shift_JIS), and so do lines such as `10:00-10:40 Jane Doe`.
 - Headers: Start, End, Speaker, Title, Talk, Q&A, Warning 1, Warning 2, in any order; any of them may be missing. Blank Q&A and warnings use the common values.
@@ -107,7 +107,7 @@ Zipping the whole folder is the easiest way to share it (macOS Archive Utility p
 - You can ring the manual bells 🔔1 / 🔔2 / 🔔3 anytime, from the control screen (① PC) and the iPad-only app (②).
 
 ### Bell sound (synthesized — no audio files)
-- Choose from 13 timbres (each previews when selected): Desk bell (the timekeeper's call bell, the default; three versions, computed from an analysis of three real bells), Timer (kitchen-timer beeps), Alarm (two-tone warble), School bell (Westminster chimes), Doorbell, Chime, Bell, Gong, Xylophone, Beep, and Buzzer. For 1, 2, and 3 bells, Desk bell / Timer / Alarm / Gong / Buzzer strike one, two, or three times, and School bell plays one, two, or three phrases.
+- Choose from 14 timbres (each previews when selected): Clear bell (a lower core that rings longer; the default), Desk bell (the timekeeper's call bell; three versions, computed from an analysis of three real bells), Timer (kitchen-timer beeps), Alarm (two-tone warble), School bell (Westminster chimes), Doorbell, Chime, Bell, Gong, Xylophone, Beep, and Buzzer. For 1, 2, and 3 bells, Desk bell / Timer / Alarm / Gong / Buzzer strike one, two, or three times, and School bell plays one, two, or three phrases.
 - Adjust volume and pitch with sliders. Pitch moves in semitones from −12 to +12 (one octave down or up), shows the current value, and double-click (double-tap on iPad) resets it.
 - The gap between strikes for 2 and 3 bells is adjustable too (0.5× to 3× the voice's natural spacing; the readout shows seconds for the selected voice, and releasing previews two bells).
 - In ①, the iPad sound and the PC sound can be toggled independently (useful when the PC is connected to the room speakers; ② has a single sound on/off).

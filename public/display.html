@@ -334,7 +334,7 @@ let lastConnectAt = 0;
 let es = null;
 const sync = TimerCore.clockSync();
 let lateMs = 0; // この情報が途中で滞留していた時間（スリープや通信の停滞）
-function received(st) { if (REMOTE && !document.body.classList.contains('live')) try { const c = Link.normalize(location.hash); if (localStorage.getItem('seminar-timer-link-last') !== c) localStorage.setItem('seminar-timer-shown', c); } catch (_) {} // この端末が操作側なら覚えない
+function received(st) { if (REMOTE && !document.body.classList.contains('live')) try { const c = Link.normalize(location.hash); if (localStorage.getItem('seminar-timer-link-last') !== c) { localStorage.setItem('seminar-timer-shown', c); localStorage.setItem('seminar-timer-mode-last', 'show'); } } catch (_) {} // この端末が操作側なら覚えない
   document.body.classList.add('live'); document.body.classList.toggle('local', LOCAL); lateMs = sync.delay(st.serverTime); lastMsgAt = Date.now(); document.getElementById('netwarn').style.display = 'none'; render(st); }
 setInterval(() => {
   const now = Date.now();
@@ -416,7 +416,7 @@ function setupRemote() {
   $('ovTitle').textContent = en ? 'Enter the code' : '番号を入力';
   $('ovHint').textContent = en ? 'Shown on the controlling device' : '操作する端末に出ている8文字';
   $('codeGo').textContent = en ? 'Show the timer' : '表示する';
-  $('codeBack').textContent = en ? 'Back to the controls' : '操作画面に戻る';
+  $('codeBack').textContent = en ? 'Back to the first screen' : '最初の画面に戻る';
   $('codeForm').hidden = false;
   try { $('code').value = Link.normalize(localStorage.getItem('seminar-timer-shown')); } catch (_) {} // 前回の番号
   $('audiowarn').style.display = 'none';
