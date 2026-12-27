@@ -1,70 +1,71 @@
 # Seminar Talk Timer / 講演タイマー
 
-[日本語](README.md) | **English**
+[日本語](README.md)
 
-A timer for seminars and workshops. It shows the speaker the time left for the talk and the Q&A in large digits and rings bells. Control it from your Mac or PC, with an iPad facing the speaker.
+This is a timer for talks at seminars and workshops. It shows the time remaining for the talk and the Q&A in large digits, and rings a bell at the warning and at the end. You can control it from your own Mac or PC while an iPad or another screen faces the speaker.
 
-**▶ Use it now: [https://yoshimasa-hidaka.github.io/seminar-timer/](https://yoshimasa-hidaka.github.io/seminar-timer/)** (free, nothing to install, opens in the browser)
+It runs in the browser. There is nothing to install and no account to create.
 
-![Left: the controls in your hands. Right: what the speaker sees](docs/img/pair.en.png)
+https://yoshimasa-hidaka.github.io/seminar-timer/
 
-## Three ways to use it
+![The controls on the left, and the speaker's screen on the right](docs/img/pair.en.png)
 
-| Way | Needs | Start |
+## Choosing a setup
+
+To control the timer yourself while the speaker sees the time, open the page above on two devices and link them. Both need an internet connection, but they do not have to be on the same Wi-Fi network.
+
+A single device can also serve as both the display and the controls. In that case the internet is needed only the first time you open the page.
+
+If the venue has no internet and you still want two devices, you can run a small server on a PC. This requires Node.js; see [the server version](docs/server.en.md).
+
+## Using two devices
+
+1. On your Mac or PC, open the [timer page](https://yoshimasa-hidaka.github.io/seminar-timer/) and choose "With two devices", then "Controlling". A QR code and an eight-character code appear.
+2. Scan the QR code with the camera of the iPad that will face the speaker. On a device without a camera, open the same page, choose "With two devices", then "Showing the speaker", and type the code.
+3. Tap the iPad screen once. Browsers do not allow a page to play sound until it has been tapped.
+4. On your own device, choose the talk and Q&A times and press "Start". For example, "25+5" means a 25-minute talk followed by 5 minutes of Q&A.
+
+Both devices remember their role and the code, so next time you can press "Same as last time" on each.
+
+The two devices communicate through public relay servers. These come with no guarantee, and some venue networks block them. Before the session, connect at the venue and check that your screen shows "📡 1", that "🔔1" rings on the iPad, and that a message appears there. If the devices do not connect, try a phone hotspot or use the iPad on its own.
+
+The traffic is encrypted, but anyone who knows the code can see the display, so do not leave the code on a screen the audience can see. Keep the controlling page open while the timer is in use.
+
+The current version has been tested in Chrome. It has not yet been tested on a physical iPad.
+
+## Using one device
+
+Open the page, choose "On this device only", set the times, and press "Start". On an iPad, choose "Add to Home Screen" from Safari's Share menu, and the timer will also start offline from then on.
+
+## Display and bells
+
+![From left: five minutes left in the talk, the Q&A, and time up](docs/img/screens.en.png)
+
+The background color changes as time passes.
+
+| State | Display | Bells |
 |---|---|---|
-| **Two devices** (you control, the speaker sees) | Internet on both; they need not share a Wi-Fi | "With two devices" on the public page |
-| **One device** | Internet only the first time | "On this device only" on the public page |
-| **Two devices without internet** | Node.js on the PC; PC and iPad on the same Wi-Fi | [Server version](docs/server.en.md) |
-
-## Two devices
-
-1. **On your Mac or PC**, open the [public page](https://yoshimasa-hidaka.github.io/seminar-timer/) and choose "With two devices", then "Controlling". A QR and an 8-character code appear.
-2. **On the iPad (or other device) facing the speaker**, scan the QR with the camera. Without a camera, open the same page, choose "With two devices", then "Showing the speaker", and enter the code.
-3. **Tap the iPad once.** This lets it play sound.
-4. On your device, choose the times (`25+5` is a 25-minute talk and 5 minutes of Q&A) and press Start.
-
-Next time, press "Same as last time" on both.
-
-### Check before the session
-
-- Your screen shows "📡 1" (the number of connected displays).
-- "🔔1" rings on the iPad. If not, tap the iPad again and check its volume and mute.
-- A message you send appears on the iPad.
-- If they do not connect: use a phone hotspot, or run the iPad alone with "On this device only".
-
-> **Note**: The two devices are linked through public relays that come with no guarantee, so always try it at the venue first. The content is encrypted, but anyone who knows the code can watch. Keep the controlling page open. The newest version has been checked in Chrome, not yet on a physical iPad.
-
-## One device
-
-Open the public page, choose "On this device only", choose the times, and press Start. On an iPad, "Add to Home Screen" in Safari's Share menu makes it available offline from then on.
-
-## What the screen shows
-
-![From left: five minutes left, Q&A, time up](docs/img/screens.en.png)
-
-| When | Screen | Bells |
-|---|---|---|
-| During the talk | Green; amber from the warning on | One at the warning |
-| The talk time is up | Moves to the Q&A by itself and turns purple | Two |
+| During the talk | Green, turning amber at the warning | One, at the warning |
+| End of the talk time | Switches to the Q&A and turns purple | Two |
 | Last minute of the Q&A | Amber | None |
-| The whole time is used up | "TIME UP" flashes red and yellow | Three |
+| End of the Q&A | "TIME UP" flashes in red and yellow | Three |
 
-While running, the main buttons are Pause and Reset. If a talk ends early, use "Go to Q&A" under "⋯".
+The timer moves to the Q&A by itself when the talk time is over. If a talk ends early, choose "Go to Q&A" in the "⋯" menu.
 
-## What it can do
+## Other features
 
-- **[Import a program](docs/features.en.md#importing-a-program-public-page)**: speakers, titles, and times from an Indico URL or an Excel table.
-- **[Chair view and messages](docs/features.en.md#chair-view-and-messages)**: show the speaker "5 minutes left" and the like in large letters.
-- **[Practice](docs/features.en.md#links-and-practice-public-page)**: time each part of your talk and compare it with the last run.
-- **[Links with the times](docs/features.en.md#links-and-practice-public-page)**: send a chair or a speaker a link with the times set. It starts a separate timer on their device; the screens are not linked.
-- **Sounds and colors**: 14 bell sounds and 4 color schemes, including a dark one and a color-blind-friendly one. Japanese and English.
+If you load the program of a workshop, the speaker's name, the title, and the times change with each talk. You can [import it](docs/features.en.md#importing-a-program-public-page) from the URL of an Indico event or paste a table from Excel or a similar application.
 
-## More
+The chair can send the speaker [messages](docs/features.en.md#chair-view-and-messages) such as "5 minutes left", either from a list of set phrases or typed on the spot.
 
-- [Features](docs/features.en.md): bells, messages, programs, keyboard
-- [Without internet (server version)](docs/server.en.md): starting it, security warnings, hotspots
-- [Developer notes](docs/development.en.md): hosting it yourself, tests, layout
+For rehearsals, a [practice view](docs/features.en.md#links-and-practice-public-page) records the time of each part of a talk and compares it with the previous run. You can also make a link with the times already set and give it to students or speakers.
+
+There are 14 bell sounds and four color schemes, including a black background for dark rooms and one designed for color-blind viewers. The interface is available in Japanese and English.
+
+## Further documentation
+
+[Features](docs/features.en.md) describes each function in detail, including the keyboard shortcuts. [The server version](docs/server.en.md) covers preparation for venues without internet. [Developer notes](docs/development.en.md) explain how to host the page yourself and how the source code is organized.
 
 ## License
 
-MIT License ([LICENSE](LICENSE))
+Released under the [MIT License](LICENSE).
