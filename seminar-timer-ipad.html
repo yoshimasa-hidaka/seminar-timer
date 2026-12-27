@@ -14,7 +14,7 @@
 <!-- パスは相対：Mac サーバ(/solo)でも GitHub Pages(/<repo>/solo.html)でも同じく解決する -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>講演タイマー — iPad 単体</title>
+<title>講演タイマー</title>
 <style>
   :root { --bg: #0a7d32; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2214,7 +2214,7 @@ const I18N = {
     itemQaSub: '講演が早く終わった時（時間が来れば自動で移ります）', autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
-    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', linkNewSure: 'いまの番号は使えなくなり、つないだ端末はつなぎ直しが必要です。番号を新しくしますか？', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
+    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 別の端末に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', linkNewSure: 'いまの番号は使えなくなり、つないだ端末はつなぎ直しが必要です。番号を新しくしますか？', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・リセット・ベル・メッセージだけを大きく出します',
     itemProgram: '📋 プログラムを取り込む', itemProgramSub: 'Indico や Excel の表から、講演者と時間を順に切り替えます', msgBtn: '💬 メッセージ', timeEdit: '時間を変える', timeDone: '閉じる',
     timeSum: (a, b, w) => `講演 ${a}分${b ? ` ＋ 質疑 ${b}分` : ''}${w.length ? `　予鈴 ${w.join('・')}分前` : '　予鈴なし'}`, breakSum: (a) => `休憩 ${a}分`, screenNone: 'この端末だけに表示', screenWin: '✓ 表示ウィンドウに表示中', more: 'そのほかの設定',
     pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
@@ -2251,7 +2251,7 @@ const I18N = {
     itemQaSub: 'If the talk ends early (it moves by itself when the time is up)', autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
-    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', linkNewSure: 'The present code stops working, and connected devices must be connected again. Get a new code?', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
+    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on another device', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', linkNewSure: 'The present code stops working, and connected devices must be connected again. Get a new code?', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, reset, bells and messages',
     itemProgram: '📋 Import a program', itemProgramSub: 'Step through speakers and times from Indico or a spreadsheet', msgBtn: '💬 Message', timeEdit: 'Change times', timeDone: 'Close',
     timeSum: (a, b, w) => `Talk ${a} min${b ? ` + Q&A ${b} min` : ''}${w.length ? `, warning ${w.join(' and ')} min before the end` : ', no warning'}`, breakSum: (a) => `Break ${a} min`, screenNone: 'Shown on this device only', screenWin: '✓ Shown in the display window', more: 'More settings',
     pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
