@@ -316,6 +316,9 @@ test('messages: cleared after the chosen time, also in standby; seen by the spea
   T.tick(s, T0 + 9e6 + 30000); eq([s.message, s.msgAck], ['', false]);
   c({ action: 'message', text: 'c' }, T0 + 1e7); T.tick(s, T0); eq(s.message, 'c'); T.tick(s, T0 + 30000); eq(s.message, '');
 });
+test('a message for the talk does not stay into the Q&A', () => {
+  const s = running({ message: 'x' }); T.applyCommand(s, { action: 'segment', to: 'qa' }, T0); eq([s.segment, s.message], ['qa', '']);
+});
 test('quick messages: cleaned, limited, empty means the defaults', () => {
   const s = T.defaultState(), q = (list) => { T.applyCommand(s, { action: 'setQuick', list }, T0); return s.quick; };
   eq(q([' a ', '', 5, 'b'.repeat(300)]), ['a', 'b'.repeat(80)]); eq(q(Array(50).fill('x')).length, 12); eq(q(['', ' ']), null); eq(q('x'), null);

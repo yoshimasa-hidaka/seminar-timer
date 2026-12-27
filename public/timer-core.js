@@ -51,7 +51,7 @@
       volume: 0.9,          // 0–1
       pitch: 1.0,           // 周波数倍率
       bellGap: 1.0,         // 2鈴・3鈴の間隔の倍率（0.5–3）
-      presets: [[10, 5, 3, 0], [15, 5, 3, 0], [25, 5, 5, 0], [30, 10, 5, 0], [45, 15, 5, 0]],
+      presets: [[10, 5, 3, 0], [15, 5, 3, 0], [20, 5, 5, 0], [25, 5, 5, 0], [30, 10, 5, 0], [45, 15, 5, 0]],
     };
   }
 
@@ -113,6 +113,7 @@
   function enterQa(state) {
     state.talkLeftSec = state.remainingSec;
     state.segment = 'qa';
+    say(state, ''); // 講演中の「あと5分です」を、質疑に持ち越さない
     const undo = state.qaUndo;
     const away = undo ? undo.talk - state.talkLeftSec : -1; // 講演に戻していた秒数
     const undone = away >= 0 && away <= 30;

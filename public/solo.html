@@ -27,7 +27,7 @@
     display: flex; flex-direction: column; align-items: stretch; justify-content: center;
     position: relative; padding: calc(1vh + var(--msg, 0px)) 2vw 1vh;
   }
-  body.msg #segment, body.msg #endtime { display: none; }
+  body.msg #endtime { display: none; } body.msg #segment { font-size: 3vh; } /* メッセージ中も、講演か質疑かは見せる */
   #display.warn { --bg: #a87600; }
   #display.rest { --bg: #1d4f80; }
   #display.over { --bg: #b3151f; }
@@ -100,7 +100,7 @@
   .adjust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .adjust button { padding: 12px 4px; font-size: 14px; }
   #quickMsgs button.active { background: #ffd21e; color: #111; font-weight: 700; }
-  .msgActive { text-align: center; font-size: 13px; min-height: 18px; margin-top: 8px; color: #e0b34a; }
+  .msgActive { text-align: center; font-size: 13px; line-height: 20px; min-height: 20px; margin-top: 8px; color: #e0b34a; }
   details { margin-top: 12px; border-top: 1px solid #2e3238; padding-top: 4px; }
   summary { cursor: pointer; color: #9aa; font-size: 14px; font-weight: 600; padding: 8px 0; }
   .field { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -125,8 +125,10 @@
   body.msgOpen #msgBox, body.linked #panel:not(.idle) #msgBox, body.simple #panel:not(.idle) #msgBox { display: block; margin-top: 8px; }
   body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: none; } /* いつも開いている */
   #panel.idle #btnPlayPause { padding: 20px 10px; font-size: 22px; }
-  body.settle :is(#panel, #display) { pointer-events: none; }
+  body.settle :is(#panel, #display), body.justEnded #btnPlayPause { pointer-events: none; } /* 「次の講演へ」の続けて押しで、次を始めさせない */
   .msgActive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (min-height: 481px) { body.linked #panel:not(.idle) .msgActive:empty, body.simple #panel:not(.idle) .msgActive:empty { display: block; } } /* 同じく、行の場所を空けておく */
+  body.standby.msgOpen :is(#modeRow, .card .preset) { display: none; } /* メッセージを開いても「開始」を隠さない */
   .card { background: #23262b; border-radius: 10px; padding: 10px; margin-top: 8px; }
   .cardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; } .cardHead span { min-width: 0; } .cardHead button { flex: none; padding: 9px 14px; font-size: 14px; }
   .card .preset { margin-top: 8px; } .card .setSummary > div { background: #1b1d21; } .card .setSummary .tot { background: #2e7d32; }
@@ -199,7 +201,7 @@
     #panel { max-height: 58vh; } body.practice #lapList { max-height: 54px; } #lapBox { margin-top: 6px; } #btnLap { padding: 9px 22px; font-size: 15px; } #plan, body.simple #plan { margin: 4px 0 0; font-size: 15px; line-height: 20px; } body.simple .bellbtn { padding: 8px 14px; font-size: 15px; }
     body.linked:not(.msgOpen) #panel:not(.idle) #msgBox, body.simple:not(.msgOpen) #panel:not(.idle) #msgBox { display: none; } body.linked #panel:not(.idle) #btnMsg, body.simple #panel:not(.idle) #btnMsg { display: block; }
     .transport button { padding: 11px 6px !important; font-size: 15px !important; } .tools button { padding: 8px 6px; } .tools { gap: 5px; margin-top: 4px; } #panel { padding-top: 8px; }
-    #who span, body.msg #total, body.msg #status, #endtime { display: none; }
+    #who span, body.msg :is(#total, #status, #segment), #endtime { display: none; }
     #message { padding: 1vh 4vw; }
   }
   body.linked #clock { font-size: min(17vh, 26vw, var(--fit, 100vh)); }
@@ -401,7 +403,7 @@ const I18N = {
     autoQaLabel: '講演時間が来たら', autoQaOff: '超過を表示（手動で質疑へ）', autoQaOn: '自動で質疑へ',
     adjustH: '時間調整', m1: '−1分', s10m: '−10秒', s10p: '+10秒', p1: '+1分',
     msgH: 'メッセージを表示', send: '送信', msgPh: '自由に入力',
-    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 講演者用の画面に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
+    lbFs: '⛶ 全画面', lbWin: '🖥 表示ウィンドウを開く', lbWinSub: 'この PC につないだプロジェクタに映す時', lbLink: '📡 講演者用の画面に映す', linkShow: '番号を見る', linkNew: '番号を新しくする（前の番号では見られなくなります）', linkNewSure: 'いまつながっている画面は切れます。番号を新しくしますか？', simpleOn: '👤 座長用の画面にする', simpleOff: '👤 詳しい画面に戻る', simpleSub: '開始・質疑・次へ・ベル・メッセージだけを大きく出します',
     itemProgram: '📋 プログラムを取り込む', itemProgramSub: 'Indico や Excel の表から、講演者と時間を順に切り替えます', msgBtn: '💬 メッセージ', timeEdit: '細かく変える', timeDone: '閉じる',
     timeSum: (a, b, w) => `講演 ${a}分${b ? ` ＋ 質疑 ${b}分` : ''}${w.length ? `　予鈴 ${w.join('・')}分前` : '　予鈴なし'}`, breakSum: (a) => `休憩 ${a}分`, screenNone: 'この端末だけに表示', screenWin: '✓ 表示ウィンドウに表示中', more: 'そのほかの設定',
     pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
@@ -429,7 +431,7 @@ const I18N = {
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', pitchMax: '+3 半音（卓上ベルの上限）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
     keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ　T＝講演に戻す　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
-    running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答', over: '超過',
+    running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', talkAll: '講演＋質疑 のこり', qa: '質疑応答', over: '超過',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
@@ -438,7 +440,7 @@ const I18N = {
     autoQaLabel: 'When the talk time is up', autoQaOff: 'Show overtime (go to Q&A manually)', autoQaOn: 'Go to Q&A automatically',
     adjustH: 'Adjust time', m1: '−1 min', s10m: '−10 s', s10p: '+10 s', p1: '+1 min',
     msgH: 'Show a message', send: 'Send', msgPh: 'type anything',
-    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on the speaker’s screen', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
+    lbFs: '⛶ Full screen', lbWin: '🖥 Open a display window', lbWinSub: 'For a projector connected to this computer', lbLink: '📡 Show on the speaker’s screen', linkShow: 'Show the code', linkNew: 'Get a new code (the old one stops working)', linkNewSure: 'The connected screen will be cut off. Get a new code?', simpleOn: '👤 Use the chair view', simpleOff: '👤 Back to the full view', simpleSub: 'Only large buttons for start, Q&A, next, bells and messages',
     itemProgram: '📋 Import a program', itemProgramSub: 'Step through speakers and times from Indico or a spreadsheet', msgBtn: '💬 Message', timeEdit: 'Fine-tune', timeDone: 'Close',
     timeSum: (a, b, w) => `Talk ${a} min${b ? ` + Q&A ${b} min` : ''}${w.length ? `, warning ${w.join(' and ')} min before the end` : ', no warning'}`, breakSum: (a) => `Break ${a} min`, screenNone: 'Shown on this device only', screenWin: '✓ Shown in the display window', more: 'More settings',
     pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
@@ -466,7 +468,7 @@ const I18N = {
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', pitchMax: '+3 semitones (desk bell limit)', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
     keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A   T = back to talk   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
-    running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', qa: 'Q&A', over: 'OVERTIME',
+    running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', talkAll: 'Talk + Q&A left', qa: 'Q&A', over: 'OVERTIME',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
     quick: ['5 minutes left', '1 minute left', 'Please wrap up', 'Time is up'],
   },
@@ -592,7 +594,7 @@ async function startLink() {
   if (link || starting) return;
   starting = true;
   let saved = '', last = '';
-  try { last = Link.normalize(localStorage.getItem(LINK_LAST)); saved = Link.normalize(sessionStorage.getItem(LINK_KEY)) || last; } catch (_) {}
+  try { last = Link.normalize(localStorage.getItem(LINK_LAST)); saved = Link.normalize(sessionStorage.getItem(LINK_KEY)) || linkCode || last; } catch (_) {}
   if (saved && saved !== linkCode && !(await claim(saved))) saved = '';
   if (!starting) return; // 待っている間に「この端末だけで使う」が選ばれた
   linkCode = saved || Link.newCode();
@@ -715,7 +717,7 @@ function render() {
   else if (warnSec > 0 && st.remainingSec <= warnSec) disp.classList.add('warn');
 
   const hasQa = st.qaSec > 0;
-  document.querySelector('#segment .badge').textContent = rest ? d.rest : st.segment === 'qa' ? d.qa : d.talk;
+  document.querySelector('#segment .badge').textContent = rest ? d.rest : st.segment === 'qa' ? d.qa : scopeTotal ? d.talkAll : d.talk;
   showWho(st, en);
 
   const totalEl = $('total');
@@ -772,7 +774,9 @@ function render() {
   panel.classList.toggle('running', running);
   const wasIdle = panel.classList.contains('idle');
   panel.classList.toggle('idle', st.phase === 'idle');
-  if (lastRenderPhase && wasIdle !== (st.phase === 'idle')) { document.body.classList.add('settle'); clearTimeout(settling); settling = setTimeout(() => document.body.classList.remove('settle'), 500); } // ボタンが入れ替わった直後の二度押しで、別のボタンを押させない
+  if (lastRenderPhase && wasIdle !== (st.phase === 'idle')) { document.body.classList.add('settle'); clearTimeout(settling); settling = setTimeout(() => document.body.classList.remove('settle'), 500);
+    document.body.classList.toggle('justEnded', st.phase === 'idle');
+    if (st.phase === 'idle') { setTimeout(() => document.body.classList.remove('justEnded'), 1000); } } // ボタンが入れ替わった直後の二度押しで、別のボタンを押させない
   lastRenderPhase = st.phase;
 
   // サマリー値
@@ -927,7 +931,7 @@ $('btnAutoQa').onclick = () => cmd({ action: 'setAutoQa', on: !state.autoQa });
 $('btnMsgClear').onclick = () => { $('msg').value = ''; cmd({ action: 'clearMessage' }); };
 $('msgForm').onsubmit = (e) => { e.preventDefault(); $('msg').blur(); cmd({ action: 'message', text: $('msg').value.trim() }); };
 $('btnLink').onclick = $('btnScreen').onclick = $('btnScreenInfo').onclick = () => { closeOnJoin = !viewers.size; startLink(); showLink(true); };
-$('linkNew').onclick = () => { stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
+$('linkNew').onclick = () => { if (viewers.size && !confirm(t().linkNewSure)) return; stopLink(); try { localStorage.removeItem(LINK_LAST); } catch (_) {} linkCode = ''; closeOnJoin = true; startLink(); };
 $('linkClose').onclick = () => { showLink(false); };
 $('linkStop').onclick = () => { stopLink(); showLink(false); };
 $('linkBell').onclick = () => { cmd({ action: 'setIpadBell', on: !state.ipadBell }); renderLink(); };
@@ -1110,7 +1114,7 @@ $('btnMore').onclick = () => showMore(true); $('moreClose').onclick = () => show
 $('more').onclick = (e) => { if (e.target === $('more')) showMore(false); };
 for (const id of ['btnDisplayWin', 'btnFs']) $(id).addEventListener('click', () => showMore(false));
 $('goPractice').onclick = () => $('btnPractice').onclick();
-$('goDisplay').onclick = () => { location.href = 'display.html?r'; };
+$('goDisplay').onclick = () => { try { localStorage.setItem('seminar-timer-lang', lang); } catch (_) {} location.href = 'display.html?r'; };
 $('itemLink').onclick = () => { showMore(false); $('btnScreen').onclick(); };
 $('itemProgram').onclick = () => { showMore(false); $('progOpen').onclick(); };
 let msgOpen = false, timeOpen = false;
@@ -1126,7 +1130,7 @@ function renderCards(st, d) {
   document.body.classList.toggle('standby', st.phase === 'idle'); document.body.classList.toggle('hasProg', program.at < program.items.length);
   $('btnMsg').textContent = d.msgBtn; $('btnMsg').classList.toggle('active', !!st.message);
   for (const e of document.querySelectorAll('.step:is([data-dim=qa], [data-dim=talkWarn], [data-dim=talkWarn2]), #valQa, #bellAt1, #bellAt2')) e.disabled = st.kind === 'break'; // 休憩には質疑も予鈴もない
-  $('btnMsgClear').parentNode.style.display = st.message ? '' : 'none';
+  $('btnMsgClear').parentNode.style.visibility = st.message ? '' : 'hidden'; // 場所は空けておく（出し入れで主なボタンを動かさない）
   document.title = d.pageTitle; document.querySelectorAll('.bellbtn').forEach((b, i) => { b.title = d.bellTitles[i]; });
   $('btnMore').title = d.more; $('btnMore').setAttribute('aria-label', d.more);
 }
@@ -1317,7 +1321,7 @@ async function runLink() {
   if (!w || !$('overlay').classList.contains('hidden') || !$('linkBox').hidden || !$('progBox').hidden) return;
   wanted = null;
   if (state.phase !== 'idle') { dropLink(); return; } // 進行中の講演を邪魔しない
-  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') setPractice(true);
+  if (w.q.get('chair') === '1') setSimple(true); else if (w.q.get('practice') === '1') { stopLink(); setPractice(true); } // 練習を会場の画面に流さない
   if (w.times || w.items) { if (w.items) useProgram(w.items); else useTimes(w.q); dropLink(); return; }
   $('progOpen').onclick();
   for (const k in COMMON) { const v = parseFloat(w.q.get(k)); if (v >= 0 && v <= 600) $(COMMON[k]).value = v; }

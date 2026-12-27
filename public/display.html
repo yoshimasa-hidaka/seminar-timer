@@ -57,7 +57,7 @@
   }
   #segment {
     text-align: center; padding-top: 1vh;
-    font-size: 6vh; font-weight: 800; letter-spacing: .04em;
+    font-size: min(6vh, 8vw); font-weight: 800; letter-spacing: .04em;
   }
   #segment .badge {
     display: inline-block; padding: .2em .8em; border-radius: 999px;
@@ -244,8 +244,7 @@ function render(st) {
 
   const en = st.lang === 'en';
   const hasQa = st.qaSec > 0;
-  // バッジはフェーズ名のみ（範囲は下の「全体のこり…（質疑応答こみ）」で伝わる）
-  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : (en ? 'Talk' : '講演');
+  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : scopeTotal ? (en ? 'Talk + Q&A left' : '講演＋質疑 のこり') : (en ? 'Talk' : '講演'); // 大きい数字が全体の時は、そう書く
   document.querySelector('#segment .badge').textContent = segLabel;
 
   showWho(st, en);
@@ -350,8 +349,8 @@ setInterval(() => {
     ? (en ? '⚠ No update from the control window — this time is not current' : '⚠ 操作ウィンドウから更新がありません（この時間は止まっています）')
     : (en ? '⚠ Connection lost — this time is not current. Reconnecting…' : '⚠ 接続が切れました（この時間は止まっています）再接続中…');
   const again = document.getElementById('recode'); // 番号の打ち間違い：入れ直せるようにする
-  again.hidden = !REMOTE || !!lastSt;
-  again.textContent = en ? 'Re-enter the code' : '番号を入れ直す';
+  again.hidden = !REMOTE;
+  again.textContent = en ? 'Enter another code' : '番号を入れ直す';
   w.style.display = 'block';
   if (!LOCAL && !REMOTE && now - lastConnectAt > 5000) connect();
 }, 1000);
@@ -371,7 +370,9 @@ if (!LOCAL && !REMOTE) {
   ping(); setInterval(ping, 3000);
 }
 
-function isEn() { return lastSt ? lastSt.lang === 'en' : !/^ja/.test(navigator.language); }
+let chosenLang = ''; // 操作の画面で選んだ言語（つながるまでの案内に使う）
+try { chosenLang = (REMOTE && localStorage.getItem('seminar-timer-lang')) || ''; } catch (_) {}
+function isEn() { return lastSt ? lastSt.lang === 'en' : chosenLang ? chosenLang === 'en' : !/^ja/.test(navigator.language); }
 
 // ---- 別の端末から操作するモード ----
 // 再読み込みしても同じ1台と数えてもらうための印
@@ -381,6 +382,7 @@ function join(code) {
   if (link) return;
   linkCode = code;
   lastMsgAt = Date.now();
+  document.getElementById('status').textContent = isEn() ? 'Connecting… waiting for the controlling device' : 'つないでいます…（操作する端末を待っています）';
   link = Link.open(code, 'display', {
     onstatus: (n, up) => { if (up) link.postMessage({ type: 'hello', id: viewerId }); },
     onmessage: (m) => {
@@ -403,7 +405,7 @@ if (REMOTE) {
   window.addEventListener('hashchange', () => location.reload());
 }
 function setupRemote() {
-  document.getElementById('recode').onclick = () => { history.replaceState(null, '', location.pathname + '?r'); location.reload(); };
+  document.getElementById('recode').onclick = () => { try { localStorage.removeItem('seminar-timer-shown'); } catch (_) {} history.replaceState(null, '', location.pathname + '?r'); location.reload(); };
   const code = Link.available() ? Link.normalize(location.hash) : '';
   if (code) { join(code); return; } // QR から来た：いつもの「タップして開始」
   const en = isEn(), $ = (id) => document.getElementById(id);
