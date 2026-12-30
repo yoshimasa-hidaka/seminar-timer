@@ -18,8 +18,8 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 
 - To check single-device mode locally, open `http://localhost:<port>/solo` (from an iPad, `http://<IP>:<port>/solo`) while the server runs. This path is not offline.
 - The server version and the public page share the same state machine (`public/timer-core.js`), so the timer, warnings, and auto-advance behave identically.
-- The single file `seminar-timer-ipad.html` is generated from `public/solo.html`, `timer-core.js`, `bell.js`, `qr.js`, `link.js`, `program.js`, and `practice.js` via `node build-solo.js`. Icons can be regenerated with `node make-icons.js`.
-- Tests: `node test/core.test.js` (the timer state machine), `node test/link.test.js` (the link between two public pages, using fake relays and no network), `node test/program.test.js` (reading a program), `node test/practice.test.js` (laps in practice mode), `node test/platform.test.js` (LAN IP ranking and parsing of the per-OS route commands), `node test/bell.test.js` (every voice's schedule and the sound allow-list), and `node test/server.smoke.js` (server start, pages, SSE, commands). The bundled `.github/workflows/test.yml` runs them all on Linux, Windows, and macOS on every push.
+- The single file `seminar-timer-ipad.html` is generated from `public/solo.html`, `timer-core.js`, `view.js`, `bell.js`, `qr.js`, `link.js`, `program.js`, and `practice.js` via `node build-solo.js`. Icons can be regenerated with `node make-icons.js`.
+- Tests: `node test/core.test.js` (the timer state machine), `node test/view.test.js` (what the clock area shows), `node test/link.test.js` (the link between two public pages, using fake relays and no network), `node test/program.test.js` (reading a program), `node test/practice.test.js` (laps in practice mode), `node test/platform.test.js` (LAN IP ranking and parsing of the per-OS route commands), `node test/bell.test.js` (every voice's schedule and the sound allow-list), and `node test/server.smoke.js` (server start, pages, SSE, commands). The bundled `.github/workflows/test.yml` runs them all on Linux, Windows, and macOS on every push.
 
 ## Layout
 
@@ -30,6 +30,7 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 | `start.command` / `start.cmd` / `start.sh` | Double-click launchers (Mac / Windows / Linux). Check for Node; on Mac and Linux also block sleep |
 | `test/` | Unit tests and the server smoke test (run on 3 OSes by `.github/workflows/test.yml`) |
 | `public/timer-core.js` | The state machine (tick, commands, warnings, auto-advance). Shared by server.js and solo.html, so the logic is not duplicated |
+| `public/view.js` | What the clock area shows (digits, color, labels, expected end); shared by solo.html and display.html |
 | `public/control.html` | Control screen of the server version |
 | `public/display.html` | The screen shown to the speaker (server version and linked public pages) |
 | `public/solo.html` | The public page (one device, or the controlling one of two; PWA) |
