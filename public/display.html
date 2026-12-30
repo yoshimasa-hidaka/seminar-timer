@@ -168,6 +168,7 @@
 
 <script src="bell.js"></script>
 <script src="timer-core.js"></script>
+<script src="view.js"></script>
 <script src="link.js"></script>
 <script>
 // ローカル表示モード（display.html?local）：同じ PC の solo.html（操作側）から BroadcastChannel で状態を受け取る。
@@ -191,28 +192,10 @@ function postCmd(obj) {
   fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).catch(() => {});
 }
 
-function fmt(sec) {
-  const over = sec < 0;
-  const a = Math.abs(sec);
-  const m = Math.floor(a / 60);
-  const s = a % 60;
-  const body = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  return { over, body };
-}
-
 // ユーザー操作で音声を解錠（AudioContext は bell.js が一元管理）
 function unlockAudio() { if (window.Bell) { Bell.unlock(); audioEverOn = true; } }
 
 // メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
-// プログラムから：講演者と題目（休憩中は次の講演者）
-function showWho(st, en) {
-  const el = document.getElementById('who'), key = JSON.stringify([st.kind, st.speaker, st.title, en]);
-  if (el.dataset.key === key) return;
-  el.dataset.key = key; el.textContent = '';
-  const next = st.kind === 'break' ? (en ? 'Next: ' : '次：') : '';
-  if (st.speaker || st.title) { const b = document.createElement('b'); b.textContent = next + (st.speaker || st.title); el.append(b); }
-  if (st.speaker && st.title) { const s = document.createElement('span'); s.textContent = st.title; el.append(s); }
-}
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
@@ -236,61 +219,8 @@ function render(st) {
   if (window.Bell && typeof st.volume === 'number') Bell.setVolume(st.volume);
   if (window.Bell && typeof st.pitch === 'number') Bell.setPitch(st.pitch);
   if (window.Bell && typeof st.bellGap === 'number') Bell.setGap(st.bellGap);
-  // A: 大きい時計のスコープ（現フェーズ / 全体=質疑込み）
-  const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
-  const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
-  const rest = st.kind === 'break'; // 休憩：次の講演までのカウントダウン。0 で止め、赤くしない
-  const bigSec = rest ? Math.max(0, st.remainingSec) : scopeTotal ? totalRem : st.remainingSec;
-
-  const { over, body } = fmt(bigSec);
-  const clock = document.getElementById('clock');
-  clock.innerHTML = (over ? '<span class="sign">+</span>' : '') + body;
-  clock.classList.toggle('long', body.length > 5);
-
-  // 色分け：緑→黄→赤。講演は予鈴以下で黄、質疑は残り60秒以下で黄（質疑はベルなし・色だけ）。
-  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60;
-  const up = TimerCore.timeUp(st); // 全体の時間切れか、時間が来て入った質疑か
-  document.body.classList.remove('warn', 'over'); document.body.classList.toggle('up', up === 'end'); document.body.classList.toggle('qa', st.segment === 'qa' && !rest && up !== 'end');
-  document.body.classList.toggle('rest', rest);
-  if (rest || up === 'end') { /* 色は上で決めた */ } else if (scopeTotal && st.segment === 'talk') {
-    if (st.remainingSec <= 0) document.body.classList.add('over'); // 全体表示でも、講演が延びたら赤、予鈴後は黄
-    else if (warnSec > 0 && st.remainingSec <= warnSec) document.body.classList.add('warn');
-  } else {
-    if (st.remainingSec <= 0) document.body.classList.add('over');
-    else if (warnSec > 0 && st.remainingSec <= warnSec) document.body.classList.add('warn');
-  }
-
   const en = st.lang === 'en';
-  const hasQa = st.qaSec > 0;
-  const segLabel = rest ? (en ? 'Break' : '休憩') : st.segment === 'qa' ? (en ? 'Q&A' : '質疑応答') : scopeTotal ? (en ? 'Talk + Q&A ' + (over ? 'over' : 'left') : '講演＋質疑 ' + (over ? '超過' : 'のこり')) : (en ? 'Talk' : '講演'); // 大きい数字が全体の時は、そう書く
-  document.querySelector('#segment .badge').textContent = up === 'end' ? (en ? 'TIME UP' : '時間切れ') : segLabel;
-
-  showWho(st, en);
-
-  // 副表示：もう一方のスコープを表示（講演フェーズだけ意味を持つ）
-  const totalEl = document.getElementById('total');
-  if (hasQa && st.segment === 'talk') {
-    if (scopeTotal) {
-      const p = fmt(st.remainingSec);
-      totalEl.textContent = (p.over ? (en ? 'Talk over ' : '講演 超過 ') + '+' : (en ? 'Talk left ' : '講演のこり ')) + p.body;
-    } else {
-      const tot = fmt(totalRem);
-      totalEl.textContent = (en ? 'Total ' : '全体のこり ') + (tot.over ? '+' : '') + tot.body
-        + (en ? ' (incl. Q&A)' : '（質疑応答こみ）');
-    }
-    totalEl.style.visibility = 'visible';
-  } else if (up === 'qa') { // 話し続けている講演者にも、いまが質疑の時間だと分かるように
-    totalEl.textContent = en ? 'The talk time is over' : '講演時間は終わりました';
-    totalEl.style.visibility = 'visible';
-  } else {
-    totalEl.style.visibility = 'hidden';
-  }
-  const statusEl = document.getElementById('status');
-  statusEl.textContent =
-    st.phase === 'running' && rest ? (st.remainingSec <= 0 ? (en ? 'Resuming shortly' : 'まもなく再開します') : '') :
-    st.phase === 'running' ? (st.remainingSec < 0 ? (en ? 'OVERTIME' : '超過') : '') :
-    st.phase === 'paused'  ? (en ? 'Paused' : '一時停止中') :
-    (en ? 'Standby' : '待機中');
+  TimerView.paint(document.body, st, en);
   document.documentElement.lang = en ? 'en' : 'ja';
   document.getElementById('audiowarn').textContent = en ? '🔇 Tap to enable sound (if silent, check the volume and mute switch)' : '🔇 タップで音声をON（鳴らない時は端末の音量/消音も確認）';
   document.getElementById('ovTitle').textContent = LOCAL ? (en ? 'Click for full screen' : 'クリックして全画面表示') : en ? 'Tap to start' : 'タップして開始';
@@ -298,17 +228,6 @@ function render(st) {
     ? (en ? 'Put this window on the projector screen (the sound comes from the control window)' : 'このウィンドウをプロジェクタ側の画面に置いてください（音は操作側のウィンドウから鳴ります）')
     : en
     ? 'Tap once to enable the bell sound' : '音を鳴らすために最初に一度タップしてください';
-
-  // 終了予定（壁時計）：実行中だけ表示＝今＋全体残り（質疑込み）
-  const endEl = document.getElementById('endtime');
-  if (st.phase === 'running' && !(rest && st.remainingSec <= 0)) {
-    const end = new Date(Date.now() + totalRem * 1000);
-    const hm = String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
-    endEl.textContent = (rest ? (en ? 'Resumes ~ ' : '再開予定 ') : en ? 'Ends ~ ' : '終了予定 ') + hm;
-    endEl.style.visibility = 'visible';
-  } else {
-    endEl.style.visibility = 'hidden';
-  }
 
   const msg = document.getElementById('message');
   if (st.message) {

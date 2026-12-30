@@ -852,6 +852,95 @@
 
 </script>
 <script>
+/* ==== inlined: view.js ==== */
+// 時計まわりの表示：大きい数字・色・ラベル・副表示・終了予定・講演者名。
+// 操作側（solo.html）と講演者に見せる画面（display.html）が同じものを使う＝2つの画面で表示が食い違わない。
+//   - view(st, en, now) … 状態から表示内容を決める（画面に触れない。test/view.test.js で確かめる）
+//   - paint(root, st, en) … それを画面に出す。色のクラスは root に付ける（要素の id は両方の画面で同じ）
+// メッセージの大きさ・点滅・ベルは画面ごとに違うので、ここには置かない。
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./timer-core.js'));
+  else root.TimerView = factory(root.TimerCore);
+})(typeof self !== 'undefined' ? self : this, function (TimerCore) {
+  'use strict';
+
+  const two = (n) => String(n).padStart(2, '0');
+  const mmss = (sec) => two(Math.floor(Math.abs(sec) / 60)) + ':' + two(Math.abs(sec) % 60);
+  const signed = (sec) => (sec < 0 ? '+' : '') + mmss(sec); // 過ぎた時間は + を付けて数え上げる
+
+  function view(st, en, now) {
+    const L = (ja, english) => (en ? english : ja);
+    const rest = st.kind === 'break'; // 休憩：次の講演までのカウントダウン。0 で止め、赤くしない
+    const qa = st.segment === 'qa', running = st.phase === 'running';
+    const totalRem = qa ? st.remainingSec : st.remainingSec + st.qaSec;
+    const scopeTotal = st.clockScope === 'total' && st.qaSec > 0; // 大きい数字を、質疑まで含めた全体にする
+    const big = rest ? Math.max(0, st.remainingSec) : scopeTotal ? totalRem : st.remainingSec;
+    const up = TimerCore.timeUp(st); // 全体の時間切れか、時間が来て入った質疑か
+
+    // 色：緑→黄（講演は予鈴以下、質疑は残り60秒以下）→赤（超過）。全体表示でも、講演が延びたら赤
+    const warnSec = qa ? 60 : Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0)));
+    const plain = !rest && up !== 'end';
+    const over = plain && st.remainingSec <= 0;
+    const warn = plain && !over && warnSec > 0 && st.remainingSec <= warnSec;
+
+    const badge = up === 'end' ? L('時間切れ', 'TIME UP')
+      : rest ? L('休憩', 'Break')
+      : qa ? L('質疑応答', 'Q&A')
+      : scopeTotal ? (big < 0 ? L('講演＋質疑 超過', 'Talk + Q&A over') : L('講演＋質疑 のこり', 'Talk + Q&A left')) // 大きい数字が全体の時は、そう書く
+      : L('講演', 'Talk');
+
+    // 副表示：もう一方の残り時間（講演中だけ）。null なら隠す
+    const total = st.qaSec > 0 && !qa
+      ? (scopeTotal
+        ? (st.remainingSec < 0 ? L('講演 超過 ', 'Talk over ') : L('講演のこり ', 'Talk left ')) + signed(st.remainingSec)
+        : L('全体のこり ', 'Total ') + signed(totalRem) + L('（質疑応答こみ）', ' (incl. Q&A)'))
+      : up === 'qa' ? L('講演時間は終わりました', 'The talk time is over') // 話し続けている講演者にも分かるように
+      : null;
+
+    const status = running && rest ? (st.remainingSec <= 0 ? L('まもなく再開します', 'Resuming shortly') : '')
+      : running ? (st.remainingSec < 0 ? L('超過', 'OVERTIME') : '')
+      : st.phase === 'paused' ? L('一時停止中', 'Paused') : L('待機中', 'Standby');
+
+    // 終了予定（壁時計）＝今＋全体の残り。動いている間だけ。null なら隠す
+    let end = null;
+    if (running && !(rest && st.remainingSec <= 0)) {
+      const at = new Date(now + totalRem * 1000);
+      end = (rest ? L('再開予定 ', 'Resumes ~ ') : L('終了予定 ', 'Ends ~ ')) + two(at.getHours()) + ':' + two(at.getMinutes());
+    }
+
+    return { sign: big < 0 ? '+' : '', clock: mmss(big), classes: { up: up === 'end', qa: qa && plain, rest, over, warn }, badge, total, status, end };
+  }
+
+  // プログラムから：講演者と題目（休憩中は次の講演者）
+  function who(st, en) {
+    const next = st.kind === 'break' ? (en ? 'Next: ' : '次：') : '';
+    return { main: st.speaker || st.title ? next + (st.speaker || st.title) : '', sub: st.speaker && st.title ? st.title : '' };
+  }
+
+  function paint(root, st, en) {
+    const $ = (id) => document.getElementById(id);
+    const v = view(st, en, Date.now());
+    $('clock').innerHTML = (v.sign ? '<span class="sign">+</span>' : '') + v.clock;
+    $('clock').classList.toggle('long', v.clock.length > 5); // 100分以上
+    for (const k of Object.keys(v.classes)) root.classList.toggle(k, v.classes[k]);
+    document.querySelector('#segment .badge').textContent = v.badge;
+    const w = who(st, en), el = $('who'), key = JSON.stringify(w);
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.replaceChildren(...[['b', w.main], ['span', w.sub]].filter((x) => x[1]).map(([tag, textContent]) => Object.assign(document.createElement(tag), { textContent })));
+    }
+    for (const [id, text] of [['total', v.total], ['endtime', v.end]]) { // 隠す時も場所は残す
+      if (text !== null) $(id).textContent = text;
+      $(id).style.visibility = text === null ? 'hidden' : 'visible';
+    }
+    $('status').textContent = v.status;
+  }
+
+  return { view, who, paint };
+});
+
+</script>
+<script>
 /* ==== inlined: bell.js ==== */
 // ベル音（WebAudio 合成・外部ファイル/依存なし）。iPad・操作画面で共有。
 // AudioContext の生成/resume/再生をここに集約し、両ページは Bell.unlock()/ring()/running() を使う。
@@ -2220,7 +2309,7 @@ const I18N = {
     pageTitle: '講演タイマー', bellTitles: ['予鈴（1鈴）', '講演終了（2鈴）', '全体終了（3鈴）'], practiceEnd: '練習を終える', practiceOn: '🎤 発表練習をする', practiceOff: '🎤 発表練習を終える', lap: '区切り（L）', lapNow: '経過', lapCur: 'この区間', lapCols: ['', '区間', '前回', '差', '累計'], lapPrev: '前回', lapEnd: '最後', fromStart: '開始から',
     linkRowH: '人に渡すリンクをコピー', linkRowHint: '今の時間設定（取り込んだプログラムがあれば、それも）が入ったリンクです。開いた端末は、この端末とは別のタイマーとして動きます。', linkProg: 'リンクのプログラムを使うと、いまのプログラムは消えます。よいですか？', shareTimes: '🔗 そのまま', shareChair: '🔗 座長用', sharePractice: '🔗 発表練習用', shareDone: '✓ コピーしました', linkTimes: 'リンクの時間設定を使うと、いまのプログラムは消えます。よいですか？',
     late: (m) => `予定より ${m}分遅れ`, early: (m) => `予定より ${m}分早い`, onTime: '予定どおり', startsAt: (h, m) => `${h} 開始予定（あと${m}分）`, nextUp: '次：', lastUp: 'これが最後です',
-    timeUp: '時間切れ', talkDone: '講演時間は終わりました', rest: '休憩', restOver: 'まもなく再開します', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
+    rest: '休憩', nextBreak: '次へ（休憩）', nextEnd: '次へ（終了）',
     progNone: '📋 プログラムを取り込む', progDone: 'プログラム終了', progAlign: (t) => `再開を ${t} に合わせる`,
     quickH: '定型メッセージ（1行に1つ・12個まで）', quickReset: '既定に戻す', msgSecLabel: 'メッセージを消すまで', msgSecs: { 0: '消さない', 15: '15秒', 30: '30秒', 60: '1分', 120: '2分' }, acked: '　✓ 了解されました',
     themeH: '画面の色', themes: { color: '標準（緑→黄→赤）', dark: '暗い（黒地）', light: '明るい（白地）', safe: '色覚に配慮（青→橙→黒）' },
@@ -2242,7 +2331,7 @@ const I18N = {
     bellSoundH: 'ベル音（選ぶと試聴）', volLabel: '音量', pitchLabel: '高さ（ピッチ）', pitchMax: '+3 半音（卓上ベルの上限）', semi: '半音', gapLabel: '2鈴・3鈴の間隔', secU: '秒',
     keyH: 'キーボード操作', keyHint: 'スペース＝開始/一時停止　R＝リセット　Q＝質疑へ・T＝講演に戻す（手動の設定の時）　N＝次の講演へ　L＝区切り（発表練習）　←/→＝±10秒　↑/↓＝±1分',
     sumTalk: '講演', sumQa: '質疑', sumTotal: '全体', minU: '分', sumTalkWarn: '予鈴1', sumTalkWarn2: '予鈴2', warnShort: '予鈴',
-    running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', talkAll: '講演＋質疑 のこり', talkAllOver: '講演＋質疑 超過', qa: '質疑応答', over: '超過',
+    running: '進行中', talk: '講演',
     soundOn: '🔔 音 オン', soundOff: '🔕 音 オフ',
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
@@ -2257,7 +2346,7 @@ const I18N = {
     pageTitle: 'Seminar Timer', bellTitles: ['Warning (1 bell)', 'End of talk (2 bells)', 'End of session (3 bells)'], practiceEnd: 'Finish', practiceOn: '🎤 Practice a talk', practiceOff: '🎤 Leave practice', lap: 'Lap (L)', lapNow: 'Elapsed', lapCur: 'This part', lapCols: ['', 'Part', 'Last run', 'Diff.', 'Elapsed'], lapPrev: 'Last run', lapEnd: 'End', fromStart: 'from start',
     linkRowH: 'Copy a link for someone', linkRowHint: 'The link carries the current times, and the program if one is loaded. The device that opens it runs its own separate timer.', linkProg: 'Using the program in the link removes the current one. Go on?', shareTimes: '🔗 Plain', shareChair: '🔗 For the chair', sharePractice: '🔗 For practice', shareDone: '✓ Copied', linkTimes: 'Using the times in the link removes the current program. Go on?',
     late: (m) => `${m} min behind schedule`, early: (m) => `${m} min ahead of schedule`, onTime: 'On schedule', startsAt: (h, m) => `Starts at ${h} (in ${m} min)`, nextUp: 'Next: ', lastUp: 'This is the last one',
-    timeUp: 'TIME UP', talkDone: 'The talk time is over', rest: 'Break', restOver: 'Resuming shortly', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
+    rest: 'Break', nextBreak: 'Next (break)', nextEnd: 'Next (end)',
     progNone: '📋 Import a program', progDone: 'End of program', progAlign: (t) => `Resume at ${t}`,
     quickH: 'Quick messages (one per line, up to 12)', quickReset: 'Restore the defaults', msgSecLabel: 'Clear messages after', msgSecs: { 0: 'Never', 15: '15 s', 30: '30 s', 60: '1 min', 120: '2 min' }, acked: '  ✓ Seen by the speaker',
     themeH: 'Screen colors', themes: { color: 'Standard (green, yellow, red)', dark: 'Dark (black)', light: 'Light (white)', safe: 'Color-blind friendly (blue, orange, black)' },
@@ -2279,7 +2368,7 @@ const I18N = {
     bellSoundH: 'Bell sound (tap to preview)', volLabel: 'Volume', pitchLabel: 'Pitch', pitchMax: '+3 semitones (desk bell limit)', semi: 'semitones', gapLabel: 'Gap between strikes', secU: 's',
     keyH: 'Keyboard', keyHint: 'Space = start/pause   R = reset   Q = to Q&A, T = back to talk (when set to manual)   N = next talk   L = lap (practice)   ←/→ = ±10 s   ↑/↓ = ±1 min',
     sumTalk: 'Talk', sumQa: 'Q&A', sumTotal: 'Total', minU: ' min', sumTalkWarn: 'Warn 1', sumTalkWarn2: 'Warn 2', warnShort: 'warn',
-    running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', talkAll: 'Talk + Q&A left', talkAllOver: 'Talk + Q&A over', qa: 'Q&A', over: 'OVERTIME',
+    running: 'Running', talk: 'Talk',
     soundOn: '🔔 Sound ON', soundOff: '🔕 Sound OFF',
     quick: ['5 minutes left', '1 minute left', 'Please wrap up', 'Time is up'],
   },
@@ -2478,21 +2567,7 @@ setInterval(() => {
   else d.classList.remove('blink');
 }, 600);
 
-function fmt(sec) {
-  const over = sec < 0; const a = Math.abs(sec);
-  return { over, body: String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0') };
-}
-
 // メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
-// プログラムから：講演者と題目（休憩中は次の講演者）
-function showWho(st, en) {
-  const el = $('who'), key = JSON.stringify([st.kind, st.speaker, st.title, en]);
-  if (el.dataset.key === key) return;
-  el.dataset.key = key; el.textContent = '';
-  const next = st.kind === 'break' ? (en ? 'Next: ' : '次：') : '';
-  if (st.speaker || st.title) { const b = document.createElement('b'); b.textContent = next + (st.speaker || st.title); el.append(b); }
-  if (st.speaker && st.title) { const s = document.createElement('span'); s.textContent = st.title; el.append(s); }
-}
 let msgFit = null;
 function fitMessage() {
   const el = document.getElementById('message'), on = el.classList.contains('show');
@@ -2514,43 +2589,8 @@ function render() {
   publishState(); // 表示専用ウィンドウへ（開いていなければ誰も受け取らないだけ）
   const st = state, d = t(), en = lang === 'en';
   if (window.Bell) { Bell.setVolume(st.volume); Bell.setPitch(st.pitch); Bell.setGap(st.bellGap); }
-  const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
-  const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
-  const rest = st.kind === 'break'; // 休憩：次の講演までのカウントダウン。0 で止め、赤くしない
-  const bigSec = rest ? Math.max(0, st.remainingSec) : scopeTotal ? totalRem : st.remainingSec;
-  const { over, body } = fmt(bigSec);
-  $('clock').innerHTML = (over ? '<span class="sign">+</span>' : '') + body;
-  $('clock').classList.toggle('long', body.length > 5);
-
-  // 色：緑→黄（予鈴以下・講演のみ）→赤（超過）
-  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60; // 質疑は残り60秒で黄
-  const disp = $('display'); disp.classList.remove('warn', 'over');
-  const up = TimerCore.timeUp(st); // 全体の時間切れか、時間が来て入った質疑か
-  disp.classList.toggle('up', up === 'end'); disp.classList.toggle('qa', st.segment === 'qa' && !rest && up !== 'end');
-  disp.classList.toggle('rest', rest);
-  if (rest || up === 'end') { /* 色は上で決めた */ } else if (st.remainingSec <= 0) disp.classList.add('over');
-  else if (warnSec > 0 && st.remainingSec <= warnSec) disp.classList.add('warn');
-
+  TimerView.paint($('display'), st, en);
   const hasQa = st.qaSec > 0;
-  document.querySelector('#segment .badge').textContent = up === 'end' ? d.timeUp : rest ? d.rest : st.segment === 'qa' ? d.qa : scopeTotal ? (over ? d.talkAllOver : d.talkAll) : d.talk;
-  showWho(st, en);
-
-  const totalEl = $('total');
-  if (hasQa && st.segment === 'talk') {
-    if (scopeTotal) { const p = fmt(st.remainingSec); totalEl.textContent = (p.over ? (en ? 'Talk over ' : '講演 超過 ') + '+' : (en ? 'Talk left ' : '講演のこり ')) + p.body; }
-    else { const tot = fmt(totalRem); totalEl.textContent = (en ? 'Total ' : '全体のこり ') + (tot.over ? '+' : '') + tot.body + (en ? ' (incl. Q&A)' : '（質疑応答こみ）'); }
-    totalEl.style.visibility = 'visible';
-  } else if (up === 'qa') { totalEl.textContent = d.talkDone; totalEl.style.visibility = 'visible'; } // 話し続けている講演者にも分かるように
-  else totalEl.style.visibility = 'hidden';
-
-  $('status').textContent = st.phase === 'running' && rest ? (st.remainingSec <= 0 ? d.restOver : '') : st.phase === 'running' ? (st.remainingSec < 0 ? d.over : '') : st.phase === 'paused' ? d.paused : d.standby;
-
-  const endEl = $('endtime');
-  if (st.phase === 'running' && !(rest && st.remainingSec <= 0)) {
-    const end = new Date(Date.now() + totalRem * 1000);
-    endEl.textContent = (rest ? (en ? 'Resumes ~ ' : '再開予定 ') : en ? 'Ends ~ ' : '終了予定 ') + String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
-    endEl.style.visibility = 'visible';
-  } else endEl.style.visibility = 'hidden';
 
   const msg = $('message');
   if (st.message) {

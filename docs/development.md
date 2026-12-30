@@ -18,8 +18,8 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 
 - 単体モードを手元で確認したいときは、サーバ起動中に `http://localhost:<ポート>/solo`（iPad からは `http://<IP>:<ポート>/solo`）を開きます。この経路ではオフライン化はされません。
 - サーバ版と公開ページは同じ状態機械（`public/timer-core.js`）を使うので、タイマー・予鈴・自動移行の動きはどちらも同じです。
-- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`bell.js`・`qr.js`・`link.js`・`program.js`・`practice.js` から `node build-solo.js` で生成します。アイコンは `node make-icons.js` で作り直せます。
-- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/link.test.js`（公開ページどうしの接続。偽の中継を使い、外部には接続しない）、`node test/program.test.js`（プログラムの読み取り）、`node test/practice.test.js`（発表練習の区切り）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
+- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`view.js`・`bell.js`・`qr.js`・`link.js`・`program.js`・`practice.js` から `node build-solo.js` で生成します。アイコンは `node make-icons.js` で作り直せます。
+- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/view.test.js`（時計まわりの表示）、`node test/link.test.js`（公開ページどうしの接続。偽の中継を使い、外部には接続しない）、`node test/program.test.js`（プログラムの読み取り）、`node test/practice.test.js`（発表練習の区切り）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
 
 ## 構成
 
@@ -30,6 +30,7 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 | `start.command` / `start.cmd` / `start.sh` | ダブルクリック起動（Mac / Windows / Linux）。Node の有無を確認し、Mac と Linux ではスリープも抑止 |
 | `test/` | 単体テストと起動確認（`.github/workflows/test.yml` が 3 OS で実行） |
 | `public/timer-core.js` | 状態機械の本体（tick・コマンド・予鈴・自動移行）。server.js と solo.html が共用し、同じロジックを二重に持たない |
+| `public/view.js` | 時計まわりの表示（数字・色・ラベル・終了予定）。solo.html と display.html が共用 |
 | `public/control.html` | サーバ版の操作画面 |
 | `public/display.html` | 講演者に見せる画面（サーバ版と、公開ページの2台接続で共用） |
 | `public/solo.html` | 公開ページ（1台での表示＋操作と、2台接続の操作側。PWA） |

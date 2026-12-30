@@ -21,6 +21,7 @@ function inline(srcName) {
 }
 
 inline('timer-core.js');
+inline('view.js');
 inline('bell.js');
 inline('qr.js');
 inline('link.js');
