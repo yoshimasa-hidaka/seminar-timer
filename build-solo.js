@@ -18,21 +18,22 @@ const SW = path.join(PUB, 'sw.js');
 const CHECK = process.argv.includes('--check');
 const lf = (s) => s.replace(/\r\n/g, '\n'); // Windows で checkout しても同じ結果にする
 
-// 配るファイル（sw.js の ASSETS）と sw.js 自身の指紋。sw.js の版番号と指紋の行は、比べる対象から外す
-const STAMP = /const CACHE = 'seminar-timer-v(\d+)';(.*)\nconst CONTENT = '([0-9a-f]*)';/;
-function stampServiceWorker() {
-  const sw = lf(fs.readFileSync(SW, 'utf8')), m = sw.match(STAMP), list = sw.match(/const ASSETS = \[([\s\S]*?)\];/);
-  if (!m || !list) { console.error('! sw.js の CACHE・CONTENT・ASSETS が読めません'); process.exit(1); }
-  const h = crypto.createHash('sha256').update(sw.replace(STAMP, ''));
-  for (const [, name] of list[1].matchAll(/'([^']+)'/g)) {
+// 配るファイル（sw.js の ASSETS）と sw.js 自身の指紋を、sw.js の CONTENT に書いておき、変わったら版番号を上げる
+const VERSION = /(const CACHE = 'seminar-timer-v)(\d+)'/, CONTENT = /(const CONTENT = ')([0-9a-f]*)'/;
+function fingerprint(sw) { // 指紋そのものだけを除いた全部（版番号も含む）
+  const h = crypto.createHash('sha256').update(sw.replace(CONTENT, "$1'"));
+  for (const [, , name] of sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/(['"])(.+?)\1/g)) {
     const buf = fs.readFileSync(path.join(PUB, name));
-    h.update('\0' + name + '\0').update(name.endsWith('.png') ? buf : lf(buf.toString('utf8')));
+    h.update('\0' + name + '\0').update(/\.(html|js|webmanifest)$/.test(name) ? lf(buf.toString('utf8')) : buf);
   }
-  const content = h.digest('hex').slice(0, 16);
-  if (content === m[3]) return true;
+  return h.digest('hex').slice(0, 16);
+}
+function stampServiceWorker() {
+  const sw = lf(fs.readFileSync(SW, 'utf8'));
+  if (fingerprint(sw) === sw.match(CONTENT)[2]) return true;
   if (CHECK) return false;
-  const v = Number(m[1]) + 1;
-  fs.writeFileSync(SW, sw.replace(STAMP, () => `const CACHE = 'seminar-timer-v${v}';${m[2]}\nconst CONTENT = '${content}';`));
+  const v = Number(sw.match(VERSION)[2]) + 1, next = sw.replace(VERSION, (_, head) => `${head}${v}'`);
+  fs.writeFileSync(SW, next.replace(CONTENT, (_, head) => `${head}${fingerprint(next)}'`));
   console.log(`✓ sw.js の版を v${v} に上げました`);
   return true;
 }
@@ -61,6 +62,8 @@ const banner = '<!-- このファイルは build-solo.js が public/solo.html + 
   + '     編集せず、ソース（public/）を直して `node build-solo.js` で再生成してください。 -->\n';
 html = html.replace(/^<!DOCTYPE html>/i, '<!DOCTYPE html>\n' + banner);
 
+const externals = (html.match(/<script[^>]*\ssrc=/g) || []).length;
+if (externals !== 0) { console.error('! 外部参照が残っています（単一ファイルになっていない）'); process.exit(1); }
 if (CHECK) {
   const outFresh = fs.existsSync(OUT) && lf(fs.readFileSync(OUT, 'utf8')) === html;
   if (!swFresh) console.error('! 配るファイルが変わったのに、sw.js の版番号が上がっていません');
@@ -70,6 +73,4 @@ if (CHECK) {
   process.exit(0);
 }
 fs.writeFileSync(OUT, html);
-const externals = (html.match(/<script[^>]*\ssrc=/g) || []).length;
-console.log(`✓ 生成: ${path.relative(process.cwd(), OUT)}  (${(html.length / 1024).toFixed(0)} KB, 外部スクリプト参照=${externals})`);
-if (externals !== 0) { console.error('! 外部参照が残っています（単一ファイルになっていない）'); process.exit(1); }
+console.log(`✓ 生成: ${path.relative(process.cwd(), OUT)}  (${(html.length / 1024).toFixed(0)} KB)`);

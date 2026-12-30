@@ -18,8 +18,8 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 
 - 単体モードを手元で確認したいときは、サーバ起動中に `http://localhost:<ポート>/solo`（iPad からは `http://<IP>:<ポート>/solo`）を開きます。この経路ではオフライン化はされません。
 - サーバ版と公開ページは同じ状態機械（`public/timer-core.js`）を使うので、タイマー・予鈴・自動移行の動きはどちらも同じです。
-- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`view.js`・`bell.js`・`qr.js`・`link.js`・`program.js`・`practice.js` から `node build-solo.js` で生成します。`public/` のファイルを直したら必ず実行してください。オフライン用キャッシュの版番号（`public/sw.js`）も、中身が変わっていれば一緒に上がります。実行し忘れは `node build-solo.js --check` で分かり、CI でも確かめています。アイコンは `node make-icons.js` で作り直せます。
-- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/view.test.js`（時計まわりの表示）、`node test/link.test.js`（公開ページどうしの接続。偽の中継を使い、外部には接続しない）、`node test/program.test.js`（プログラムの読み取り）、`node test/practice.test.js`（発表練習の区切り）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
+- 単一ファイル版 `seminar-timer-ipad.html` は `public/solo.html`・`timer-core.js`・`view.js`・`bell.js`・`qr.js`・`link.js`・`program.js`・`practice.js` から `node build-solo.js` で生成します。`public/` のファイルを直したら必ず実行してください。オフライン用キャッシュの版番号（`public/sw.js`）も、中身が変わっていれば一緒に上がります。実行し忘れは `node build-solo.js --check` で分かり、CI でも確かめています。忘れたまま main に push すると、公開ページは更新されません。アイコンは `node make-icons.js` で作り直せます。
+- テストは `node test/core.test.js`（タイマーの状態機械）、`node test/view.test.js`（時計まわりの表示）、`node test/build.test.js`（作り直し忘れの検出）、`node test/link.test.js`（公開ページどうしの接続。偽の中継を使い、外部には接続しない）、`node test/program.test.js`（プログラムの読み取り）、`node test/practice.test.js`（発表練習の区切り）、`node test/platform.test.js`（LAN IP の推定・OS 別コマンドの解析）、`node test/bell.test.js`（全音色の発音スケジュール・許可リスト）、`node test/server.smoke.js`（サーバ起動・配信・SSE・コマンド）。同梱の `.github/workflows/test.yml` が push ごとに Linux・Windows・macOS の 3 OS ですべて回します。
 
 ## 構成
 
