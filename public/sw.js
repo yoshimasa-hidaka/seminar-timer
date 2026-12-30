@@ -3,7 +3,8 @@
 // → HTTPS 配信（GitHub Pages 等）で 1 回 Safari で開いて追加すれば、以降は機内/会場でもネット不要で起動できる。
 // ※ Service Worker は HTTPS（または localhost）でのみ動く。平文 HTTP の LAN IP（Mac サーバ）では登録されない。
 // パスは相対（先頭スラッシュなし）＝サブパス配信（/<repo>/）でも root 配信でも sw.js 基準で正しく解決する。
-const CACHE = 'seminar-timer-v40'; // 中身を変えたら上げる（上げないと端末に古い版が残る）
+const CACHE = 'seminar-timer-v42'; // 中身が変わると build-solo.js が上げる（上げないと端末に古い版が残る）
+const CONTENT = 'e9309a0ef73e4d66'; // 配るファイルの指紋（build-solo.js が書く。手で直さない）
 const ASSETS = [
   'index.html', 'solo.html', 'display.html',
   'timer-core.js', 'view.js', 'bell.js', 'qr.js', 'link.js', 'program.js', 'practice.js',

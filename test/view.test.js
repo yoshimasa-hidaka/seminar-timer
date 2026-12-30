@@ -33,6 +33,12 @@ test('time up: the whole time is used, in the Q&A or in a talk that went on', ()
   eq(show(st(0, { segment: 'qa', talkLeftSec: -300 })).slice(0, 3), ['00:00', 'up', '時間切れ']);
   eq(show(st(-300)).slice(0, 3), ['+05:00', 'up', '時間切れ']);
   eq(show(st(-299))[1], 'over');
+  eq([show(st(-299))[5], show(st(-300))[5]], ['終了予定 13:50', null]); // 過ぎた時刻を「終了予定」と出さない
+});
+test('paused after the whole time is used: the total says over, not left', () => {
+  eq(show(st(-300, { phase: 'paused' }))[3], '全体のこり 00:00（質疑応答こみ）');
+  eq(show(st(-301, { phase: 'paused' }))[3], '全体 超過 +00:01（質疑応答こみ）');
+  eq(show(st(-301, { phase: 'paused' }), true)[3], 'Total over +00:01 (incl. Q&A)');
 });
 test('whole time as the large clock: still red when the talk is over', () => {
   const all = { clockScope: 'total' };

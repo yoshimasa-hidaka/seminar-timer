@@ -134,6 +134,7 @@
   [data-theme="safe"] #display.up.blink { --bg: #ffe600; --fg: #111; }
   body:not(.linked, .simple, .msg) #display.qa #segment { font-size: min(7vh, 10vw); }
   #display.up #segment { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; font-size: min(26vh, 21vw); line-height: 1; letter-spacing: 0; white-space: nowrap; } #display.up #segment .badge { padding: 0; }
+  #display.up:lang(en) #segment { font-size: min(26vh, 18.5vw); } /* 「TIME UP」は幅が広い */
   #display.up #clock { flex: none; font-size: min(13vh, 17vw); } #display.up :is(#who, #status) { display: none; }
   body:is(.linked, .simple) #display.up #segment { font-size: min(12vh, 18vw); } body:is(.linked, .simple) #display.up #clock { font-size: 5.5vh; } body.msg #display.up #segment { font-size: min(9vh, 16vw); }
   body.standby #status, body.standby #endtime { display: none; } /* 準備中：時計の場所を空ける */
