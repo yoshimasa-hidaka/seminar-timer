@@ -1,7 +1,7 @@
 // 時計まわりの表示：大きい数字・色・ラベル・副表示・終了予定・講演者名。
-// 操作側（solo.html）と講演者に見せる画面（display.html）が同じものを使う＝2つの画面で表示が食い違わない。
+// 公開ページ（solo.html）・講演者に見せる画面（display.html）・サーバ版の操作画面（control.html）が同じものを使う＝表示が食い違わない。
 //   - view(st, en, now) … 状態から表示内容を決める（画面に触れない。test/view.test.js で確かめる）
-//   - paint(root, st, en) … それを画面に出す。色のクラスは root に付ける（要素の id は両方の画面で同じ）
+//   - paint(root, st, en) … それを画面に出す。色のクラスは root に付ける（solo.html と display.html 用。要素の id が同じ）
 // メッセージの大きさ・点滅・ベルは画面ごとに違うので、ここには置かない。
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./timer-core.js'));
