@@ -39,7 +39,7 @@ If they do not connect, try a phone hotspot or use the iPad on its own.
 
 Keep the controlling page open while the timer is in use. Anyone who knows the code can see the display, so do not leave the code where the audience can see it.
 
-The current version has been tested in Chrome. It has not yet been tested on a physical iPad.
+The current version has been tested in Chrome.
 
 ## Using one device
 
