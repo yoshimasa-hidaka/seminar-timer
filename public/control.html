@@ -29,6 +29,8 @@
   .clock.qa { background: #5b2a9d; }
   .clock.warn { background: #a87600; }
   .clock.over { background: #b3151f; }
+  .clock.up { background: #e00012; }
+  .clock.rest { background: #1d5080; }
   .sub { text-align: center; color: #9aa; margin-bottom: 4px; min-height: 0; }
   .endt { text-align: center; color: #7d8590; margin-bottom: 12px; min-height: 16px; font-variant-numeric: tabular-nums; font-size: 14px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -267,6 +269,7 @@
 <script src="qr.js"></script>
 <script src="bell.js"></script>
 <script src="timer-core.js"></script>
+<script src="view.js"></script>
 <script>
 const I18N = {
   ja: {
@@ -305,7 +308,7 @@ const I18N = {
     setHint: '−／＋ または プリセットで時間を設定',
     setHintRunning: '講演の途中は時間設定できません（「リセット」で待機に戻すと変更できます）',
     lockMsg: '一時停止してから操作してください',
-    running: '進行中', paused: '一時停止中', standby: '待機中', talk: '講演', qa: '質疑応答',
+    running: '進行中', paused: '一時停止中', standby: '待機中',
     endRun: '終了予定', endIdle: '開始すると終了予定を表示',
     quick: ['あと5分です', 'あと1分です', 'そろそろまとめてください', '時間です'],
   },
@@ -345,7 +348,7 @@ const I18N = {
     setHint: '−/＋ or presets to set the time',
     setHintRunning: 'Durations cannot be changed during a talk (press “Next talk” to return to standby)',
     lockMsg: 'Pause first to change settings',
-    running: 'Running', paused: 'Paused', standby: 'Standby', talk: 'Talk', qa: 'Q&A',
+    running: 'Running', paused: 'Paused', standby: 'Standby',
     endRun: 'Ends', endIdle: 'End time shows once started',
     quick: ['5 minutes left', '1 minute left', 'Please wrap up', 'Time is up'],
   },
@@ -565,12 +568,6 @@ async function cmd(obj) {
     body: JSON.stringify(obj),
   }).catch(() => {}); // 切断は画面上部の警告で知らせる
 }
-function fmt(sec) {
-  const a = Math.abs(sec);
-  const b = String(Math.floor(a/60)).padStart(2,'0') + ':' + String(a%60).padStart(2,'0');
-  return (sec < 0 ? '+' : '') + b;
-}
-
 // --- F: 操作側 PC での発音（AudioContext は bell.js が一元管理）---
 document.getElementById('btnMacBell').onclick = () => {
   macBell = !macBell;
@@ -781,34 +778,18 @@ document.getElementById('connbar').onclick = () => {
 function renderState(st) {
   const d = t();
   const en = lang === 'en';
-  // iPad と同じ表示：バッジ＋スコープ反映の大きい数字＋副表示（クリックで切替）
-  const totalRem = st.segment === 'qa' ? st.remainingSec : st.remainingSec + st.qaSec;
-  const scopeTotal = st.clockScope === 'total' && st.qaSec > 0;
-  const bigSec = scopeTotal ? totalRem : st.remainingSec;
+  // 講演者の画面と同じ判断（view.js）で、バッジ・大きい数字・色・副表示を出す（数字のクリックで表示の範囲を切替）
+  const v = TimerView.view(st, en, Date.now());
   const c = document.getElementById('clock');
-  c.textContent = fmt(bigSec);
-  c.classList.remove('warn', 'over'); c.classList.toggle('qa', st.segment === 'qa');
-  const warnSec = st.segment === 'talk' ? Math.max(...[st.talkWarnSec, st.talkWarn2Sec].map((w) => (w < st.talkSec ? w : 0))) : 60; // 質疑は残り60秒で黄
-  if (st.remainingSec <= 0) c.classList.add('over');
-  else if (warnSec > 0 && st.remainingSec <= warnSec) c.classList.add('warn');
-
-  const seg = st.segment === 'qa' ? d.qa : d.talk;
-  document.getElementById('ctlBadge').textContent = '【' + seg + '】';
-
-  // 副表示：もう一方のスコープ＋終了予定を同じ行に。講演フェーズだけスコープ表示。
+  c.textContent = v.sign + v.clock;
+  for (const k of Object.keys(v.classes)) c.classList.toggle(k, v.classes[k]);
+  document.getElementById('ctlBadge').textContent = '【' + v.badge + '】';
+  // 副表示と終了予定は同じ行に
   const hasQa = st.qaSec > 0;
   const ct = document.getElementById('ctlTotal');
   const parts = [];
-  if (hasQa && st.segment === 'talk') {
-    parts.push(scopeTotal
-      ? (st.remainingSec < 0 ? (en ? 'Talk over ' : '講演 超過 ') : (en ? 'Talk left ' : '講演のこり ')) + fmt(st.remainingSec)
-      : (en ? 'Total ' : '全体のこり ') + fmt(totalRem) + (en ? ' (incl. Q&A)' : '（質疑応答こみ）'));
-  }
-  if (st.phase === 'running') {
-    const end = new Date(Date.now() + totalRem * 1000);
-    const hm = String(end.getHours()).padStart(2, '0') + ':' + String(end.getMinutes()).padStart(2, '0');
-    parts.push('<span class="endinline">' + (en ? 'ends ~ ' : '終了予定 ') + hm + '</span>');
-  }
+  if (v.total) parts.push(v.total);
+  if (v.end) parts.push('<span class="endinline">' + v.end + '</span>');
   ct.innerHTML = parts.join('　');
   ct.style.visibility = parts.length ? 'visible' : 'hidden';
 

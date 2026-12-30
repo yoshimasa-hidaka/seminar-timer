@@ -30,7 +30,7 @@ iPad でオフラインの PWA にするには HTTPS が必要です。Service W
 | `start.command` / `start.cmd` / `start.sh` | ダブルクリック起動（Mac / Windows / Linux）。Node の有無を確認し、Mac と Linux ではスリープも抑止 |
 | `test/` | 単体テストと起動確認（`.github/workflows/test.yml` が 3 OS で実行） |
 | `public/timer-core.js` | 状態機械の本体（tick・コマンド・予鈴・自動移行）。server.js と solo.html が共用し、同じロジックを二重に持たない |
-| `public/view.js` | 時計まわりの表示（数字・色・ラベル・終了予定）。solo.html と display.html が共用 |
+| `public/view.js` | 時計まわりの表示（数字・色・ラベル・終了予定）。solo.html・display.html・control.html が共用 |
 | `public/control.html` | サーバ版の操作画面 |
 | `public/display.html` | 講演者に見せる画面（サーバ版と、公開ページの2台接続で共用） |
 | `public/solo.html` | 公開ページ（1台での表示＋操作と、2台接続の操作側。PWA） |

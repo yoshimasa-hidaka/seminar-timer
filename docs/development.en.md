@@ -30,7 +30,7 @@ Note that on iPad you cannot open a local `.html` file directly (the Files app o
 | `start.command` / `start.cmd` / `start.sh` | Double-click launchers (Mac / Windows / Linux). Check for Node; on Mac and Linux also block sleep |
 | `test/` | Unit tests and the server smoke test (run on 3 OSes by `.github/workflows/test.yml`) |
 | `public/timer-core.js` | The state machine (tick, commands, warnings, auto-advance). Shared by server.js and solo.html, so the logic is not duplicated |
-| `public/view.js` | What the clock area shows (digits, color, labels, expected end); shared by solo.html and display.html |
+| `public/view.js` | What the clock area shows (digits, color, labels, expected end); shared by solo.html, display.html, and control.html |
 | `public/control.html` | Control screen of the server version |
 | `public/display.html` | The screen shown to the speaker (server version and linked public pages) |
 | `public/solo.html` | The public page (one device, or the controlling one of two; PWA) |
