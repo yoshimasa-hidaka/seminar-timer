@@ -38,7 +38,7 @@
     const total = st.qaSec > 0 && !qa
       ? (scopeTotal
         ? (st.remainingSec < 0 ? L('講演 超過 ', 'Talk over ') : L('講演のこり ', 'Talk left ')) + signed(st.remainingSec)
-        : L('全体のこり ', 'Total ') + signed(totalRem) + L('（質疑応答こみ）', ' (incl. Q&A)'))
+        : (totalRem < 0 ? L('全体 超過 ', 'Total over ') : L('全体のこり ', 'Total ')) + signed(totalRem) + L('（質疑応答こみ）', ' (incl. Q&A)'))
       : up === 'qa' ? L('講演時間は終わりました', 'The talk time is over') // 話し続けている講演者にも分かるように
       : null;
 
@@ -46,9 +46,9 @@
       : running ? (st.remainingSec < 0 ? L('超過', 'OVERTIME') : '')
       : st.phase === 'paused' ? L('一時停止中', 'Paused') : L('待機中', 'Standby');
 
-    // 終了予定（壁時計）＝今＋全体の残り。動いている間だけ。null なら隠す
+    // 終了予定（壁時計）＝今＋全体の残り。動いている間だけで、時間切れの後は出さない（過ぎた時刻になる）。null なら隠す
     let end = null;
-    if (running && !(rest && st.remainingSec <= 0)) {
+    if (running && up !== 'end' && !(rest && st.remainingSec <= 0)) {
       const at = new Date(now + totalRem * 1000);
       end = (rest ? L('再開予定 ', 'Resumes ~ ') : L('終了予定 ', 'Ends ~ ')) + two(at.getHours()) + ':' + two(at.getMinutes());
     }

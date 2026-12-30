@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 'lts/*'
+      - name: Generated files are up to date (single-file version, cache version)
+        run: node build-solo.js --check
       - name: Unit tests (timer-core.js state machine)
         run: node test/core.test.js
       - name: Unit tests (view.js what the clock shows)
