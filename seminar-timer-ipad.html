@@ -173,7 +173,7 @@
 
   #btnToQa.attn { animation: attn 1s ease-in-out infinite; }
   @keyframes attn { 50% { background: #e53935; } }
-  #btnNext.confirm { background: #c79100; }
+  :is(#btnNext, #btnReset).confirm { background: #c79100; }
 
   #message {
     position: fixed; left: 0; right: 0; top: 0; background: var(--mbg, #fff); color: var(--mfg, #111);
@@ -579,6 +579,7 @@
     if (bells.includes('final')) state.finalRung = true;
     return state.kind === 'break' ? bells.map((b) => (b === 'final' ? 'warn' : b)) : bells; // 休憩の終わりは1鈴
   }
+  // 質疑まで含めた残り（秒）。操作画面は、これが残っている間のリセットを2度押しにする
   function totalLeft(state) { return state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec); }
   // 時間を過ぎているのに、まだ鳴らしていないベル（一時停止中の時間調整などで静かに跨いだ分）
   function due(state) {
@@ -848,7 +849,7 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { timeUp, MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
+  return { timeUp, totalLeft, MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
 });
 
 </script>
@@ -2387,7 +2388,7 @@ let program = { items: [], at: 0 }; // 取り込んだプログラムと、今�
 let own = {}; // プログラムを使わない時の、利用者自身の時間設定
 const OWN = ['talkSec', 'qaSec', 'talkWarnSec', 'talkWarn2Sec'];
 function keepOwn() { for (const k of OWN) own[k] = state[k]; }
-let nextArmedAt = 0; // 「次の講演へ」の1度目を押した時刻
+let nextArmedAt = 0, resetArmedAt = 0; // 「次の講演へ」「リセット」の1度目を押した時刻
 const $ = (id) => document.getElementById(id);
 function t() { return I18N[lang]; }
 
@@ -2413,6 +2414,7 @@ const SS_KEY = 'seminar-timer-session';
 const SS_RUN = 'seminar-timer-run', LS_RUN = 'seminar-timer-last-run', LS_LIVE = 'seminar-timer-live-run', LS_PRACTICE = 'seminar-timer-practice';
 let run = Practice.clean(null), practice = false;
 try { practice = sessionStorage.getItem(LS_PRACTICE) === '1'; } catch (_) {}
+state.stayTalk = practice; // 練習中に再読み込みしても、質疑へ自動で移らない
 // 起動時：時計が続きから戻ったなら記録も続ける。戻らなければ、途中だった記録を「前回」として残す
 function loadRun(going) {
   const get = (box, k) => { try { return JSON.parse(box.getItem(k)); } catch (_) { return null; } };
@@ -2610,9 +2612,11 @@ function render() {
   pp.textContent = running ? ('⏸ ' + d.pause) : ('▶ ' + (st.phase === 'paused' ? d.resume : d.start));
   pp.classList.toggle('primary', !running); pp.classList.toggle('muted', running);
   $('btnReset').disabled = running;            // 進行中はリセット不可
+  const resetArmed = st.phase === 'paused' && Date.now() - resetArmedAt <= 3000;
+  $('btnReset').textContent = resetArmed ? d.nextSure : d.reset; $('btnReset').classList.toggle('confirm', resetArmed);
   $('btnReset').style.display = program.items.length ? '' : 'none'; // プログラムがなければ、隣のボタンが「リセット」
   const inQa = st.segment === 'qa';
-  if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = 0; }
+  if (phaseShown !== st.phase + st.segment) { phaseShown = st.phase + st.segment; nextArmedAt = resetArmedAt = 0; }
   if (segShown !== null && segShown !== st.segment) segClickAt = Date.now(); // 自動で移った直後も、押し間違いを防ぐ
   segShown = st.segment;
   const tq = $('btnToQa');
@@ -2672,7 +2676,6 @@ function applyLang() {
   const d = t();
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
-  $('btnReset').textContent = d.reset;
   renderChoose();
   $('ovTitle').textContent = d.resumeTitle; $('ovHint').textContent = d.resumeHint;
   $('msg').placeholder = d.msgPh;
@@ -2771,7 +2774,18 @@ function renderPresetList() {
 $('btnPlayPause').onclick = () => cmd({ action: state.phase === 'running' ? 'pause' : 'start' });
 // 待機に戻す。プログラムがあれば今の1件（直した後の時間）、なければ利用者自身の設定で
 function toStandby() { if (program.items[program.at]) { goProgram(program.at); return; } cmd({ action: 'reset' }); if (!program.items.length) loadOwn(); }
-$('btnReset').onclick = () => { if (state.phase !== 'running') toStandby(); };
+// 一時停止中のリセット（プログラムがある時）：時間が残っていれば2度押し
+function doReset() {
+  if (state.phase === 'running') return;
+  const wait = Date.now() - resetArmedAt;
+  if (state.phase === 'paused' && TimerCore.totalLeft(state) > 0) {
+    if (wait < 400) return; // ダブルクリックは1回と数える
+    if (wait > 3000) { resetArmedAt = Date.now(); render(); return; }
+  }
+  resetArmedAt = 0;
+  toStandby();
+}
+$('btnReset').onclick = doReset;
 // 質疑へ／講演に戻す（1つのボタン）。切り替わった直後の連打は無視する
 $('itemQa').onclick = () => { showMore(false); cmd({ action: 'segment', to: state.segment === 'qa' ? 'talk' : 'qa' }); };
 $('btnToQa').onclick = () => {
@@ -2782,7 +2796,7 @@ $('btnToQa').onclick = () => {
 // 次の講演へ：同じ時間設定の待機状態に。講演の途中だけは、誤操作を防ぐため2度押し
 function doNext() {
   if (state.phase === 'idle') return;
-  const midTalk = state.remainingSec > 0; // 質疑の途中も含む
+  const midTalk = (practice ? state.remainingSec : TimerCore.totalLeft(state)) > 0; // 講演が延びていても、質疑の時間が残っていれば。練習は、講演時間を過ぎたら1回で終える
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
@@ -2888,7 +2902,7 @@ document.addEventListener('keydown', (e) => {
   let handled = true;
   switch (e.code) {
     case 'Space': cmd({ action: state.phase === 'running' ? 'pause' : 'start' }); break;
-    case 'KeyR': if (!program.items.length) doNext(); else if (state.phase !== 'running') toStandby(); break;
+    case 'KeyR': if (!program.items.length) doNext(); else doReset(); break;
     case 'KeyQ': if (!state.autoQa || practice) cmd({ action: 'segment', to: 'qa' }); break; // 自動で移る設定では、うっかり押しても移らない
     case 'KeyT': if (!state.autoQa || practice) cmd({ action: 'segment', to: 'talk' }); break;
     case 'KeyN': if (!e.repeat) doNext(); break;

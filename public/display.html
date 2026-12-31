@@ -193,7 +193,7 @@ function postCmd(obj) {
 }
 
 // ユーザー操作で音声を解錠（AudioContext は bell.js が一元管理）
-function unlockAudio() { if (window.Bell) { Bell.unlock(); audioEverOn = true; } }
+function unlockAudio() { if (window.Bell) Bell.unlock(); } // 本当に鳴らせる状態になったかは、下の audiowarn が確かめる
 
 // メッセージ：長ければ字を縮めて4割までに収め、出ている間は時計をその下へずらす（時計を隠さない）
 let msgFit = null;
