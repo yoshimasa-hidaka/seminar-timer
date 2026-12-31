@@ -35,6 +35,8 @@ The two devices communicate through public relay servers, which are not guarante
 - Pressing "🔔1" on your device rings the bell on the iPad.
 - A message you send appears on the iPad.
 
+On the iPad, turn off silent mode, turn up the volume, turn off Low Power Mode, and set Auto-Lock to "Never". In silent mode the bell does not ring, and with Low Power Mode or Auto-Lock on, the screen may turn off during the talk.
+
 If they do not connect, try a phone hotspot or use the iPad on its own.
 
 Keep the controlling page open while the timer is in use. Anyone who knows the code can see the display, so do not leave the code where the audience can see it.
