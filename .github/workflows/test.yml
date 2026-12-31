@@ -31,6 +31,8 @@ jobs:
         run: node test/core.test.js
       - name: Unit tests (view.js what the clock shows)
         run: node test/view.test.js
+      - name: Unit tests (sw.js offline cache)
+        run: node test/sw.test.js
       - name: Unit tests (link.js two-device link, fake relays)
         run: node test/link.test.js
       - name: Unit tests (program.js import)

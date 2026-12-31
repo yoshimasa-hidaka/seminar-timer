@@ -655,7 +655,7 @@ document.getElementById('btnToQa').onclick = () => {
 let nextArmedAt = 0;
 function doNext() {
   if (!lastState || lastState.phase === 'idle') return;
-  const midTalk = lastState.remainingSec > 0; // 質疑の途中も含む
+  const midTalk = lastState.remainingSec + (lastState.segment === 'qa' ? 0 : lastState.qaSec) > 0; // 講演が延びていても、質疑の時間が残っていれば
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) {
     nextArmedAt = Date.now();
