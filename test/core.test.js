@@ -371,10 +371,5 @@ test('a timed message keeps its age and acknowledgment across a restart', () => 
   assert.ok(T.restoreSession(r, T.saveSession(s, 9000), 9000)); assert.strictEqual(r.msgAck, true);
   T.tick(r, 15900); assert.strictEqual(r.message, 'x'); T.tick(r, 16000); assert.strictEqual(r.message, '');
 });
-test('the time left counts the Q&A, also while the talk runs over', () => {
-  const s = T.defaultState(); Object.assign(s, { segment: 'talk', qaSec: 300, remainingSec: -60 }); assert.strictEqual(T.totalLeft(s), 240);
-  s.remainingSec = -300; assert.strictEqual(T.totalLeft(s), 0);
-  s.segment = 'qa'; s.remainingSec = 20; assert.strictEqual(T.totalLeft(s), 20);
-});
 console.log(failed ? `${failed} failed` : 'core OK');
 process.exit(failed ? 1 : 0);

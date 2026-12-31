@@ -579,7 +579,6 @@
     if (bells.includes('final')) state.finalRung = true;
     return state.kind === 'break' ? bells.map((b) => (b === 'final' ? 'warn' : b)) : bells; // 休憩の終わりは1鈴
   }
-  // 質疑まで含めた残り（秒）。操作画面は、これが残っている間のリセットを2度押しにする
   function totalLeft(state) { return state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec); }
   // 時間を過ぎているのに、まだ鳴らしていないベル（一時停止中の時間調整などで静かに跨いだ分）
   function due(state) {
@@ -849,7 +848,7 @@
     return { ok, bells, persist: ok && CONFIG_ACTIONS.has(cmd.action) };
   }
 
-  return { timeUp, totalLeft, MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
+  return { timeUp, MAX_SEC, clampSec, defaultState, normalizePresets, tick, applyCommand, saveSession, restoreSession, applyConfig, clockSync, CONFIG_KEYS, CONFIG_ACTIONS, SOUNDS, THEMES };
 });
 
 </script>
@@ -2775,10 +2774,11 @@ $('btnPlayPause').onclick = () => cmd({ action: state.phase === 'running' ? 'pau
 // 待機に戻す。プログラムがあれば今の1件（直した後の時間）、なければ利用者自身の設定で
 function toStandby() { if (program.items[program.at]) { goProgram(program.at); return; } cmd({ action: 'reset' }); if (!program.items.length) loadOwn(); }
 // 一時停止中のリセット（プログラムがある時）：時間が残っていれば2度押し
+const allLeft = () => state.remainingSec + (state.segment === 'qa' ? 0 : state.qaSec); // 質疑まで含めた残り
 function doReset() {
   if (state.phase === 'running') return;
   const wait = Date.now() - resetArmedAt;
-  if (state.phase === 'paused' && TimerCore.totalLeft(state) > 0) {
+  if (state.phase === 'paused' && allLeft() > 0) {
     if (wait < 400) return; // ダブルクリックは1回と数える
     if (wait > 3000) { resetArmedAt = Date.now(); render(); return; }
   }
@@ -2796,7 +2796,7 @@ $('btnToQa').onclick = () => {
 // 次の講演へ：同じ時間設定の待機状態に。講演の途中だけは、誤操作を防ぐため2度押し
 function doNext() {
   if (state.phase === 'idle') return;
-  const midTalk = (practice ? state.remainingSec : TimerCore.totalLeft(state)) > 0; // 講演が延びていても、質疑の時間が残っていれば。練習は、講演時間を過ぎたら1回で終える
+  const midTalk = (practice ? state.remainingSec : allLeft()) > 0; // 講演が延びていても、質疑の時間が残っていれば。練習は、講演時間を過ぎたら1回で終える
   if (midTalk && Date.now() - nextArmedAt < 400) return; // ダブルクリックは1回と数える
   if (midTalk && Date.now() - nextArmedAt > 3000) { nextArmedAt = Date.now(); render(); return; }
   nextArmedAt = 0;
